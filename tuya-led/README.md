@@ -1,0 +1,86 @@
+# LED-Steuerung für Tuya- und Tapo-Geräte (GTK4 / libadwaita)
+
+Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
+
+- **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
+- **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.
+- Ein/Aus, Helligkeit, Farbtemperatur, Farbton und Sättigung, Farb-Presets, eigene Farbe per Farbdialog, „Alle an/aus“.
+- Unterstützt neue (DP 20–24) und ältere (DP 1–5) Tuya-Leuchten.
+- **Steckdosen & Schalter**: ein Schalter pro Kanal (auch Leisten und USB-Ports), Leistung/Spannung/Strom/Verbrauch, Countdown, Verhalten nach Stromausfall, Kindersicherung.
+- **Alle anderen Geräte**: Die Detailansicht baut sich aus den Tuya-Gerätedaten selbst auf. Schalter, Auswahlfelder, Regler und Buttons (z. B. Öffnen/Stopp/Schließen) zum Steuern, dazu alle Messwerte nur zum Ablesen.
+- **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Tuya und Tapo hinweg.
+- Geräte ohne eigene IP (z. B. Zigbee-Geräte hinter einem Gateway) werden über die Cloud gesteuert.
+
+## Installation (Fedora)
+
+```bash
+cd tuya-led
+./install.sh
+```
+
+Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya` und `tuya-device-sharing-sdk` per pip (nur für deinen Benutzer).
+Danach findest du die App im GNOME-Menü als **LED-Steuerung**, oder du startest sie mit `tuya-led`.
+
+Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
+
+## Konten verbinden
+
+In der App: **Menü → Konten …** Dort siehst du alle verbundenen Konten und kannst weitere hinzufügen oder entfernen.
+Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern und ein Tapo-Konto.
+Mit einer optionalen **Bezeichnung** (z. B. „Wohnung“) behältst du den Überblick.
+
+Für Tuya gibt es zwei Methoden:
+
+### A) Mit der Smart-Life-App anmelden (empfohlen)
+
+Du brauchst kein Developer-Konto und kein IoT-Core-Abo.
+
+1. In der Smart-Life- bzw. Tuya-Smart-App: **Ich → Zahnrad → Konto und Sicherheit → Benutzercode**. Den Code abschreiben.
+2. In der LED-Steuerung **Mit Smart-Life-App anmelden** wählen, den Code eintragen und auf **QR-Code anzeigen** klicken.
+3. In der App: **Ich → Scan-Symbol oben rechts**. Den QR-Code scannen und die Anmeldung bestätigen.
+
+Der Token wird automatisch erneuert und bleibt so dauerhaft gültig.
+
+> Tuya vergibt für diese Anmeldung keine eigenen Kennungen an Privatleute. Die App nutzt deshalb, wie andere Community-Tools auch,
+> die Kennung der offiziellen Home-Assistant-Integration. In der Smart-Life-App kann die Anmeldung daher als „Home Assistant“ erscheinen.
+> Tuya kann das jederzeit ändern. Die lokale Steuerung mit den gespeicherten Keys läuft trotzdem weiter.
+
+### B) Tuya-Developer-Projekt (Access ID & Secret)
+
+1. Auf <https://iot.tuya.com> ein Cloud-Projekt anlegen (Smart Home, Data Center *Central Europe*).
+2. Access ID und Secret aus **Overview** kopieren.
+3. Unter **Devices → Link App Account** das App-Konto per QR-Code verknüpfen.
+4. Unter **Service API** muss „IoT Core“ aktiv sein. Die kostenlose Testphase muss alle paar Monate verlängert werden.
+
+### C) TP-Link Tapo (auch Kasa)
+
+1. In der Tapo-App: **Ich → Tapo Lab → Kompatibilität mit Drittanbietern** einschalten. Das ist bei neuerer Firmware nötig.
+2. In der LED-Steuerung **TP-Link Tapo** wählen und die E-Mail-Adresse und das Passwort deiner Tapo-App eingeben.
+3. Die App sucht die Geräte im Heimnetz und steuert sie ausschließlich lokal.
+   Die Zugangsdaten braucht sie nur für die verschlüsselte Verbindung zu den Geräten. Sie werden an keinen Server geschickt.
+
+Unterstützt werden Tapo-Steckdosen (mit Leistung und Tagesverbrauch, z. B. P110/P115), Steckdosenleisten (z. B. P300, jede Steckdose mit ihrem Namen aus der App), Lampen und Strips (z. B. L530/L900, mit Farbe und Farbtemperatur) sowie Schalter. Kasa-Geräte funktionieren ebenso.
+
+Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20 Sekunden) und steuert die Lichter lokal.
+
+## Gruppen
+
+- In der Hauptansicht oben unter **Gruppen** auf **+** klicken.
+- Einen Namen vergeben und die Geräte anhaken. Bei Steckdosenleisten kannst du das ganze Gerät oder einzelne Steckdosen wählen.
+- Der Schalter in der Liste schaltet die ganze Gruppe: Er steht auf „an“, sobald mindestens ein Gerät der Gruppe an ist. Ausschalten schaltet dann alle aus.
+- Auf der Gruppenseite schaltest du alle gemeinsam oder jedes Gerät einzeln. Über das Stift-Symbol bearbeitest oder löschst du die Gruppe.
+
+## Gespeicherte Daten
+
+`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) und `groups.json` (Gruppen) sind nur für deinen Benutzer lesbar (Rechte 0600).
+
+## Fehlersuche
+
+- **„Über Tuya-Cloud“ statt „Lokal“**: Der LAN-Scan hat das Gerät nicht gefunden. Häufige Gründe: anderes Subnetz/VLAN, Gast-WLAN oder eine Firewall, die UDP 6666/6667 blockiert.
+  Dann in der Detailansicht unter *Verbindung* die IP von Hand eintragen. Die IP findest du z. B. in der FRITZ!Box oder in der Tuya-App unter Geräteinformationen.
+  Wenn es immer noch nicht klappt, die *Protokollversion* durchprobieren (meist 3.3, neuere Geräte 3.4 oder 3.5).
+- **„Nicht erreichbar“**: Ist das Gerät stromlos oder gerade in der Tuya-App geöffnet? Manche Geräte erlauben nur eine lokale Verbindung gleichzeitig.
+- **Local Key geändert**: Passiert, wenn ein Gerät in der App neu angelernt wurde. Dann einfach auf ↻ klicken.
+- Ausführliche Logs: im Terminal mit `tuya-led` starten.
+
+- **Diagnose**: `python3 ~/.local/share/tuya-led/diagnose.py` prüft Anmeldung, Cloud-Geräte und LAN-Scan einzeln.

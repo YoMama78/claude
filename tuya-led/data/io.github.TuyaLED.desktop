@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LED-Steuerung
+Comment=Tuya/Smart-Life-Lichter, Steckdosen und Geräte steuern
+Exec=tuya-led
+Icon=display-brightness-symbolic
+Terminal=false
+Categories=Utility;GTK;
+Keywords=Tuya;LED;Licht;Smart Life;Lampe;Steckdose;Schalter;
+StartupNotify=true

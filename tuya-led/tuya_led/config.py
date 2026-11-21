@@ -1,0 +1,186 @@
+"""Speichern von Zugangsdaten und Geräteliste unter ~/.config/tuya-led/."""
+
+import json
+import os
+import threading
+from pathlib import Path
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "tuya-led"
+ACCOUNT_FILE = CONFIG_DIR / "account.json"
+DEVICES_FILE = CONFIG_DIR / "devices.json"
+
+REGIONS = [
+    ("eu", "Mitteleuropa (eu)"),
+    ("eu-w", "Westeuropa (eu-w)"),
+    ("us", "USA West (us)"),
+    ("us-e", "USA Ost (us-e)"),
+    ("cn", "China (cn)"),
+    ("in", "Indien (in)"),
+]
+
+
+def _read(path: Path, default):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def _write(path: Path, data) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CONFIG_DIR, 0o700)
+    tmp = path.with_suffix(".tmp")
+    # Datei nur für den eigenen Benutzer lesbar anlegen (enthält Secrets/Local Keys)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+# --------------------------------------------------------------------------- #
+# Konten: {"accounts": [ {id, mode, label, …}, … ]}
+#   mode = "smartlife" | "developer" | "tapo"
+# --------------------------------------------------------------------------- #
+_lock = threading.Lock()
+
+
+def has_account(acc: dict) -> bool:
+    mode = acc.get("mode", "developer")
+    if mode == "smartlife":
+        return bool(acc.get("token_info"))
+    if mode == "tapo":
+        return bool(acc.get("username"))
+    return bool(acc.get("access_id"))
+
+
+def vendor_of(acc: dict) -> str:
+    return "tapo" if acc.get("mode") == "tapo" else "tuya"
+
+
+def default_label(acc: dict) -> str:
+    mode = acc.get("mode", "developer")
+    if mode == "smartlife":
+        return acc.get("username") or "Smart-Life-Konto"
+    if mode == "tapo":
+        return acc.get("username") or "Tapo-Konto"
+    return "Tuya-Developer-Projekt"
+
+
+def load_accounts() -> list[dict]:
+    data = _read(ACCOUNT_FILE, {})
+    if isinstance(data, dict) and isinstance(data.get("accounts"), list):
+        return [a for a in data["accounts"] if has_account(a)]
+    # altes Format (Version ≤ 1.3): genau ein Tuya-Konto direkt in der Datei
+    if isinstance(data, dict) and has_account(data):
+        acc = dict(data)
+        acc.setdefault("mode", "developer")
+        acc["id"] = "tuya1"
+        acc.setdefault("label", default_label(acc))
+        return [acc]
+    return []
+
+
+def save_accounts(accounts: list[dict]) -> None:
+    _write(ACCOUNT_FILE, {"accounts": accounts})
+
+
+def add_account(acc: dict) -> dict:
+    """Speichert ein neues Konto und gibt es (mit id/label) zurück."""
+    with _lock:
+        accounts = load_accounts()
+        used = {a["id"] for a in accounts}
+        prefix = vendor_of(acc)
+        n = 1
+        while f"{prefix}{n}" in used:
+            n += 1
+        acc = dict(acc, id=f"{prefix}{n}")
+        if not acc.get("label"):
+            acc["label"] = default_label(acc)
+        accounts.append(acc)
+        save_accounts(accounts)
+    return acc
+
+
+def remove_account(acc_id: str) -> None:
+    with _lock:
+        save_accounts([a for a in load_accounts() if a["id"] != acc_id])
+
+
+def developer_account(access_id: str, access_secret: str, region: str, label: str = "") -> dict:
+    return {"mode": "developer", "access_id": access_id.strip(),
+            "access_secret": access_secret.strip(), "region": region, "label": label.strip()}
+
+
+def smartlife_account(user_code: str, info: dict, label: str = "") -> dict:
+    return {
+        "mode": "smartlife",
+        "label": label.strip(),
+        "user_code": user_code.strip(),
+        "terminal_id": info["terminal_id"],
+        "endpoint": info["endpoint"],
+        "username": info.get("username", ""),
+        "token_info": {k: info[k] for k in
+                       ("t", "uid", "expire_time", "access_token", "refresh_token") if k in info},
+    }
+
+
+def tapo_account(username: str, password: str, label: str = "") -> dict:
+    return {"mode": "tapo", "username": username.strip(), "password": password, "label": label.strip()}
+
+
+def update_token(acc_id: str, token_info: dict) -> None:
+    """Wird vom Smart-Life-SDK aufgerufen, wenn der Token erneuert wurde."""
+    with _lock:
+        accounts = load_accounts()
+        for acc in accounts:
+            if acc.get("id") == acc_id:
+                acc["token_info"] = dict(token_info)
+        save_accounts(accounts)
+
+
+def load_devices() -> dict:
+    """Gibt {device_id: info} zurück."""
+    return _read(DEVICES_FILE, {})
+
+
+def save_devices(devices: dict) -> None:
+    _write(DEVICES_FILE, devices)
+
+
+# --------------------------------------------------------------------------- #
+# Gruppen: {"groups": [ {id, name, members: [{"device": id, "channel": code|null}]} ]}
+# --------------------------------------------------------------------------- #
+GROUPS_FILE = CONFIG_DIR / "groups.json"
+
+
+def load_groups() -> list[dict]:
+    data = _read(GROUPS_FILE, {})
+    groups = data.get("groups", []) if isinstance(data, dict) else []
+    return [g for g in groups if g.get("id") and g.get("name")]
+
+
+def save_groups(groups: list[dict]) -> None:
+    _write(GROUPS_FILE, {"groups": groups})
+
+
+def save_group(group: dict) -> dict:
+    """Legt eine Gruppe an (ohne id) oder ersetzt eine bestehende."""
+    with _lock:
+        groups = load_groups()
+        if not group.get("id"):
+            used = {g["id"] for g in groups}
+            n = 1
+            while f"g{n}" in used:
+                n += 1
+            group = dict(group, id=f"g{n}")
+            groups.append(group)
+        else:
+            groups = [group if g["id"] == group["id"] else g for g in groups]
+        save_groups(groups)
+    return group
+
+
+def delete_group(group_id: str) -> None:
+    with _lock:
+        save_groups([g for g in load_groups() if g["id"] != group_id])

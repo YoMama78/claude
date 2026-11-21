@@ -1,0 +1,34 @@
+{
+  "Name": "Tuya Schalter",
+  "Author": "Andreas",
+  "Version": "1.2.0",
+  "Description": "Tuya/Smart-Life- und Tapo-Geräte per Tastendruck ein- und ausschalten – lokal im Heimnetz, mit Cloud-Fallback. Nutzt die Geräte der LED-Steuerung.",
+  "Icon": "imgs/plugin",
+  "Category": "Tuya",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "tuya-switch",
+  "CodePathLin": "tuya-switch",
+  "CodePaths": {
+    "x86_64-unknown-linux-gnu": "tuya-switch",
+    "aarch64-unknown-linux-gnu": "tuya-switch"
+  },
+  "PropertyInspectorPath": "pi/index.html",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.0" },
+  "OS": [ { "Platform": "linux" } ],
+  "Actions": [
+    {
+      "Name": "Gerät oder Gruppe ein/aus",
+      "UUID": "io.github.tuyaled.switch.toggle",
+      "Tooltip": "Schaltet ein Tuya-Gerät ein oder aus",
+      "Icon": "imgs/action",
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "imgs/off", "Name": "Aus", "TitleAlignment": "bottom", "FontSize": "11" },
+        { "Image": "imgs/on",  "Name": "An",  "TitleAlignment": "bottom", "FontSize": "11" }
+      ]
+    }
+  ]
+}

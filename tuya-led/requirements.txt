@@ -1,0 +1,4 @@
+tinytuya>=1.13
+tuya-device-sharing-sdk>=0.2
+qrcode
+python-kasa>=0.7

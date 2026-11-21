@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Installiert das Tuya-Schalter-Plugin für OpenDeck.
+set -euo pipefail
+cd "$(dirname "$0")"
+PLUGIN=io.github.tuyaled.switch.sdPlugin
+
+if [ ! -d "$HOME/.local/share/tuya-led/tuya_led" ]; then
+  echo "FEHLER: Die LED-Steuerung ist nicht installiert (~/.local/share/tuya-led)." >&2
+  echo "Bitte zuerst deren install.sh ausführen." >&2
+  exit 1
+fi
+
+echo "==> python3-websocket-client"
+sudo dnf install -y python3-websocket-client
+
+if [ -d "$HOME/.var/app/me.amankhanna.opendeck" ]; then
+  echo "HINWEIS: OpenDeck-Flatpak gefunden. Das Plugin braucht das System-Python mit tinytuya"
+  echo "         und läuft deshalb nur mit der nativen OpenDeck-Version (RPM/AppImage)."
+fi
+
+DEST="$HOME/.config/opendeck/plugins"
+mkdir -p "$DEST"
+rm -rf "${DEST:?}/$PLUGIN"
+cp -r "$PLUGIN" "$DEST/"
+chmod +x "$DEST/$PLUGIN/tuya-switch" "$DEST/$PLUGIN/plugin.py"
+
+echo "Fertig: $DEST/$PLUGIN"
+echo "Jetzt OpenDeck neu starten. Die Aktion findest du in der Kategorie „Tuya“."

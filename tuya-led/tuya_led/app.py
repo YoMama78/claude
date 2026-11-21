@@ -1,0 +1,1677 @@
+"""GTK4/libadwaita-Oberfläche der LED-Steuerung."""
+
+from __future__ import annotations
+
+import colorsys
+import logging
+import math
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+from . import config  # noqa: E402
+from .backend import (GenericDevice, Light, TuyaAccount, device_kind,  # noqa: E402
+                      enum_name, format_value, make_account, qr_login_poll, qr_login_start,
+                      scan_lan)
+from .devices import (build_device, group_any_on, group_members, group_set,  # noqa: E402
+                      kind_of, member_is_on, member_label, member_set)
+
+APP_ID = "io.github.TuyaLED"
+VERSION = "2.1"
+log = logging.getLogger("tuya-led")
+
+PRESETS = [  # (Name, Farbton, Sättigung)
+    ("Rot", 0, 100), ("Orange", 28, 100), ("Gelb", 52, 100), ("Grün", 120, 100),
+    ("Türkis", 172, 100), ("Blau", 225, 100), ("Lila", 272, 100), ("Pink", 318, 100),
+    ("Rosé", 340, 45), ("Mint", 150, 45),
+]
+
+CSS = """
+.hue-scale trough { background-image: linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }
+.temp-scale trough { background-image: linear-gradient(to right,#ffb46b,#fff4e5,#cfe3ff); }
+.hue-scale trough, .temp-scale trough, .sat-scale trough { min-height: 10px; border-radius: 5px; }
+.hue-scale highlight, .temp-scale highlight, .sat-scale highlight { background: transparent; }
+.swatch { min-width: 34px; min-height: 34px; padding: 0; border-radius: 999px;
+          border: 2px solid alpha(currentColor, 0.15); }
+.swatch:hover { border-color: alpha(currentColor, 0.5); }
+"""
+
+
+def hex_rgb(rgb) -> str:
+    return "#%02x%02x%02x" % tuple(int(max(0, min(1, c)) * 255) for c in rgb)
+
+
+def add_css(text: str) -> Gtk.CssProvider:
+    provider = Gtk.CssProvider()
+    if hasattr(provider, "load_from_string"):
+        provider.load_from_string(text)
+    else:
+        provider.load_from_data(text.encode(), -1)
+    Gtk.StyleContext.add_provider_for_display(
+        Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    return provider
+
+
+def update_css(provider: Gtk.CssProvider, text: str) -> None:
+    if hasattr(provider, "load_from_string"):
+        provider.load_from_string(text)
+    else:
+        provider.load_from_data(text.encode(), -1)
+
+
+def make_scale(lo: int, hi: int, css: str | None = None) -> Gtk.Scale:
+    scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 1)
+    scale.set_draw_value(False)
+    scale.set_hexpand(True)
+    scale.set_size_request(200, -1)
+    scale.set_valign(Gtk.Align.CENTER)
+    if css:
+        scale.add_css_class(css)
+    return scale
+
+
+# --------------------------------------------------------------------------- #
+# Farbpunkt (Listen-Icon) und Vorschau-Karte
+# --------------------------------------------------------------------------- #
+class ColourDot(Gtk.DrawingArea):
+    def __init__(self, light: Light, size: int = 18):
+        super().__init__(content_width=size, content_height=size, valign=Gtk.Align.CENTER)
+        self.light = light
+        self.set_draw_func(self._draw)
+
+    def _draw(self, _area, cr, w, h):
+        r, g, b = self.light.state.rgb()
+        cr.arc(w / 2, h / 2, min(w, h) / 2 - 1, 0, 2 * math.pi)
+        cr.set_source_rgb(r, g, b)
+        cr.fill_preserve()
+        cr.set_source_rgba(0, 0, 0, 0.25)
+        cr.set_line_width(1)
+        cr.stroke()
+
+
+class PreviewCard(Gtk.DrawingArea):
+    def __init__(self, light: Light):
+        super().__init__(content_height=110, hexpand=True)
+        self.light = light
+        self.set_draw_func(self._draw)
+
+    def _draw(self, _area, cr, w, h):
+        r, g, b = self.light.state.rgb()
+        rad = 18
+        cr.new_sub_path()
+        cr.arc(w - rad, rad, rad, -math.pi / 2, 0)
+        cr.arc(w - rad, h - rad, rad, 0, math.pi / 2)
+        cr.arc(rad, h - rad, rad, math.pi / 2, math.pi)
+        cr.arc(rad, rad, rad, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        cr.set_source_rgb(r, g, b)
+        cr.fill()
+        # leichter "Glüh"-Kreis in der Mitte
+        cr.arc(w / 2, h / 2, h * 0.32, 0, 2 * math.pi)
+        cr.set_source_rgba(1, 1, 1, 0.18 if self.light.state.on else 0.05)
+        cr.fill()
+
+
+# --------------------------------------------------------------------------- #
+# Listeneintrag
+# --------------------------------------------------------------------------- #
+class LightRow(Adw.ActionRow):
+    def __init__(self, light: Light, on_open):
+        super().__init__(title=GLib.markup_escape_text(light.name), activatable=True)
+        self.light = light
+        self._sync = False
+        self.dot = ColourDot(light)
+        self.add_prefix(self.dot)
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.connect("notify::active", self._on_switch)
+        self.add_suffix(self.switch)
+        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.connect("activated", lambda _r: on_open(light))
+        self.update()
+
+    def _on_switch(self, sw, _p):
+        if not self._sync:
+            self.light.set_power(sw.get_active())
+            self.dot.queue_draw()
+
+    def update(self):
+        st = self.light.state
+        self._sync = True
+        self.switch.set_active(st.on)
+        self._sync = False
+        self.switch.set_sensitive(st.online or self.light.can_local)
+        sub = transport_text(self.light)
+        if self.light.vendor == "tapo":
+            sub = "Tapo · " + sub
+        self.set_subtitle(GLib.markup_escape_text(sub))
+        self.set_title(GLib.markup_escape_text(self.light.name))
+        self.dot.queue_draw()
+
+
+# --------------------------------------------------------------------------- #
+# Detailseite einer Lampe
+# --------------------------------------------------------------------------- #
+class LightPage(Adw.NavigationPage):
+    _counter = 0
+
+    def __init__(self, win: "MainWindow", light: Light):
+        super().__init__(title=light.name, tag=f"light-{light.id}")
+        self.win, self.light = win, light
+        self._sync = False
+        LightPage._counter += 1
+        self._sat_class = f"sat-{LightPage._counter}"
+        self._sat_css = add_css("")
+
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        page = Adw.PreferencesPage()
+        view.set_content(page)
+        self.set_child(view)
+
+        # --- Vorschau + Schalter
+        g = Adw.PreferencesGroup()
+        self.preview = PreviewCard(light)
+        g.add(self.preview)
+        page.add(g)
+
+        g = Adw.PreferencesGroup()
+        self.power = Adw.SwitchRow(title="Eingeschaltet")
+        self.power.connect("notify::active", self._on_power)
+        g.add(self.power)
+
+        self.mode_row = Adw.ActionRow(title="Modus")
+        box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
+        self.btn_white = Gtk.ToggleButton(label="Weiß")
+        self.btn_colour = Gtk.ToggleButton(label="Farbe", group=self.btn_white)
+        self.btn_white.connect("toggled", self._on_mode)
+        box.append(self.btn_white)
+        box.append(self.btn_colour)
+        self.mode_row.add_suffix(box)
+        g.add(self.mode_row)
+
+        self.bright_row = Adw.ActionRow(title="Helligkeit")
+        self.bright = make_scale(1, 100)
+        self.bright.connect("value-changed", self._on_bright)
+        self.bright_row.add_suffix(self.bright)
+        g.add(self.bright_row)
+        page.add(g)
+
+        # --- Weißlicht
+        self.white_group = Adw.PreferencesGroup(title="Weißlicht")
+        self.temp_row = Adw.ActionRow(title="Farbtemperatur")
+        self.temp = make_scale(0, 100, "temp-scale")
+        self.temp.connect("value-changed", self._on_temp)
+        self.temp_row.add_suffix(self.temp)
+        self.white_group.add(self.temp_row)
+        presets = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=["linked"])
+        for label, val in (("Warm", 0), ("Neutral", 50), ("Kalt", 100)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", lambda _b, v=val: self._set_temp_preset(v))
+            presets.append(b)
+        row = Adw.ActionRow(title="Schnellwahl")
+        row.add_suffix(presets)
+        self.white_group.add(row)
+        page.add(self.white_group)
+
+        # --- Farbe
+        self.colour_group = Adw.PreferencesGroup(title="Farbe")
+        self.hue_row = Adw.ActionRow(title="Farbton")
+        self.hue = make_scale(0, 360, "hue-scale")
+        self.hue.connect("value-changed", self._on_colour)
+        self.hue_row.add_suffix(self.hue)
+        self.colour_group.add(self.hue_row)
+
+        self.sat_row = Adw.ActionRow(title="Sättigung")
+        self.sat = make_scale(0, 100, "sat-scale")
+        self.sat.add_css_class(self._sat_class)
+        self.sat.connect("value-changed", self._on_colour)
+        self.sat_row.add_suffix(self.sat)
+        self.colour_group.add(self.sat_row)
+
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                           max_children_per_line=10, min_children_per_line=5,
+                           column_spacing=8, row_spacing=8,
+                           margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        for i, (name, h, s) in enumerate(PRESETS):
+            btn = Gtk.Button(tooltip_text=name, css_classes=["swatch", f"swatch-{i}"],
+                             halign=Gtk.Align.CENTER)
+            btn.connect("clicked", lambda _b, h=h, s=s: self._set_colour_preset(h, s))
+            flow.append(btn)
+        swatch_row = Adw.PreferencesRow(activatable=False)
+        swatch_row.set_child(flow)
+        self.colour_group.add(swatch_row)
+
+        custom = Adw.ActionRow(title="Eigene Farbe")
+        self.colour_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False),
+                                                valign=Gtk.Align.CENTER)
+        self.colour_btn.connect("notify::rgba", self._on_colour_dialog)
+        custom.add_suffix(self.colour_btn)
+        self.colour_group.add(custom)
+        page.add(self.colour_group)
+
+        # --- Verbindung
+        g = Adw.PreferencesGroup(title="Verbindung",
+                                 description="Für die lokale Steuerung braucht die App IP-Adresse "
+                                             "und Protokollversion. Beides wird normalerweise "
+                                             "automatisch per LAN-Scan gefunden.")
+        self.conn_row = Adw.ActionRow(title="Status")
+        g.add(self.conn_row)
+        self.ip_row = Adw.EntryRow(title="IP-Adresse", show_apply_button=True)
+        self.ip_row.set_text(light.ip or "")
+        self.ip_row.connect("apply", self._on_conn_apply)
+        g.add(self.ip_row)
+        self.versions = ["3.1", "3.2", "3.3", "3.4", "3.5"]
+        self.ver_row = Adw.ComboRow(title="Protokollversion", model=Gtk.StringList.new(self.versions))
+        if light.version in self.versions:
+            self.ver_row.set_selected(self.versions.index(light.version))
+        self.ver_row.connect("notify::selected", self._on_conn_apply)
+        self.ver_row.set_visible(light.vendor == "tuya")
+        g.add(self.ver_row)
+        g.add(Adw.ActionRow(title="Gerät", subtitle=GLib.markup_escape_text(device_subtitle(light)),
+                            css_classes=["property"]))
+        id_row = Adw.ActionRow(title="Geräte-ID", subtitle=light.id, subtitle_selectable=True)
+        id_row.add_css_class("property")
+        g.add(id_row)
+        page.add(g)
+
+        self.sync()
+
+    # ---------------- Zustand → Widgets ----------------
+    def sync(self):
+        st = self.light.state
+        self._sync = True
+        try:
+            self.power.set_active(st.on)
+            self.btn_colour.set_active(st.mode == "colour")
+            self.btn_white.set_active(st.mode != "colour")
+            self.mode_row.set_visible(st.has_colour and (st.has_white or st.has_temp))
+            self.bright.set_value(st.val if st.mode == "colour" else st.brightness)
+            self.temp.set_value(st.temp)
+            self.white_group.set_visible(st.has_temp)
+            self.colour_group.set_visible(st.has_colour)
+            self.hue.set_value(st.hue)
+            self.sat.set_value(st.sat)
+            r, g, b = colorsys.hsv_to_rgb(st.hue / 360, st.sat / 100, 1)
+            rgba = Gdk.RGBA()
+            rgba.red, rgba.green, rgba.blue, rgba.alpha = r, g, b, 1
+            self.colour_btn.set_rgba(rgba)
+        finally:
+            self._sync = False
+        self._update_labels()
+
+    def _update_labels(self):
+        st = self.light.state
+        self.bright_row.set_subtitle(f"{int(self.bright.get_value())} %")
+        self.temp_row.set_subtitle(
+            "warm" if st.temp < 34 else "neutral" if st.temp < 67 else "kalt")
+        self.hue_row.set_subtitle(f"{int(self.hue.get_value())}°")
+        self.sat_row.set_subtitle(f"{int(self.sat.get_value())} %")
+        hue_hex = hex_rgb(colorsys.hsv_to_rgb(self.hue.get_value() / 360, 1, 1))
+        update_css(self._sat_css,
+                   f".{self._sat_class} trough {{ background-image: "
+                   f"linear-gradient(to right, #ffffff, {hue_hex}); }}")
+        conn = {"lokal": f"Lokal verbunden ({self.light.ip}"
+                         f"{', v' + self.light.version if self.light.vendor == 'tuya' else ''})",
+                "cloud": "Über Tuya-Cloud"}.get(st.transport, "Nicht erreichbar")
+        self.conn_row.set_subtitle(conn)
+        self.preview.queue_draw()
+        self.win.update_row(self.light)
+
+    # ---------------- Widgets → Lampe ----------------
+    def _on_power(self, row, _p):
+        if not self._sync:
+            self.light.set_power(row.get_active())
+            self._update_labels()
+
+    def _on_mode(self, _btn):
+        if self._sync:
+            return
+        self.light.set_mode("white" if self.btn_white.get_active() else "colour")
+        self.sync()
+
+    def _on_bright(self, scale):
+        if not self._sync:
+            self.light.set_brightness(int(scale.get_value()))
+            self._sync_power()
+        self._update_labels()
+
+    def _on_temp(self, scale):
+        if not self._sync:
+            self.light.set_temp(int(scale.get_value()))
+            self._sync_mode_white()
+        self._update_labels()
+
+    def _set_temp_preset(self, val):
+        self.light.set_temp(val)
+        self.sync()
+
+    def _on_colour(self, _scale):
+        if not self._sync:
+            self.light.set_colour(int(self.hue.get_value()), int(self.sat.get_value()))
+            self.sync()
+        else:
+            self._update_labels()
+
+    def _set_colour_preset(self, h, s):
+        self.light.set_colour(h, s)
+        self.sync()
+
+    def _on_colour_dialog(self, btn, _p):
+        if self._sync:
+            return
+        c = btn.get_rgba()
+        h, s, _v = colorsys.rgb_to_hsv(c.red, c.green, c.blue)
+        self.light.set_colour(int(h * 360), int(s * 100))
+        self.sync()
+
+    def _sync_power(self):
+        self._sync = True
+        self.power.set_active(self.light.state.on)
+        self._sync = False
+
+    def _sync_mode_white(self):
+        self._sync = True
+        self.power.set_active(True)
+        self.btn_white.set_active(True)
+        self.bright.set_value(self.light.state.brightness)
+        self._sync = False
+
+    def _on_conn_apply(self, *_args):
+        if self._sync:
+            return
+        self.light.ip = self.ip_row.get_text().strip()
+        self.light.version = self.versions[self.ver_row.get_selected()]
+        self.win.save_light_connection(self.light)
+        self.win.refresh_states([self.light])
+
+
+# --------------------------------------------------------------------------- #
+# Steckdosen, Schalter & alle anderen Geräte
+# --------------------------------------------------------------------------- #
+KIND_ICONS = {"switch": "ac-adapter-symbolic", "other": "emblem-system-symbolic"}
+SUMMARY_CODES = ("cur_power", "va_temperature", "temp_current", "va_humidity",
+                 "humidity_value", "battery_percentage", "percent_state")
+COUNTDOWN_OPTIONS = [(0, "Aus"), (900, "15 Minuten"), (1800, "30 Minuten"), (3600, "1 Stunde"),
+                     (7200, "2 Stunden"), (14400, "4 Stunden"), (28800, "8 Stunden")]
+BUTTON_ENUMS = {"open", "stop", "close", "continue"}
+SKIP_TYPES = {"Raw", "Json", "String"}
+
+
+def device_subtitle(dev) -> str:
+    vendor = "TP-Link Tapo" if dev.vendor == "tapo" else "Tuya"
+    detail = getattr(dev, "model", "") or dev.category or "?"
+    return f"{vendor} · {detail}"
+
+
+def transport_text(dev) -> str:
+    if dev.state.transport == "lokal":
+        return f"Lokal · {dev.ip}"
+    if dev.state.transport == "cloud":
+        return "Über Tuya-Cloud"
+    return "Nicht erreichbar"
+
+
+class DeviceRow(Adw.ActionRow):
+    def __init__(self, dev: GenericDevice, on_open):
+        super().__init__(title=GLib.markup_escape_text(dev.name), activatable=True)
+        self.dev = dev
+        self._sync = False
+        self.add_prefix(Gtk.Image(icon_name=KIND_ICONS.get(dev.kind, "emblem-system-symbolic")))
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.connect("notify::active", self._on_switch)
+        self.add_suffix(self.switch)
+        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.connect("activated", lambda _r: on_open(dev))
+        self.update()
+
+    def _on_switch(self, sw, _p):
+        if not self._sync:
+            self.dev.set_power(sw.get_active())
+
+    def update(self):
+        dev = self.dev
+        self._sync = True
+        self.switch.set_visible(bool(dev.main_switches()))
+        self.switch.set_active(dev.any_on())
+        self._sync = False
+        self.switch.set_sensitive(dev.state.online or dev.can_local)
+        parts = (["Tapo"] if dev.vendor == "tapo" else []) + [transport_text(dev)]
+        for code in SUMMARY_CODES:
+            if code in dev.values:
+                parts.append(format_value(code, dev.values[code], dev.spec(code)))
+                break
+        self.set_subtitle(GLib.markup_escape_text(" · ".join(parts)))
+        self.set_title(GLib.markup_escape_text(dev.name))
+
+
+class DevicePage(Adw.NavigationPage):
+    """Wird automatisch aus dem Befehlssatz des Geräts aufgebaut."""
+
+    def __init__(self, win: "MainWindow", dev: GenericDevice):
+        super().__init__(title=dev.name, tag=f"dev-{dev.id}")
+        self.win, self.dev = win, dev
+        self._sync = False
+        self._sig = None
+        self._groups: list = []
+        self.widgets: dict = {}  # code -> (art, widget, extra)
+
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Aktualisieren")
+        refresh.connect("clicked", lambda _b: self.win.refresh_states([self.dev]))
+        header.pack_end(refresh)
+        view.add_top_bar(header)
+        self.page = Adw.PreferencesPage()
+        view.set_content(self.page)
+        self.set_child(view)
+
+        # Verbindung (immer ganz unten)
+        g = Adw.PreferencesGroup(title="Verbindung")
+        self.conn_row = Adw.ActionRow(title="Status")
+        g.add(self.conn_row)
+        self.ip_row = Adw.EntryRow(title="IP-Adresse", show_apply_button=True)
+        self.ip_row.set_text(dev.ip or "")
+        self.ip_row.connect("apply", self._on_conn_apply)
+        g.add(self.ip_row)
+        self.versions = ["3.1", "3.2", "3.3", "3.4", "3.5"]
+        self.ver_row = Adw.ComboRow(title="Protokollversion", model=Gtk.StringList.new(self.versions))
+        if dev.version in self.versions:
+            self.ver_row.set_selected(self.versions.index(dev.version))
+        self.ver_row.connect("notify::selected", self._on_conn_apply)
+        self.ver_row.set_visible(dev.vendor == "tuya")
+        g.add(self.ver_row)
+        id_row = Adw.ActionRow(title="Geräte-ID", subtitle=dev.id, subtitle_selectable=True,
+                               css_classes=["property"])
+        g.add(id_row)
+        cat_row = Adw.ActionRow(title="Gerät",
+                                subtitle=GLib.markup_escape_text(device_subtitle(dev)),
+                                css_classes=["property"])
+        g.add(cat_row)
+        self.conn_group = g
+        self.sync()
+
+    # ---------------- Aufbau ----------------
+    def _rebuild(self):
+        for g in self._groups + [self.conn_group]:
+            if g.get_parent() is not None:
+                self.page.remove(g)
+        self._groups, self.widgets = [], {}
+        dev = self.dev
+        funcs = dev.functions
+
+        # Schalter
+        bools = [c for c, f in funcs.items() if f["type"] == "Boolean"]
+        if not funcs:
+            bools = [c for c, v in dev.values.items() if isinstance(v, bool)]
+        main = dev.main_switches()
+        bools.sort(key=lambda c: (c not in main, len(c), c))
+        if bools:
+            g = Adw.PreferencesGroup(title="Schalter")
+            for code in bools:
+                row = Adw.SwitchRow(title=dev.label(code))
+                row.connect("notify::active", lambda r, _p, c=code: self._set(c, r.get_active()))
+                g.add(row)
+                self.widgets[code] = ("bool", row, None)
+            self._groups.append(g)
+
+        # Einstellungen
+        g = Adw.PreferencesGroup(title="Einstellungen")
+        for code, f in sorted(funcs.items()):
+            vals, typ = f["values"], f["type"]
+            if typ == "Enum" and set(vals.get("range", [])) & BUTTON_ENUMS:
+                row = Adw.ActionRow(title=dev.label(code))
+                box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
+                for opt in vals.get("range", []):
+                    b = Gtk.Button(label=enum_name(opt))
+                    b.connect("clicked", lambda _b, c=code, o=opt: self._set(c, o))
+                    box.append(b)
+                row.add_suffix(box)
+                g.add(row)
+            elif typ == "Enum" and vals.get("range"):
+                opts = list(vals["range"])
+                row = Adw.ComboRow(title=dev.label(code),
+                                   model=Gtk.StringList.new([enum_name(o) for o in opts]))
+                row.connect("notify::selected",
+                            lambda r, _p, c=code, o=opts: self._set(c, o[r.get_selected()]))
+                g.add(row)
+                self.widgets[code] = ("enum", row, opts)
+            elif typ == "Integer" and code.startswith("countdown"):
+                row = Adw.ComboRow(title=dev.label(code),
+                                   model=Gtk.StringList.new([t for _, t in COUNTDOWN_OPTIONS]))
+                row.connect("notify::selected", lambda r, _p, c=code: self._set(
+                    c, COUNTDOWN_OPTIONS[r.get_selected()][0]))
+                g.add(row)
+                self.widgets[code] = ("countdown", row, None)
+            elif typ == "Integer" and "max" in vals:
+                lo, hi = int(vals.get("min", 0)), int(vals["max"])
+                if hi <= lo:
+                    continue
+                row = Adw.ActionRow(title=dev.label(code))
+                scale = make_scale(lo, hi)
+                scale.set_increments(max(1, int(vals.get("step", 1))), max(1, (hi - lo) // 10))
+                scale.connect("value-changed", lambda s, c=code, r=row: self._on_scale(c, s, r))
+                row.add_suffix(scale)
+                g.add(row)
+                self.widgets[code] = ("int", scale, row)
+        if self.widgets.keys() - set(bools) or any(
+                f["type"] == "Enum" and set(f["values"].get("range", [])) & BUTTON_ENUMS
+                for f in funcs.values()):
+            self._groups.append(g)
+
+        # Messwerte / Status (nur lesbar)
+        codes = [c for c in list(dev.statuses) + list(dev.values)
+                 if c not in funcs and c not in bools]
+        seen, shown = set(), []
+        for c in codes:
+            if c in seen:
+                continue
+            seen.add(c)
+            if dev.spec(c).get("type") in SKIP_TYPES:
+                continue
+            shown.append(c)
+        if shown:
+            g = Adw.PreferencesGroup(title="Messwerte & Status")
+            for code in shown:
+                row = Adw.ActionRow(title=dev.label(code), css_classes=["property"])
+                g.add(row)
+                self.widgets[code] = ("ro", row, None)
+            self._groups.append(g)
+
+        if not self._groups:
+            g = Adw.PreferencesGroup(
+                description="Für dieses Gerät liegen noch keine Daten vor. Mit ↻ aktualisieren "
+                            "oder in der Hauptansicht neu nach Geräten suchen.")
+            self._groups.append(g)
+        for g in self._groups + [self.conn_group]:
+            self.page.add(g)
+
+    # ---------------- Zustand → Widgets ----------------
+    def sync(self):
+        dev = self.dev
+        sig = (tuple(sorted(dev.functions)), tuple(sorted(dev.statuses)), tuple(sorted(dev.values)))
+        if sig != self._sig:
+            self._sig = sig
+            self._rebuild()
+        self._sync = True
+        try:
+            for code, (art, w, extra) in self.widgets.items():
+                if code not in dev.values:
+                    continue
+                val = dev.values[code]
+                if art == "bool":
+                    w.set_active(bool(val))
+                elif art == "enum" and val in extra:
+                    w.set_selected(extra.index(val))
+                elif art == "countdown":
+                    secs = [s for s, _ in COUNTDOWN_OPTIONS]
+                    w.set_selected(secs.index(val) if val in secs else 0)
+                    w.set_subtitle(f"noch {val // 60} min" if val else "")
+                elif art == "int":
+                    w.set_value(float(val))
+                    extra.set_subtitle(format_value(code, val, dev.spec(code)))
+                elif art == "ro":
+                    w.set_subtitle(GLib.markup_escape_text(format_value(code, val, dev.spec(code))))
+        finally:
+            self._sync = False
+        self.conn_row.set_subtitle({"lokal": f"Lokal verbunden ({dev.ip}"
+                                             f"{', v' + dev.version if dev.vendor == 'tuya' else ''})",
+                                    "cloud": "Über Tuya-Cloud"}.get(dev.state.transport,
+                                                                    "Nicht erreichbar"))
+        self.win.update_row(dev)
+
+    # ---------------- Widgets → Gerät ----------------
+    def _set(self, code, value):
+        if not self._sync:
+            self.dev.apply({code: value})
+            self.win.update_row(self.dev)
+
+    def _on_scale(self, code, scale, row):
+        val = int(scale.get_value())
+        row.set_subtitle(format_value(code, val, self.dev.spec(code)))
+        self._set(code, val)
+
+    def _on_conn_apply(self, *_args):
+        if self._sync:
+            return
+        self.dev.ip = self.ip_row.get_text().strip()
+        self.dev.version = self.versions[self.ver_row.get_selected()]
+        self.win.save_light_connection(self.dev)
+        self.win.refresh_states([self.dev])
+
+
+# --------------------------------------------------------------------------- #
+# Gruppen
+# --------------------------------------------------------------------------- #
+class GroupRow(Adw.ActionRow):
+    def __init__(self, win: "MainWindow", group: dict):
+        super().__init__(title=GLib.markup_escape_text(group["name"]), activatable=True)
+        self.win, self.group = win, group
+        self._sync = False
+        self.add_prefix(Gtk.Image(icon_name="view-grid-symbolic"))
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.connect("notify::active", self._on_switch)
+        self.add_suffix(self.switch)
+        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.connect("activated", lambda _r: win.open_group(self.group))
+        self.update()
+
+    def _on_switch(self, sw, _p):
+        if not self._sync:
+            self.win.set_group_power(self.group, sw.get_active())
+
+    def update(self):
+        members = group_members(self.group, self.win.lights)
+        on = sum(1 for d, c in members if member_is_on(d, c))
+        self._sync = True
+        self.switch.set_active(on > 0)
+        self._sync = False
+        self.switch.set_sensitive(bool(members))
+        self.set_subtitle(f"{len(members)} Gerät(e) · {on} an" if members else "Keine Geräte")
+
+
+class GroupPage(Adw.NavigationPage):
+    """Gruppe schalten und Mitglieder einzeln bedienen."""
+
+    def __init__(self, win: "MainWindow", group: dict):
+        super().__init__(title=group["name"], tag=f"group-{group['id']}")
+        self.win, self.group = win, group
+        self._sync = False
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        edit = Gtk.Button(icon_name="document-edit-symbolic", tooltip_text="Gruppe bearbeiten")
+        edit.connect("clicked", lambda _b: win.edit_group(self.group))
+        header.pack_end(edit)
+        view.add_top_bar(header)
+        self.page = Adw.PreferencesPage()
+        view.set_content(self.page)
+        self.set_child(view)
+        self._groups = []
+        self.rebuild()
+
+    def set_group(self, group: dict):
+        self.group = group
+        self.set_title(group["name"])
+        self.rebuild()
+
+    def rebuild(self):
+        for g in self._groups:
+            self.page.remove(g)
+        self._groups, self.rows = [], []
+        members = group_members(self.group, self.win.lights)
+
+        g = Adw.PreferencesGroup()
+        row = Adw.ActionRow(title="Ganze Gruppe")
+        box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
+        for label, on in (("Alle an", True), ("Alle aus", False)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", lambda _b, on=on: self.win.set_group_power(self.group, on))
+            box.append(b)
+        box.set_sensitive(bool(members))
+        row.add_suffix(box)
+        g.add(row)
+        self._groups.append(g)
+
+        g = Adw.PreferencesGroup(title="Geräte in der Gruppe")
+        if not members:
+            g.set_description("Noch keine Geräte – über das Stift-Symbol oben rechts hinzufügen.")
+        for dev, channel in members:
+            r = Adw.SwitchRow(title=GLib.markup_escape_text(member_label(dev, channel)))
+            r.connect("notify::active", lambda w, _p, d=dev, c=channel: self._on_member(d, c, w))
+            g.add(r)
+            self.rows.append((dev, channel, r))
+        self._groups.append(g)
+        for g in self._groups:
+            self.page.add(g)
+        self.sync()
+
+    def sync(self):
+        self._sync = True
+        for dev, channel, r in self.rows:
+            r.set_active(member_is_on(dev, channel))
+            sub = transport_text(dev)
+            r.set_subtitle(GLib.markup_escape_text(("Tapo · " if dev.vendor == "tapo" else "") + sub))
+        self._sync = False
+
+    def _on_member(self, dev, channel, row):
+        if not self._sync:
+            member_set(dev, channel, row.get_active())
+            self.win.device_changed(dev)
+
+
+class GroupEditPage(Adw.NavigationPage):
+    """Neue Gruppe anlegen oder bestehende bearbeiten."""
+
+    def __init__(self, win: "MainWindow", group: dict | None):
+        is_new = group is None
+        super().__init__(title="Neue Gruppe" if is_new else "Gruppe bearbeiten",
+                         tag=f"group-edit-{'new' if is_new else group['id']}")
+        self.win = win
+        self.group = group or {"name": "", "members": []}
+        selected = {(m.get("device"), m.get("channel") or None)
+                    for m in self.group.get("members", [])}
+        self.checks = []  # (device_id, channel, CheckButton)
+
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        save = Gtk.Button(label="Speichern", css_classes=["suggested-action"])
+        save.connect("clicked", self._on_save)
+        header.pack_end(save)
+        view.add_top_bar(header)
+        self.banner = Adw.Banner()
+        view.add_top_bar(self.banner)
+        page = Adw.PreferencesPage()
+        view.set_content(page)
+        self.set_child(view)
+
+        g = Adw.PreferencesGroup()
+        self.name_row = Adw.EntryRow(title="Name der Gruppe (z. B. „Wohnzimmer“)")
+        self.name_row.set_text(self.group.get("name", ""))
+        g.add(self.name_row)
+        page.add(g)
+
+        titles = {"light": "Lichter", "switch": "Steckdosen & Schalter", "other": "Weitere Geräte"}
+        devices = sorted(win.lights.values(), key=lambda d: d.name.lower())
+        for kind, title in titles.items():
+            devs = [d for d in devices if kind_of(d) == kind]
+            if not devs:
+                continue
+            g = Adw.PreferencesGroup(title=title)
+            for dev in devs:
+                name = GLib.markup_escape_text(dev.name)
+                sub = "Tapo" if dev.vendor == "tapo" else ""
+                channels = dev.main_switches() if isinstance(dev, GenericDevice) else []
+                if len(channels) > 1:
+                    exp = Adw.ExpanderRow(title=name, subtitle="Ganzes Gerät oder einzelne Kanäle")
+                    exp.add_row(self._check_row("Ganzes Gerät", dev.id, None, selected))
+                    for c in channels:
+                        exp.add_row(self._check_row(GLib.markup_escape_text(dev.label(c)),
+                                                    dev.id, c, selected))
+                    if any(d == dev.id for d, _c in selected):
+                        exp.set_expanded(True)
+                    g.add(exp)
+                else:
+                    g.add(self._check_row(name, dev.id, None, selected, sub))
+            page.add(g)
+
+        if not is_new:
+            g = Adw.PreferencesGroup()
+            delete = Gtk.Button(label="Gruppe löschen", halign=Gtk.Align.CENTER,
+                                css_classes=["pill", "destructive-action"])
+            delete.connect("clicked", self._on_delete)
+            g.add(delete)
+            page.add(g)
+
+    def _check_row(self, title, dev_id, channel, selected, subtitle=""):
+        check = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=(dev_id, channel) in selected)
+        row = Adw.ActionRow(title=title, subtitle=subtitle, activatable_widget=check)
+        row.add_prefix(check)
+        self.checks.append((dev_id, channel, check))
+        return row
+
+    def _on_save(self, _btn):
+        name = self.name_row.get_text().strip()
+        if not name:
+            self.banner.set_title("Bitte einen Namen für die Gruppe eingeben.")
+            self.banner.set_revealed(True)
+            return
+        members = [{"device": d, "channel": c} for d, c, chk in self.checks if chk.get_active()]
+        # „Ganzes Gerät“ schließt einzelne Kanäle desselben Geräts ein
+        whole = {m["device"] for m in members if not m["channel"]}
+        members = [m for m in members if not m["channel"] or m["device"] not in whole]
+        group = config.save_group(dict(self.group, name=name, members=members))
+        self.win.group_saved(group)
+
+    def _on_delete(self, _btn):
+        dlg = Adw.AlertDialog(heading=f"„{self.group['name']}“ löschen?",
+                              body="Die Geräte selbst bleiben erhalten.")
+        dlg.add_response("cancel", "Abbrechen")
+        dlg.add_response("delete", "Löschen")
+        dlg.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
+        dlg.set_default_response("cancel")
+        dlg.connect("response", lambda _d, r: r == "delete" and self.win.group_deleted(self.group["id"]))
+        dlg.present(self.win)
+
+
+# --------------------------------------------------------------------------- #
+# QR-Code-Anzeige
+# --------------------------------------------------------------------------- #
+class QrView(Gtk.DrawingArea):
+    def __init__(self, data: str):
+        super().__init__(content_width=260, content_height=260, halign=Gtk.Align.CENTER)
+        import qrcode  # python3-qrcode
+        qr = qrcode.QRCode(border=3, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        qr.add_data(data)
+        qr.make(fit=True)
+        self.matrix = qr.get_matrix()
+        self.set_draw_func(self._draw)
+
+    def _draw(self, _area, cr, w, h):
+        n = len(self.matrix)
+        size = min(w, h)
+        cell = size / n
+        ox, oy = (w - size) / 2, (h - size) / 2
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(ox, oy, size, size)
+        cr.fill()
+        cr.set_source_rgb(0, 0, 0)
+        for y, row in enumerate(self.matrix):
+            for x, filled in enumerate(row):
+                if filled:
+                    cr.rectangle(ox + x * cell, oy + y * cell, cell + 0.4, cell + 0.4)
+        cr.fill()
+
+
+def help_rows(expander: Adw.ExpanderRow, steps: list[str]) -> None:
+    for text in steps:
+        lbl = Gtk.Label(label=text, use_markup=True, wrap=True, xalign=0,
+                        margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+        r = Adw.PreferencesRow(activatable=False)
+        r.set_child(lbl)
+        expander.add_row(r)
+
+
+# --------------------------------------------------------------------------- #
+# Konten-Dialog
+# --------------------------------------------------------------------------- #
+MODE_INFO = {
+    "smartlife": ("phone-symbolic", "Smart-Life-/Tuya-App"),
+    "developer": ("dialog-password-symbolic", "Tuya-Developer-Projekt"),
+    "tapo": ("network-wireless-symbolic", "TP-Link Tapo"),
+}
+
+
+class AccountDialog(Adw.Dialog):
+    POLL_SECONDS = 2
+    POLL_MAX = 150  # 5 Minuten
+
+    def __init__(self, win: "MainWindow"):
+        super().__init__(title="Konten", content_width=520, content_height=700)
+        self.win = win
+        self._poll_id = 0
+        self._poll_busy = False
+        self._poll_count = 0
+        self._qr_token = None
+        self._user_code = ""
+        self.nav = Adw.NavigationView()
+        self.nav.connect("popped", lambda *_: self._stop_poll())
+        self.set_child(self.nav)
+        self.nav.add(self._overview_page())
+        self.connect("closed", lambda *_: self._stop_poll())
+
+    @staticmethod
+    def _page(title, content, end_button=None):
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        if end_button:
+            header.pack_end(end_button)
+        view.add_top_bar(header)
+        banner = Adw.Banner()
+        view.add_top_bar(banner)
+        view.set_content(content)
+        return Adw.NavigationPage(title=title, child=view), banner
+
+    @staticmethod
+    def _error(banner, msg):
+        banner.set_title(GLib.markup_escape_text(msg.replace("\n", " – ")))
+        banner.set_revealed(True)
+
+    @staticmethod
+    def _label_row(group) -> Adw.EntryRow:
+        row = Adw.EntryRow(title="Bezeichnung (optional, z. B. „Wohnung“)")
+        group.add(row)
+        return row
+
+    # ---------------- Übersicht ----------------
+    def _overview_page(self):
+        page = Adw.PreferencesPage()
+        self.accounts_group = Adw.PreferencesGroup(title="Verbundene Konten")
+        page.add(self.accounts_group)
+        self._account_rows = []
+        self._fill_accounts()
+
+        g = Adw.PreferencesGroup(title="Konto hinzufügen")
+        for mode, sub, builder in (
+            ("smartlife", "Empfohlen für Tuya – QR-Code scannen, kein Developer-Konto nötig",
+             self._smartlife_page),
+            ("tapo", "Tapo-Steckdosen, -Lampen und -Leisten (auch Kasa) – lokal im Heimnetz",
+             self._tapo_page),
+            ("developer", "Access ID & Secret von iot.tuya.com", self._developer_page),
+        ):
+            icon, title = MODE_INFO[mode]
+            row = Adw.ActionRow(title=title, subtitle=sub, activatable=True)
+            row.add_prefix(Gtk.Image(icon_name=icon))
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", lambda _r, b=builder: self.nav.push(b()))
+            g.add(row)
+        page.add(g)
+        nav_page, _ = self._page("Konten", page)
+        return nav_page
+
+    def _fill_accounts(self):
+        for row in self._account_rows:
+            self.accounts_group.remove(row)
+        self._account_rows = []
+        accounts = config.load_accounts()
+        if not accounts:
+            row = Adw.ActionRow(title="Noch kein Konto verbunden", css_classes=["dim-label"])
+            self.accounts_group.add(row)
+            self._account_rows.append(row)
+            return
+        devices = config.load_devices()
+        for acc in accounts:
+            icon, kind = MODE_INFO.get(acc.get("mode", "developer"), MODE_INFO["developer"])
+            n = sum(1 for d in devices.values() if d.get("account") == acc["id"])
+            row = Adw.ActionRow(title=GLib.markup_escape_text(acc.get("label") or acc["id"]),
+                                subtitle=GLib.markup_escape_text(f"{kind} · {n} Gerät(e)"))
+            row.add_prefix(Gtk.Image(icon_name=icon))
+            btn = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER,
+                             tooltip_text="Konto entfernen", css_classes=["flat"])
+            btn.connect("clicked", lambda _b, a=acc: self._confirm_remove(a))
+            row.add_suffix(btn)
+            self.accounts_group.add(row)
+            self._account_rows.append(row)
+
+    def _confirm_remove(self, acc):
+        name = acc.get("label") or acc["id"]
+        dlg = Adw.AlertDialog(heading=f"„{name}“ entfernen?",
+                              body="Das Konto und seine Geräte werden aus der App entfernt. "
+                                   "In der Smart-Life- bzw. Tapo-App ändert sich nichts.")
+        dlg.add_response("cancel", "Abbrechen")
+        dlg.add_response("remove", "Entfernen")
+        dlg.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
+        dlg.set_default_response("cancel")
+
+        def on_response(_d, resp):
+            if resp == "remove":
+                self.win.remove_account(acc["id"])
+                self._fill_accounts()
+
+        dlg.connect("response", on_response)
+        dlg.present(self)
+
+    # ---------------- Smart Life ----------------
+    def _smartlife_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Du meldest dich mit deinem normalen Smart-Life- bzw. Tuya-Smart-Konto an "
+                        "und bestätigst die Anmeldung per QR-Code in der App. Für ein zweites "
+                        "Konto einfach mit dem anderen Konto in der App scannen.")
+        exp = Adw.ExpanderRow(title="Wo finde ich den Benutzercode?")
+        help_rows(exp, [
+            "1. Die <b>Smart-Life</b>- bzw. <b>Tuya-Smart</b>-App öffnen.",
+            "2. Unten auf <b>Ich</b> tippen, dann oben rechts auf das <b>Zahnrad</b> (Einstellungen).",
+            "3. <b>Konto und Sicherheit</b> → <b>Benutzercode</b> – den Code abschreiben.",
+        ])
+        g.add(exp)
+        self.code_row = Adw.EntryRow(title="Benutzercode")
+        self.code_row.connect("entry-activated", lambda *_: self._start_qr())
+        g.add(self.code_row)
+        self.sl_label = self._label_row(g)
+        page.add(g)
+
+        g = Adw.PreferencesGroup()
+        self.qr_btn = Gtk.Button(label="QR-Code anzeigen", halign=Gtk.Align.CENTER,
+                                 css_classes=["pill", "suggested-action"])
+        self.qr_btn.connect("clicked", lambda _b: self._start_qr())
+        g.add(self.qr_btn)
+        page.add(g)
+
+        page.add(Adw.PreferencesGroup(
+            description="Hinweis: Tuya vergibt für diese Anmeldung keine eigenen Kennungen an "
+                        "Privatleute. Die App nutzt deshalb – wie andere Community-Tools – die "
+                        "Kennung der Home-Assistant-Integration. In der App kann sie daher als "
+                        "„Home Assistant“ erscheinen."))
+        nav_page, self.sl_banner = self._page("Smart-Life-App", page)
+        return nav_page
+
+    def _start_qr(self):
+        code = self.code_row.get_text().strip()
+        if not code:
+            self._error(self.sl_banner, "Bitte den Benutzercode aus der App eingeben.")
+            return
+        self.sl_banner.set_revealed(False)
+        self.qr_btn.set_sensitive(False)
+        self.qr_btn.set_label("Fordere QR-Code an …")
+
+        def work():
+            try:
+                token = qr_login_start(code)
+                GLib.idle_add(self._show_qr, code, token, None)
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self._show_qr, code, None, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_qr(self, code, token, err):
+        self.qr_btn.set_sensitive(True)
+        self.qr_btn.set_label("QR-Code anzeigen")
+        if err:
+            self._error(self.sl_banner, err)
+            return
+        try:
+            qr = QrView(f"tuyaSmart--qrLogin?token={token}")
+        except ImportError:
+            self._error(self.sl_banner, "Das Paket python3-qrcode fehlt: sudo dnf install python3-qrcode")
+            return
+        self._user_code, self._qr_token = code, token
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, valign=Gtk.Align.CENTER,
+                      margin_top=24, margin_bottom=24, margin_start=24, margin_end=24)
+        frame = Gtk.Box(halign=Gtk.Align.CENTER, css_classes=["card"])
+        for side in ("top", "bottom", "start", "end"):
+            getattr(qr, f"set_margin_{side}")(12)
+        frame.append(qr)
+        box.append(frame)
+        box.append(Gtk.Label(
+            label="In der <b>Smart-Life-App</b>: <b>Ich</b> → Scan-Symbol oben rechts → "
+                  "diesen Code scannen und die Anmeldung bestätigen.",
+            use_markup=True, wrap=True, justify=Gtk.Justification.CENTER))
+        status = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
+        status.append(spinner)
+        self.qr_status = Gtk.Label(label="Warte auf Bestätigung …", css_classes=["dim-label"])
+        status.append(self.qr_status)
+        box.append(status)
+        scroller = Gtk.ScrolledWindow(child=box, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        page, self.qr_banner = self._page("QR-Code scannen", scroller)
+        self.nav.push(page)
+
+        self._poll_count = 0
+        self._poll_id = GLib.timeout_add_seconds(self.POLL_SECONDS, self._poll_tick)
+
+    def _stop_poll(self):
+        if self._poll_id:
+            GLib.source_remove(self._poll_id)
+            self._poll_id = 0
+
+    def _poll_tick(self):
+        if self._poll_busy:
+            return GLib.SOURCE_CONTINUE
+        self._poll_count += 1
+        if self._poll_count > self.POLL_MAX:
+            self._poll_id = 0
+            self.nav.pop()
+            self._error(self.sl_banner, "Der QR-Code ist abgelaufen. Bitte erneut anfordern.")
+            return GLib.SOURCE_REMOVE
+        self._poll_busy = True
+        token, code = self._qr_token, self._user_code
+
+        def work():
+            try:
+                info = qr_login_poll(token, code)
+            except Exception:  # noqa: BLE001 – Netzwerkfehler: einfach weiter versuchen
+                info = None
+            GLib.idle_add(self._poll_result, info)
+
+        threading.Thread(target=work, daemon=True).start()
+        return GLib.SOURCE_CONTINUE
+
+    def _poll_result(self, info):
+        self._poll_busy = False
+        if not info or not self._poll_id:
+            return
+        self._stop_poll()
+        self.qr_status.set_label("Bestätigt – lade Geräte …")
+        acc = config.smartlife_account(self._user_code, info, self.sl_label.get_text())
+        self._verify(acc, lambda obj: obj.list_devices(), self.qr_banner)
+
+    # ---------------- Tapo ----------------
+    def _tapo_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Tapo-Geräte werden direkt im Heimnetz gesteuert. Die Zugangsdaten deiner "
+                        "Tapo-App (TP-Link-ID) braucht die App nur, um die verschlüsselte "
+                        "Verbindung zu den Geräten aufzubauen – sie gehen an keinen Server.")
+        exp = Adw.ExpanderRow(title="Wichtig: Drittanbieter-Kompatibilität einschalten",
+                              subtitle="Bei neuerer Tapo-Firmware nötig")
+        help_rows(exp, [
+            "1. Die <b>Tapo</b>-App öffnen.",
+            "2. <b>Ich</b> → <b>Tapo Lab</b> → <b>Kompatibilität mit Drittanbietern</b> einschalten.",
+            "3. Der PC muss im selben Netz wie die Geräte sein (kein Gast-WLAN, kein VPN).",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="TP-Link-ID")
+        self.tapo_user = Adw.EntryRow(title="E-Mail-Adresse")
+        self.tapo_pass = Adw.PasswordEntryRow(title="Passwort")
+        g.add(self.tapo_user)
+        g.add(self.tapo_pass)
+        self.tapo_label = self._label_row(g)
+        page.add(g)
+
+        self.tapo_btn = Gtk.Button(label="Verbinden", css_classes=["suggested-action"])
+        self.tapo_btn.connect("clicked", self._on_tapo_save)
+        nav_page, self.tapo_banner = self._page("TP-Link Tapo", page, self.tapo_btn)
+        return nav_page
+
+    def _on_tapo_save(self, _btn):
+        user, pw = self.tapo_user.get_text().strip(), self.tapo_pass.get_text()
+        if not user or not pw:
+            self._error(self.tapo_banner, "Bitte E-Mail-Adresse und Passwort eingeben.")
+            return
+        self.tapo_btn.set_sensitive(False)
+        self.tapo_btn.set_label("Suche Geräte …")
+        acc = config.tapo_account(user, pw, self.tapo_label.get_text())
+        self._verify(acc, lambda obj: obj.discover(), self.tapo_banner, self.tapo_btn)
+
+    # ---------------- Developer-Projekt ----------------
+    def _developer_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Offizielle Tuya-Cloud-API über ein kostenloses Developer-Projekt. "
+                        "Hinweis: Das IoT-Core-Abo muss alle paar Monate verlängert werden.")
+        exp = Adw.ExpanderRow(title="So bekommst du Access ID & Secret",
+                              subtitle="Einmalige Einrichtung, ca. 5 Minuten")
+        help_rows(exp, [
+            "1. Auf <a href='https://iot.tuya.com'>iot.tuya.com</a> kostenlos registrieren.",
+            "2. <b>Cloud → Development → Create Cloud Project</b>: Development Method "
+            "„Smart Home“, Data Center „Central Europe“.",
+            "3. Im Projekt unter <b>Overview</b> Access ID und Access Secret kopieren.",
+            "4. <b>Devices → Link App Account → Add App Account</b>: QR-Code mit der App scannen.",
+            "5. Unter <b>Service API</b> prüfen, dass „IoT Core“ aktiv ist.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Zugangsdaten")
+        self.id_row = Adw.EntryRow(title="Access ID / Client ID")
+        self.secret_row = Adw.PasswordEntryRow(title="Access Secret / Client Secret")
+        self.region_codes = [c for c, _ in config.REGIONS]
+        self.region_row = Adw.ComboRow(title="Rechenzentrum",
+                                       model=Gtk.StringList.new([n for _, n in config.REGIONS]))
+        for w in (self.id_row, self.secret_row, self.region_row):
+            g.add(w)
+        self.dev_label = self._label_row(g)
+        page.add(g)
+
+        self.save_btn = Gtk.Button(label="Verbinden", css_classes=["suggested-action"])
+        self.save_btn.connect("clicked", self._on_dev_save)
+        nav_page, self.dev_banner = self._page("Developer-Projekt", page, self.save_btn)
+        return nav_page
+
+    def _on_dev_save(self, _btn):
+        aid, secret = self.id_row.get_text().strip(), self.secret_row.get_text().strip()
+        if not aid or not secret:
+            self._error(self.dev_banner, "Bitte Access ID und Secret eingeben.")
+            return
+        self.save_btn.set_sensitive(False)
+        self.save_btn.set_label("Prüfe …")
+        acc = config.developer_account(aid, secret, self.region_codes[self.region_row.get_selected()],
+                                       self.dev_label.get_text())
+        self._verify(acc, lambda obj: obj.list_devices(), self.dev_banner, self.save_btn)
+
+    # ---------------- Prüfen & Speichern ----------------
+    def _verify(self, acc: dict, check, banner, button=None):
+        """Speichert das Konto, prüft es im Hintergrund und nimmt es bei Fehlern wieder raus."""
+        banner.set_revealed(False)
+
+        def work():
+            saved = config.add_account(acc)
+            try:
+                obj = make_account(saved)
+                check(obj)
+                GLib.idle_add(self._finish, saved, obj, None, banner, button)
+            except Exception as exc:  # noqa: BLE001
+                config.remove_account(saved["id"])
+                GLib.idle_add(self._finish, None, None, str(exc), banner, button)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _finish(self, acc, obj, err, banner, button):
+        if button is not None:
+            button.set_sensitive(True)
+            button.set_label("Verbinden")
+        if err:
+            self._error(banner, err)
+            if self._qr_token and banner is getattr(self, "qr_banner", None):
+                self.qr_status.set_label("Anmeldung fehlgeschlagen")
+            return
+        self.close()
+        self.win.account_added(acc, obj)
+
+
+# --------------------------------------------------------------------------- #
+# Hauptfenster
+# --------------------------------------------------------------------------- #
+class MainWindow(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, default_width=480, default_height=760,
+                         title="LED-Steuerung")
+        self.accounts: dict = {}   # Konto-ID -> Konto-Objekt
+        self.lights: dict[str, Light] = {}
+        self.rows: dict[str, LightRow] = {}
+        self.pages: dict[str, LightPage] = {}
+        self.busy = False
+
+        self.toasts = Adw.ToastOverlay()
+        self.nav = Adw.NavigationView()
+        self.toasts.set_child(self.nav)
+        self.set_content(self.toasts)
+        self.nav.add(self._build_main_page())
+        self.nav.connect("popped", self._on_popped)
+
+        self._startup()
+        GLib.timeout_add_seconds(60, self._poll)
+
+    # ---------------- Aufbau ----------------
+    def _build_main_page(self) -> Adw.NavigationPage:
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        self.title = Adw.WindowTitle(title="LED-Steuerung")
+        header.set_title_widget(self.title)
+        self.refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic",
+                                      tooltip_text="Geräte suchen und aktualisieren")
+        self.refresh_btn.connect("clicked", lambda _b: self.discover())
+        header.pack_start(self.refresh_btn)
+        menu = Gio.Menu()
+        menu.append("Konten …", "app.account")
+        menu.append("Über LED-Steuerung", "app.about")
+        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                       primary=True, tooltip_text="Hauptmenü"))
+        view.add_top_bar(header)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        empty = Adw.StatusPage(icon_name="display-brightness-symbolic",
+                               title="Konto verbinden",
+                               description="Verbinde dein Smart-Life-/Tuya- oder Tapo-Konto, "
+                                           "um deine Geräte zu finden.")
+        btn = Gtk.Button(label="Konto einrichten", halign=Gtk.Align.CENTER,
+                         css_classes=["pill", "suggested-action"], action_name="app.account")
+        empty.set_child(btn)
+        self.stack.add_named(empty, "empty")
+
+        spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
+        spinner.set_size_request(48, 48)
+        spinner.set_halign(Gtk.Align.CENTER)
+        loading = Adw.StatusPage(title="Suche Geräte …",
+                                 description="Abfrage der Konten und Scan im lokalen Netz. "
+                                             "Das dauert etwa 20 Sekunden.")
+        loading.set_child(spinner)
+        self.stack.add_named(loading, "loading")
+
+        self.error_page = Adw.StatusPage(icon_name="dialog-warning-symbolic",
+                                         title="Keine Geräte gefunden")
+        box = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        retry = Gtk.Button(label="Erneut versuchen", css_classes=["pill", "suggested-action"])
+        retry.connect("clicked", lambda _b: self.discover())
+        box.append(retry)
+        box.append(Gtk.Button(label="Konten prüfen", css_classes=["pill"], action_name="app.account"))
+        self.error_page.set_child(box)
+        self.stack.add_named(self.error_page, "error")
+
+        page = Adw.PreferencesPage()
+        self.group_section = Adw.PreferencesGroup(title="Gruppen")
+        add_btn = Gtk.Button(icon_name="list-add-symbolic", tooltip_text="Neue Gruppe",
+                             css_classes=["flat"], valign=Gtk.Align.CENTER)
+        add_btn.connect("clicked", lambda _b: self.edit_group(None))
+        self.group_section.set_header_suffix(add_btn)
+        self.group_section.set_visible(False)
+        page.add(self.group_section)
+        self.group_rows: list = []
+        self.group_pages: dict = {}
+        self.groups = {
+            "light": Adw.PreferencesGroup(title="Lichter"),
+            "switch": Adw.PreferencesGroup(title="Steckdosen & Schalter"),
+            "other": Adw.PreferencesGroup(title="Weitere Geräte"),
+        }
+        box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
+        for label, on in (("Alle an", True), ("Alle aus", False)):
+            b = Gtk.Button(label=label, css_classes=["flat"])
+            b.connect("clicked", lambda _b, on=on: self._all(on))
+            box.append(b)
+        self.groups["light"].set_header_suffix(box)
+        for g in self.groups.values():
+            g.set_visible(False)
+            page.add(g)
+        self.stack.add_named(page, "list")
+
+        view.set_content(self.stack)
+        return Adw.NavigationPage(title="LED-Steuerung", child=view, tag="main")
+
+    # ---------------- Start ----------------
+    def _startup(self):
+        devices = config.load_devices()
+        self._apply_devices(devices)
+        self.stack.set_visible_child_name("list" if devices else "empty")
+        if devices:
+            self.refresh_states()  # lokal klappt auch ohne Cloud
+        if config.load_accounts():
+            self.connect_accounts(discover=not devices)
+
+    def connect_accounts(self, discover: bool = False):
+        """Erzeugt (im Hintergrund) Objekte für alle gespeicherten Konten."""
+        accounts = config.load_accounts()
+
+        def work():
+            objs, errors = {}, []
+            for acc in accounts:
+                if acc["id"] in self.accounts:
+                    objs[acc["id"]] = self.accounts[acc["id"]]
+                    continue
+                try:
+                    objs[acc["id"]] = make_account(acc)
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{acc.get('label') or acc['id']}: {exc}")
+            GLib.idle_add(self._accounts_ready, objs, errors, discover)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _accounts_ready(self, objs: dict, errors: list, discover: bool):
+        self.accounts = objs
+        self._apply_devices(config.load_devices())
+        if errors:
+            self.show_error("Anmeldung fehlgeschlagen – " + "\n".join(errors))
+        if discover:
+            self.discover()
+
+    def account_added(self, acc: dict, obj):
+        """Vom Konten-Dialog nach erfolgreicher Prüfung aufgerufen (schon gespeichert)."""
+        self.accounts[acc["id"]] = obj
+        self.toast(f"Konto „{acc['label']}“ hinzugefügt – suche Geräte …")
+        self.discover()
+
+    def remove_account(self, acc_id: str):
+        config.remove_account(acc_id)
+        self.accounts.pop(acc_id, None)
+        remaining = {a["id"] for a in config.load_accounts()}
+        devices = {k: v for k, v in config.load_devices().items()
+                   if v.get("account") in remaining or
+                   (not v.get("account") and remaining)}
+        config.save_devices(devices)
+        self._apply_devices(devices)
+
+    # ---------------- Geräte suchen ----------------
+    def discover(self):
+        if self.busy:
+            return
+        accounts = config.load_accounts()
+        if not accounts:
+            self.get_application().activate_action("account", None)
+            return
+        self._set_busy(True)
+
+        def work():
+            results, errors, any_tuya = {}, [], False
+            for acc in accounts:
+                name = acc.get("label") or acc["id"]
+                try:
+                    obj = self.accounts.get(acc["id"])
+                    if obj is None:
+                        obj = make_account(acc)
+                        self.accounts[acc["id"]] = obj
+                    if acc.get("mode") == "tapo":
+                        found = obj.discover()
+                    else:
+                        found = obj.list_devices()
+                        any_tuya = True
+                        for d in found:
+                            if device_kind(d.get("category", "")) != "light" and not d.get("specs"):
+                                try:
+                                    d["specs"] = obj.specs(d["id"])
+                                except Exception as exc:  # noqa: BLE001
+                                    log.info("Befehlssatz für %s fehlt: %s", d.get("name"), exc)
+                    results[acc["id"]] = (config.vendor_of(acc), found)
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{name}: {exc}")
+            lan = scan_lan() if any_tuya else {}
+            GLib.idle_add(self._on_discovered, results, lan, errors)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_error(self, msg: str):
+        log.warning(msg)
+        if self.lights:
+            self.toast(msg.replace("\n", " – "))
+        else:
+            self.error_page.set_description(GLib.markup_escape_text(msg))
+            self.stack.set_visible_child_name("error")
+
+    def _on_discovered(self, results: dict, lan: dict, errors: list):
+        self._set_busy(False)
+        saved = config.load_devices()
+        account_ids = {a["id"] for a in config.load_accounts()}
+        first_tuya = next((a["id"] for a in config.load_accounts() if a.get("mode") != "tapo"), None)
+        devices = {}
+        # Geräte von Konten, die gerade nicht erreichbar waren, behalten
+        for dev_id, info in saved.items():
+            acc_id = info.get("account") or (first_tuya if info.get("vendor", "tuya") == "tuya" else None)
+            if acc_id in account_ids and acc_id not in results:
+                devices[dev_id] = dict(info, account=acc_id)
+        for acc_id, (vendor, found) in results.items():
+            for d in found:
+                entry = dict(saved.get(d["id"], {}))
+                entry.update(name=d.get("name") or d["id"], key=d.get("key", ""),
+                             category=d.get("category", ""), account=acc_id, vendor=vendor)
+                for opt in ("mapping", "specs", "model", "labels"):
+                    if d.get(opt):
+                        entry[opt] = d[opt]
+                if not entry.get("manual"):
+                    if vendor == "tuya" and d["id"] in lan:
+                        entry.update(lan[d["id"]])
+                    elif vendor == "tapo" and d.get("ip"):
+                        entry["ip"] = d["ip"]
+                devices[d["id"]] = entry
+        if results:
+            config.save_devices(devices)
+            self._apply_devices(devices)
+            found_local = sum(1 for d in devices.values() if d.get("ip"))
+            self.toast(f"{len(devices)} Gerät(e) gefunden, {found_local} davon im LAN.")
+            self.refresh_states()
+        if errors:
+            self.show_error("\n".join(errors))
+
+    def _apply_devices(self, devices: dict):
+        for dev_id in list(self.lights):
+            if dev_id not in devices:
+                self.lights.pop(dev_id)
+        on_error = lambda _d, m: GLib.idle_add(self.toast, m)  # noqa: E731
+        for dev_id, info in devices.items():
+            self.lights[dev_id] = build_device(dev_id, info, self.accounts,
+                                               existing=self.lights.get(dev_id), on_error=on_error)
+        # Zeilen nach Gruppe und Name neu aufbauen
+        for row in self.rows.values():
+            row.group.remove(row)
+        self.rows = {}
+        for dev in sorted(self.lights.values(), key=lambda d: d.name.lower()):
+            row = LightRow(dev, self.open_light) if isinstance(dev, Light) else DeviceRow(dev, self.open_light)
+            row.group = self.groups[kind_of(dev)]
+            row.group.add(row)
+            row.switch.connect("notify::active", lambda *_: self._update_groups())
+            self.rows[dev.id] = row
+        for kind, g in self.groups.items():
+            g.set_visible(any(kind_of(d) == kind for d in self.lights.values()))
+        self._build_group_rows()
+        self.stack.set_visible_child_name("list" if self.lights else "empty")
+
+    # ---------------- Gruppen ----------------
+    def _build_group_rows(self):
+        for row in self.group_rows:
+            self.group_section.remove(row)
+        self.group_rows = []
+        groups = sorted(config.load_groups(), key=lambda g: g["name"].lower())
+        if not groups:
+            row = Adw.ActionRow(title="Noch keine Gruppen",
+                                subtitle="Mit + Geräte zu einer Gruppe zusammenfassen, "
+                                         "z. B. „Wohnzimmer“ oder „Schreibtisch“",
+                                css_classes=["dim-label"])
+            self.group_rows.append(row)
+            self.group_section.add(row)
+        for group in groups:
+            row = GroupRow(self, group)
+            self.group_rows.append(row)
+            self.group_section.add(row)
+        self.group_section.set_visible(bool(self.lights))
+
+    def _update_groups(self):
+        for row in self.group_rows:
+            if isinstance(row, GroupRow):
+                row.update()
+        for page in self.group_pages.values():
+            page.sync()
+
+    def set_group_power(self, group: dict, on: bool):
+        group_set(group, self.lights, on)
+        for dev, _c in group_members(group, self.lights):
+            self.device_changed(dev, update_groups=False)
+        self._update_groups()
+        # nach kurzer Zeit echten Zustand nachladen
+        GLib.timeout_add_seconds(2, lambda: self.refresh_states(
+            [d for d, _c in group_members(group, self.lights)]) and False)
+
+    def device_changed(self, dev, update_groups=True):
+        self.update_row(dev)
+        page = self.pages.get(dev.id)
+        if page:
+            page.sync()
+        if update_groups:
+            self._update_groups()
+
+    def open_group(self, group: dict):
+        page = GroupPage(self, group)
+        self.group_pages[group["id"]] = page
+        self.nav.push(page)
+        members = [d for d, _c in group_members(group, self.lights)]
+        if members:
+            self.refresh_states(members)
+
+    def edit_group(self, group: dict | None):
+        self.nav.push(GroupEditPage(self, group))
+
+    def group_saved(self, group: dict):
+        self.nav.pop()
+        self._build_group_rows()
+        page = self.group_pages.get(group["id"])
+        if page:
+            page.set_group(group)
+        else:
+            self.open_group(group)
+        self.toast(f"Gruppe „{group['name']}“ gespeichert.")
+
+    def group_deleted(self, group_id: str):
+        config.delete_group(group_id)
+        self.group_pages.pop(group_id, None)
+        self.nav.pop_to_tag("main")
+        self._build_group_rows()
+
+    def save_light_connection(self, light):
+        devices = config.load_devices()
+        entry = devices.setdefault(light.id, {"name": light.name, "key": light.key,
+                                              "vendor": light.vendor,
+                                              "account": light.account_id})
+        entry.update(ip=light.ip, version=light.version, manual=bool(light.ip))
+        config.save_devices(devices)
+
+    # ---------------- Zustände ----------------
+    def refresh_states(self, lights=None):
+        for light in (lights or list(self.lights.values())):
+            threading.Thread(target=self._refresh_one, args=(light,), daemon=True).start()
+
+    def _refresh_one(self, light: Light):
+        light.refresh()
+        GLib.idle_add(self._light_updated, light)
+
+    def _light_updated(self, light: Light):
+        self.device_changed(light)
+
+    def update_row(self, light: Light):
+        row = self.rows.get(light.id)
+        if row:
+            row.update()
+        self._update_groups()
+
+    def _poll(self):
+        if not self.busy and self.lights:
+            self.refresh_states()
+        return GLib.SOURCE_CONTINUE
+
+    def _all(self, on: bool):
+        for light in [d for d in self.lights.values() if isinstance(d, Light)]:
+            light.set_power(on)
+            self.device_changed(light, update_groups=False)
+        self._update_groups()
+
+    # ---------------- Navigation ----------------
+    def open_light(self, light: Light):
+        page = LightPage(self, light) if isinstance(light, Light) else DevicePage(self, light)
+        self.pages[light.id] = page
+        self.nav.push(page)
+        self.refresh_states([light])
+
+    def _on_popped(self, _nav, page):
+        if isinstance(page, LightPage):
+            self.pages.pop(page.light.id, None)
+        elif isinstance(page, DevicePage):
+            self.pages.pop(page.dev.id, None)
+        elif isinstance(page, GroupPage):
+            self.group_pages.pop(page.group["id"], None)
+
+    # ---------------- Hilfen ----------------
+    def _set_busy(self, busy: bool):
+        self.busy = busy
+        self.refresh_btn.set_sensitive(not busy)
+        self.title.set_subtitle("Suche Geräte …" if busy else "")
+        if busy and not self.lights:
+            self.stack.set_visible_child_name("loading")
+        elif not busy:
+            self.stack.set_visible_child_name("list" if self.lights else "empty")
+
+    def toast(self, msg: str):
+        t = Adw.Toast(title=GLib.markup_escape_text(msg.replace("\n", " – ")))
+        t.set_timeout(6)
+        self.toasts.add_toast(t)
+
+
+# --------------------------------------------------------------------------- #
+# Anwendung
+# --------------------------------------------------------------------------- #
+class TuyaLedApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        swatch_css = "".join(
+            f".swatch-{i} {{ background: {hex_rgb(colorsys.hsv_to_rgb(h / 360, s / 100, 1))}; }}"
+            for i, (_n, h, s) in enumerate(PRESETS))
+        add_css(CSS + swatch_css)
+
+        for name, cb, accel in (("account", self._on_account, None),
+                                ("about", self._on_about, None),
+                                ("refresh", lambda *_: self._win().discover(), "<primary>r"),
+                                ("quit", lambda *_: self.quit(), "<primary>q")):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", cb)
+            self.add_action(action)
+            if accel:
+                self.set_accels_for_action(f"app.{name}", [accel])
+
+    def do_activate(self):
+        self._win().present()
+
+    def _win(self) -> MainWindow:
+        return self.props.active_window or MainWindow(self)
+
+    def _on_account(self, *_a):
+        AccountDialog(self._win()).present(self._win())
+
+    def _on_about(self, *_a):
+        about = Adw.AboutDialog(
+            application_name="LED-Steuerung",
+            application_icon="display-brightness-symbolic",
+            developer_name="Andreas",
+            version=VERSION,
+            comments="Steuerung von Tuya/Smart-Life- und TP-Link-Tapo-Geräten – lokal im LAN oder über die Cloud.",
+            license_type=Gtk.License.MIT_X11,
+        )
+        about.present(self._win())
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    return TuyaLedApp().run(sys.argv)

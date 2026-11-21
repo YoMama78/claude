@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tuya Schalter</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 13px system-ui, "Cantarell", sans-serif; color: #ddd; background: transparent;
+         margin: 0; padding: 10px 12px; }
+  .row { display: grid; grid-template-columns: 90px 1fr; align-items: center;
+         gap: 8px; margin-bottom: 10px; }
+  label { color: #aaa; }
+  select, button { width: 100%; box-sizing: border-box; background: #3a3a3a; color: #eee;
+         border: 1px solid #555; border-radius: 6px; padding: 5px 6px; font: inherit; }
+  select:focus, button:focus { outline: 2px solid #8ec07c; outline-offset: 0; }
+  button { cursor: pointer; }
+  button:hover { background: #454545; }
+  .check { display: flex; align-items: center; gap: 6px; }
+  .check input { accent-color: #8ec07c; }
+  .hint { color: #999; font-size: 12px; line-height: 1.4; margin-top: 4px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <label for="device">Gerät / Gruppe</label>
+    <select id="device"><option value="">Lade Geräte …</option></select>
+  </div>
+  <div class="row hidden" id="channelRow">
+    <label for="channel">Kanal</label>
+    <select id="channel"></select>
+  </div>
+  <div class="row">
+    <label for="mode">Aktion</label>
+    <select id="mode">
+      <option value="toggle">Umschalten</option>
+      <option value="on">Nur einschalten</option>
+      <option value="off">Nur ausschalten</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Titel</label>
+    <div class="check"><input type="checkbox" id="showTitle" checked>
+      <label for="showTitle" style="color:#ddd">Gerätename anzeigen</label></div>
+  </div>
+  <div class="row">
+    <span></span>
+    <button id="reload" title="devices.json der LED-Steuerung neu einlesen">Geräteliste neu laden</button>
+  </div>
+  <p class="hint" id="hint">Geräte und Gruppen kommen aus der App <b>LED-Steuerung</b>.
+    Neue Geräte oder Gruppen dort anlegen und hier „Geräteliste neu laden“ klicken.</p>
+
+<script>
+  const KIND_LABEL = { group: "Gruppen", light: "Lichter", switch: "Steckdosen & Schalter", other: "Weitere Geräte" };
+  let ws = null, uuid = null, actionUUID = null, settings = {}, devices = [];
+  const $ = (id) => document.getElementById(id);
+
+  // Wird von OpenDeck / Stream Deck aufgerufen
+  function connectElgatoStreamDeckSocket(port, piUUID, registerEvent, info, actionInfo) {
+    uuid = piUUID;
+    try {
+      const ai = JSON.parse(actionInfo);
+      actionUUID = ai.action;
+      settings = (ai.payload && ai.payload.settings) || {};
+    } catch (e) { settings = {}; }
+    ws = new WebSocket("ws://127.0.0.1:" + port);
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ event: registerEvent, uuid: uuid }));
+      toPlugin({ cmd: "list" });
+      render();
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.event === "sendToPropertyInspector" && msg.payload && msg.payload.devices) {
+        devices = msg.payload.devices;
+        render();
+      } else if (msg.event === "didReceiveSettings") {
+        settings = (msg.payload && msg.payload.settings) || {};
+        render();
+      }
+    };
+  }
+  // Kompatibilität mit OpenAction-Benennung
+  window.connectOpenActionSocket = connectElgatoStreamDeckSocket;
+
+  function toPlugin(payload) {
+    ws && ws.send(JSON.stringify({ action: actionUUID, event: "sendToPlugin", context: uuid, payload }));
+  }
+  function save() {
+    ws && ws.send(JSON.stringify({ event: "setSettings", context: uuid, payload: settings }));
+  }
+
+  function render() {
+    const sel = $("device");
+    sel.innerHTML = "";
+    const ph = new Option(devices.length ? "– Gerät wählen –" : "Keine Geräte gefunden", "");
+    sel.add(ph);
+    for (const kind of ["group", "light", "switch", "other"]) {
+      const list = devices.filter((d) => d.kind === kind);
+      if (!list.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = KIND_LABEL[kind];
+      for (const d of list) group.appendChild(new Option(d.name, d.id));
+      sel.appendChild(group);
+    }
+    sel.value = settings.device || "";
+
+    const dev = devices.find((d) => d.id === settings.device);
+    const chSel = $("channel");
+    chSel.innerHTML = "";
+    if (dev && dev.channels && dev.channels.length > 1) {
+      chSel.add(new Option("Alle Kanäle", ""));
+      for (const c of dev.channels) chSel.add(new Option(c.name, c.code));
+      chSel.value = settings.channel || "";
+      $("channelRow").classList.remove("hidden");
+    } else {
+      $("channelRow").classList.add("hidden");
+    }
+    $("mode").value = settings.mode || "toggle";
+    $("showTitle").checked = settings.show_title !== false;
+  }
+
+  $("device").addEventListener("change", (e) => {
+    settings.device = e.target.value;
+    delete settings.channel;
+    save(); render();
+  });
+  $("channel").addEventListener("change", (e) => { settings.channel = e.target.value; save(); });
+  $("mode").addEventListener("change", (e) => { settings.mode = e.target.value; save(); });
+  $("showTitle").addEventListener("change", (e) => { settings.show_title = e.target.checked; save(); });
+  $("reload").addEventListener("click", () => toPlugin({ cmd: "reload" }));
+</script>
+</body>
+</html>

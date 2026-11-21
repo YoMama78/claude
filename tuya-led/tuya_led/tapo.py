@@ -1,0 +1,327 @@
+"""TP-Link Tapo (und Kasa) über python-kasa – lokal im Heimnetz.
+
+Tapo-Geräte verschlüsseln die lokale Verbindung mit deinen TP-Link-Zugangsdaten
+(E-Mail + Passwort der Tapo-App). Die Daten werden nur lokal verwendet.
+python-kasa arbeitet mit asyncio – alle Aufrufe laufen deshalb in einer eigenen
+Event-Loop in einem Hintergrund-Thread.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+
+from .backend import GenericDevice, Light, log
+
+TYPE_CATEGORY = {
+    "bulb": "dj",
+    "lightstrip": "dd",
+    "dimmer": "tgq",
+    "plug": "cz",
+    "strip": "pc",
+    "wallswitch": "kg",
+}
+
+
+def _kasa():
+    try:
+        import kasa
+    except ImportError as exc:
+        raise RuntimeError("Das Python-Paket „python-kasa“ fehlt. "
+                           "Installieren mit: pip install --user python-kasa") from exc
+    return kasa
+
+
+class _Loop:
+    _loop = None
+    _lock = threading.Lock()
+
+    @classmethod
+    def run(cls, coro, timeout=20):
+        with cls._lock:
+            if cls._loop is None:
+                cls._loop = asyncio.new_event_loop()
+                threading.Thread(target=cls._loop.run_forever, daemon=True,
+                                 name="tapo-loop").start()
+        return asyncio.run_coroutine_threadsafe(coro, cls._loop).result(timeout)
+
+
+def _type_name(dev) -> str:
+    t = getattr(dev, "device_type", "")
+    return str(getattr(t, "value", t)).lower().replace("devicetype.", "")
+
+
+def describe(dev, host: str) -> dict:
+    t = _type_name(dev)
+    dev_id = getattr(dev, "device_id", None) or getattr(dev, "mac", None) or host
+    info = {
+        "id": f"tapo-{dev_id}",
+        "name": getattr(dev, "alias", None) or getattr(dev, "model", host),
+        "vendor": "tapo",
+        "ip": host,
+        "key": "",
+        "category": TYPE_CATEGORY.get(t, f"tapo_{t}"),
+        "model": getattr(dev, "model", ""),
+    }
+    if t not in ("bulb", "lightstrip", "dimmer"):
+        specs, labels, _values = switch_specs(dev)
+        info["specs"], info["labels"] = specs, labels
+    return info
+
+
+def switch_specs(dev) -> tuple[dict, dict, dict]:
+    """Befehlssatz im Tuya-Stil (switch/switch_N, cur_power …), Kanalnamen und Werte."""
+    functions, status, values, labels = [], [], {}, {}
+    children = list(getattr(dev, "children", None) or [])
+    if children:
+        for i, child in enumerate(children, 1):
+            code = f"switch_{i}"
+            functions.append({"code": code, "type": "Boolean", "values": {}})
+            values[code] = bool(child.is_on)
+            labels[code] = getattr(child, "alias", None) or f"Steckdose {i}"
+    else:
+        functions.append({"code": "switch", "type": "Boolean", "values": {}})
+        values["switch"] = bool(dev.is_on)
+        labels["switch"] = "Eingeschaltet"
+    energy = _module(dev, "Energy")
+    if energy is not None:
+        power = getattr(energy, "current_consumption", None)
+        if power is not None:
+            status.append({"code": "cur_power", "type": "Integer",
+                           "values": {"unit": "W", "scale": 1}})
+            values["cur_power"] = int(round(float(power) * 10))
+        today = getattr(energy, "consumption_today", None)
+        if today is not None:
+            status.append({"code": "today_energy", "type": "Integer",
+                           "values": {"unit": "kWh", "scale": 3}})
+            values["today_energy"] = int(round(float(today) * 1000))
+    return {"functions": functions, "status": status}, labels, values
+
+
+def _module(dev, name):
+    try:
+        return dev.modules.get(getattr(_kasa().Module, name))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _has(light, feature: str, legacy: str) -> bool:
+    try:
+        return bool(light.has_feature(feature))
+    except AttributeError:
+        return bool(getattr(light, legacy, False))
+
+
+def _temp_range(light) -> tuple[int, int]:
+    try:
+        f = light.get_feature("color_temp")
+        if f is not None:
+            return int(f.minimum_value), int(f.maximum_value)
+    except Exception:  # noqa: BLE001
+        pass
+    r = getattr(light, "valid_temperature_range", None)
+    if r:
+        return int(r[0]), int(r[1])
+    return 2500, 6500
+
+
+# --------------------------------------------------------------------------- #
+# Konto
+# --------------------------------------------------------------------------- #
+class TapoAccount:
+    vendor = "tapo"
+
+    def __init__(self, acc: dict):
+        k = _kasa()
+        self.username = acc["username"]
+        self.creds = k.Credentials(acc["username"], acc.get("password", ""))
+        self._devices: dict = {}   # host -> kasa.Device
+
+    # ---- Suche ----
+    def discover(self, timeout: int = 6) -> list[dict]:
+        return _Loop.run(self._discover(timeout), timeout=timeout + 90)
+
+    async def _discover(self, timeout):
+        k = _kasa()
+        try:
+            found = await k.Discover.discover(credentials=self.creds, discovery_timeout=timeout)
+        except TypeError:  # ältere python-kasa-Versionen
+            found = await k.Discover.discover(credentials=self.creds, timeout=timeout)
+        out, auth_errors = [], 0
+        for host, dev in (found or {}).items():
+            try:
+                await dev.update()
+            except Exception as exc:  # noqa: BLE001
+                if "auth" in type(exc).__name__.lower() or "auth" in str(exc).lower():
+                    auth_errors += 1
+                log.warning("Tapo %s: %s", host, exc)
+                continue
+            self._devices[host] = dev
+            out.append(describe(dev, host))
+        if not out and auth_errors:
+            raise RuntimeError(
+                "Tapo-Anmeldung abgelehnt. E-Mail/Passwort prüfen und in der Tapo-App unter "
+                "Ich → Tapo Lab → „Kompatibilität mit Drittanbietern“ einschalten.")
+        if not out:
+            raise RuntimeError(
+                "Keine Tapo-/Kasa-Geräte im Heimnetz gefunden. Ist der PC im selben Netz wie "
+                "die Geräte (kein Gast-WLAN, kein VPN)?")
+        return out
+
+    # ---- Verbindung zu einem Gerät ----
+    async def _device(self, host):
+        dev = self._devices.get(host)
+        if dev is None:
+            dev = await _kasa().Discover.discover_single(host, credentials=self.creds)
+            self._devices[host] = dev
+        return dev
+
+    def run(self, func, host: str, timeout: int = 15):
+        """Führt func(device) (Koroutine) aus; bei Fehlern einmal neu verbinden."""
+        async def _go():
+            try:
+                return await func(await self._device(host))
+            except Exception:  # noqa: BLE001
+                self._devices.pop(host, None)
+                return await func(await self._device(host))
+        return _Loop.run(_go(), timeout)
+
+
+# --------------------------------------------------------------------------- #
+# Lampen, Strips, Dimmer
+# --------------------------------------------------------------------------- #
+class TapoLight(Light):
+    vendor = "tapo"
+
+    @property
+    def can_local(self) -> bool:
+        return bool(self.ip)
+
+    def _acc(self) -> TapoAccount:
+        if not self.account:
+            raise RuntimeError("Kein Tapo-Konto verbunden")
+        if not self.ip:
+            raise RuntimeError("IP-Adresse unbekannt")
+        return self.account
+
+    def refresh(self):
+        with self._io_lock:
+            try:
+                self._acc().run(self._read, self.ip)
+                self.state.online, self.state.transport = True, "lokal"
+            except Exception as exc:  # noqa: BLE001
+                log.info("%s nicht erreichbar: %s", self.name, exc)
+                self.state.online, self.state.transport = False, ""
+            return self.state
+
+    async def _read(self, dev):
+        await dev.update()
+        st = self.state
+        st.on = bool(dev.is_on)
+        light = _module(dev, "Light")
+        if light is None:
+            st.has_white = st.has_temp = st.has_colour = False
+            return
+        st.has_white = _has(light, "brightness", "is_dimmable")
+        st.has_temp = _has(light, "color_temp", "is_variable_color_temp")
+        st.has_colour = _has(light, "hsv", "is_color")
+        if st.has_white:
+            st.brightness = int(light.brightness or 0)
+        kelvin = 0
+        if st.has_temp:
+            lo, hi = _temp_range(light)
+            kelvin = int(light.color_temp or 0)
+            if kelvin and hi > lo:
+                st.temp = max(0, min(100, round((kelvin - lo) * 100 / (hi - lo))))
+        if st.has_colour:
+            h, s, v = light.hsv
+            st.hue, st.sat, st.val = int(h), int(s), int(v)
+        st.mode = "colour" if st.has_colour and not (st.has_temp and kelvin) else "white"
+
+    def _send(self, cmd: dict):
+        with self._io_lock:
+            self._acc().run(lambda dev: self._write(dev, cmd), self.ip)
+            self.state.online, self.state.transport = True, "lokal"
+
+    async def _write(self, dev, cmd: dict):
+        if "on" in cmd and not cmd["on"]:
+            await dev.turn_off()
+            return
+        light = _module(dev, "Light")
+        if light is not None:
+            if "colour" in cmd:
+                h, s, v = cmd["colour"]
+                await light.set_hsv(int(h), int(s), int(max(1, v)))
+            elif ("temp" in cmd or cmd.get("mode") == "white") and \
+                    _has(light, "color_temp", "is_variable_color_temp"):
+                lo, hi = _temp_range(light)
+                pct = cmd.get("temp", self.state.temp)
+                await light.set_color_temp(int(lo + (hi - lo) * pct / 100))
+            if "brightness" in cmd and "colour" not in cmd:
+                await light.set_brightness(int(max(1, cmd["brightness"])))
+        if cmd.get("on"):
+            await dev.turn_on()
+
+
+# --------------------------------------------------------------------------- #
+# Steckdosen, Leisten, Schalter & Co.
+# --------------------------------------------------------------------------- #
+class TapoDevice(GenericDevice):
+    vendor = "tapo"
+
+    def __init__(self, *args, **kwargs):
+        self.labels: dict = {}
+        self._last_specs = None
+        super().__init__(*args, **kwargs)
+
+    @property
+    def can_local(self) -> bool:
+        return bool(self.ip)
+
+    def label(self, code) -> str:
+        return self.labels.get(code) or super().label(code)
+
+    def _acc(self) -> TapoAccount:
+        if not self.account:
+            raise RuntimeError("Kein Tapo-Konto verbunden")
+        if not self.ip:
+            raise RuntimeError("IP-Adresse unbekannt")
+        return self.account
+
+    def refresh(self):
+        with self._io_lock:
+            try:
+                self._acc().run(self._read, self.ip)
+                self.state.online, self.state.transport = True, "lokal"
+            except Exception as exc:  # noqa: BLE001
+                log.info("%s nicht erreichbar: %s", self.name, exc)
+                self.state.online, self.state.transport = False, ""
+            return self.state
+
+    async def _read(self, dev):
+        await dev.update()
+        specs, labels, values = switch_specs(dev)
+        self.set_tapo_meta(specs, labels)
+        self.values.update(values)
+
+    def set_tapo_meta(self, specs: dict, labels: dict):
+        self.labels = dict(labels)
+        if specs != self._last_specs:
+            self._last_specs = specs
+            self.set_meta({}, specs)
+
+    def _send(self, changes: dict):
+        with self._io_lock:
+            self._acc().run(lambda dev: self._write(dev, changes), self.ip)
+            self.state.online, self.state.transport = True, "lokal"
+
+    async def _write(self, dev, changes: dict):
+        children = list(getattr(dev, "children", None) or [])
+        for code, val in changes.items():
+            if code == "switch":
+                target = dev
+            elif code.startswith("switch_") and children:
+                target = children[int(code.split("_")[1]) - 1]
+            else:
+                continue
+            await (target.turn_on() if val else target.turn_off())

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.log
+*.tmp
+# Lokale Konfiguration mit Zugangsdaten/Keys niemals einchecken
+account.json
+devices.json
+groups.json
