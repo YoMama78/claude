@@ -1,0 +1,308 @@
+# Serbian translation for mailnag
+# Copyright (c) 2011 Rosetta Contributors and Canonical Ltd 2011
+# This file is distributed under the same license as the mailnag package.
+# Мирослав Николић <miroslavnikolic@rocketmail.com>, 2013—2016.
+msgid ""
+msgstr ""
+"Project-Id-Version: mailnag\n"
+"Report-Msgid-Bugs-To: FULL NAME <EMAIL@ADDRESS>\n"
+"POT-Creation-Date: 2020-03-28 10:59+0100\n"
+"PO-Revision-Date: 2021-01-07 11:29+0000\n"
+"Last-Translator: Burek <jokxa@hotmail.com>\n"
+"Language-Team: Serbian <https://hosted.weblate.org/projects/mailnag/mailnag/"
+"sr/>\n"
+"Language: sr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n"
+"%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Generator: Weblate 4.4.1-dev\n"
+"X-Launchpad-Export-Date: 2020-06-11 14:44+0000\n"
+
+#: Mailnag/plugins/userscriptplugin.py:60
+msgid "User Script"
+msgstr "Корисничка скрипта"
+
+#: Mailnag/plugins/userscriptplugin.py:61
+msgid "Runs an user defined script on mail arrival."
+msgstr "Покреће скрипту коју је одредио корисник када пристигне пошта."
+
+#: Mailnag/plugins/userscriptplugin.py:80
+msgid "account"
+msgstr "налог"
+
+#: Mailnag/plugins/userscriptplugin.py:80
+msgid "sender"
+msgstr "пошиљалац"
+
+#: Mailnag/plugins/userscriptplugin.py:80
+msgid "subject"
+msgstr "тема"
+
+#: Mailnag/plugins/userscriptplugin.py:81
+#, python-format
+msgid ""
+"The following script will be executed whenever new mails arrive.\n"
+"Mailnag passes the total count of new mails to this script,\n"
+"followed by %s sequences."
+msgstr ""
+
+#: Mailnag/plugins/messagingmenuplugin.py:99
+msgid "MessagingMenu"
+msgstr ""
+
+#: Mailnag/plugins/messagingmenuplugin.py:100
+msgid "Shows new mails in the MessagingMenu indicator."
+msgstr ""
+
+#: Mailnag/plugins/messagingmenuplugin.py:118
+msgid "Maximum number of visible mails:"
+msgstr "Највећи број видљивих поштанских порука:"
+
+#: Mailnag/plugins/spamfilterplugin.py:67
+msgid "Spam Filter"
+msgstr "Пропусник спама"
+
+#: Mailnag/plugins/spamfilterplugin.py:68
+msgid "Filters out unwanted mails."
+msgstr "Издваја нежељену пошту."
+
+#: Mailnag/plugins/spamfilterplugin.py:87
+msgid ""
+"Mailnag will ignore mails containing at least one of \n"
+"the following words in subject or sender."
+msgstr ""
+"Поштарко ће занемарити пошту која садржи барем једну \n"
+"од следећих речи у теми или пошиљаоцу."
+
+#: Mailnag/plugins/libnotifyplugin.py:100
+msgid "LibNotify Notifications"
+msgstr "Обавештења либнотифија"
+
+#: Mailnag/plugins/libnotifyplugin.py:101
+msgid "Shows a popup when new mails arrive."
+msgstr "Приказује облачић када стигне нова пошта."
+
+#: Mailnag/plugins/libnotifyplugin.py:116
+msgid "Count of new mails"
+msgstr "Број нових поштанских порука"
+
+#: Mailnag/plugins/libnotifyplugin.py:117
+msgid "Short summary of new mails"
+msgstr "Кратак сажетак нове поште"
+
+#: Mailnag/plugins/libnotifyplugin.py:118
+msgid "Detailed summary of new mails"
+msgstr "Опширан сажетак нове поште"
+
+#: Mailnag/plugins/libnotifyplugin.py:119
+msgid "One notification per new mail"
+msgstr "Једно обавештење по новој пошти"
+
+#: Mailnag/plugins/libnotifyplugin.py:127
+msgid "Notification mode:"
+msgstr "Режим обавештавања:"
+
+#: Mailnag/plugins/libnotifyplugin.py:214
+#: Mailnag/plugins/libnotifyplugin.py:250
+#: Mailnag/plugins/libnotifyplugin.py:278
+#, python-brace-format
+msgid "{0} new mails"
+msgstr "нових поштанских порука: {0}"
+
+#: Mailnag/plugins/libnotifyplugin.py:216
+#, python-brace-format
+msgid "from {0} and others."
+msgstr "шаље {0} и други."
+
+#: Mailnag/plugins/libnotifyplugin.py:218
+#: Mailnag/plugins/libnotifyplugin.py:221
+#, python-brace-format
+msgid "from {0}."
+msgstr "шаље {0}."
+
+#: Mailnag/plugins/libnotifyplugin.py:220
+#: Mailnag/plugins/libnotifyplugin.py:252
+#: Mailnag/plugins/libnotifyplugin.py:280
+msgid "New mail"
+msgstr "Нова пошта"
+
+#: Mailnag/plugins/libnotifyplugin.py:245
+#: Mailnag/plugins/libnotifyplugin.py:247
+#, python-brace-format
+msgid "(and {0} more)"
+msgstr "(и још {0})"
+
+#: Mailnag/plugins/libnotifyplugin.py:267
+msgid "Mark as read"
+msgstr "Означи као прочитано"
+
+#: Mailnag/plugins/soundplugin.py:63
+msgid "Sound Notifications"
+msgstr "Звучно обавештавање"
+
+#: Mailnag/plugins/soundplugin.py:64
+msgid "Plays a sound when new mails arrive."
+msgstr "Пушта звук када стигне нова пошта."
+
+#: Mailnag/plugins/goaplugin.py:91
+msgid "GNOME Online Accounts"
+msgstr "Гномови налози на мрежи"
+
+#: Mailnag/plugins/goaplugin.py:92
+msgid "GNOME Online Accounts Integration."
+msgstr "Обједињавање Гномових налога на мрежи."
+
+#: Mailnag/daemon/mails.py:121
+msgid "No subject"
+msgstr "Без теме"
+
+#: Mailnag/configuration/plugindialog.py:30
+msgid "Plugin Configuration"
+msgstr "Подешавање прикључка"
+
+#: Mailnag/configuration/configwindow.py:82
+#: Mailnag/configuration/configwindow.py:102
+#: Mailnag/configuration/accountdialog.py:115
+msgid "Enabled"
+msgstr "Укључено"
+
+#: Mailnag/configuration/configwindow.py:88
+#: Mailnag/configuration/configwindow.py:108
+#: Mailnag/configuration/accountdialog.py:121
+msgid "Name"
+msgstr "Назив"
+
+#: Mailnag/configuration/configwindow.py:270
+#, python-format
+msgid "About %s"
+msgstr ""
+
+#: Mailnag/configuration/configwindow.py:273
+msgid "An extensible mail notification daemon."
+msgstr ""
+
+#: Mailnag/configuration/configwindow.py:274
+msgid "Copyright (c) 2011 - 2020 Patrick Ulbrich and contributors."
+msgstr ""
+
+#: Mailnag/configuration/configwindow.py:277
+msgid "Homepage"
+msgstr ""
+
+#: Mailnag/configuration/configwindow.py:295
+msgid "translator-credits"
+msgstr "преводилац/иоци-заслуге"
+
+#: Mailnag/configuration/configwindow.py:335
+msgid "Delete this account:"
+msgstr "Обриши ове налоге:"
+
+#: Mailnag/configuration/accountdialog.py:70
+msgid "Mail Account"
+msgstr "Налог поште"
+
+#: Mailnag/configuration/accountdialog.py:111
+msgid "optional"
+msgstr "изборно"
+
+#: Mailnag/configuration/accountdialog.py:244
+msgid "IMAP (Custom)"
+msgstr ""
+
+#: Mailnag/configuration/accountdialog.py:245
+msgid "POP3 (Custom)"
+msgstr ""
+
+#: Mailnag/configuration/accountdialog.py:246
+msgid "MBox (Custom)"
+msgstr ""
+
+#: Mailnag/configuration/accountdialog.py:247
+msgid "Maildir (Custom)"
+msgstr ""
+
+#: Mailnag/configuration/accountdialog.py:353
+msgid "Connection failed."
+msgstr "Веза није успела."
+
+#: data/account_widget.ui.h:1
+msgid "Enable Push-IMAP"
+msgstr "Укључи Гурни-ИМАП"
+
+#: data/account_widget.ui.h:2
+msgid "Enable SSL encryption"
+msgstr "Укључи ССЛ шифровање"
+
+#: data/account_widget.ui.h:3
+msgid "Accountname:"
+msgstr "Назив налога:"
+
+#: data/account_widget.ui.h:4
+msgid "Account type:"
+msgstr "Врста налога:"
+
+#: data/account_widget.ui.h:5
+msgid "User:"
+msgstr "Корисник:"
+
+#: data/account_widget.ui.h:6
+msgid "Password:"
+msgstr "Лозинка:"
+
+#: data/account_widget.ui.h:7
+msgid "Server:"
+msgstr "Сервер:"
+
+#: data/account_widget.ui.h:8
+msgid "Port:"
+msgstr "Прикључник:"
+
+#: data/account_widget.ui.h:9
+msgid "Folders (optional)"
+msgstr "Фасцикле (изборно)"
+
+#: data/account_widget.ui.h:10
+msgid "File path:"
+msgstr ""
+
+#: data/account_widget.ui.h:11
+msgid "Directory:"
+msgstr ""
+
+#: data/config_window.ui.h:1
+msgid "Enable/disable Mailnag daemon"
+msgstr ""
+
+#: data/config_window.ui.h:2
+msgid "Add Account"
+msgstr "Додај налог"
+
+#: data/config_window.ui.h:3
+msgid "Remove Account"
+msgstr "Уклони налог"
+
+#: data/config_window.ui.h:4
+msgid "Edit Account"
+msgstr "Уреди налог"
+
+#: data/config_window.ui.h:5
+msgid "Accounts"
+msgstr "Налози"
+
+#: data/config_window.ui.h:6
+msgid "Edit Plugin"
+msgstr "Уреди прикључак"
+
+#: data/config_window.ui.h:7
+msgid "Plugins"
+msgstr "Прикључци"
+
+#: data/config_window.ui.h:8
+msgid "Donate"
+msgstr ""
+
+#: data/config_window.ui.h:9
+msgid "Info"
+msgstr ""

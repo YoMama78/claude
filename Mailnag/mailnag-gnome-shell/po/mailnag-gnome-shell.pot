@@ -1,0 +1,125 @@
+# Mailnag GNOME-Shell extension
+# Copyright (C) 2013 - 2026 Patrick Ulbrich
+# This file is distributed under the same license as the mailnag-gnome-shell package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mailnag-gnome-shell\n"
+"Report-Msgid-Bugs-To: https://github.com/pulb/mailnag-gnome-shell/issues\n"
+"POT-Creation-Date: 2026-11-15 16:50+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: indicator.js:218
+msgid "(and {0} more)"
+msgstr ""
+
+#: indicator.js:230
+msgid "Mark All As Read"
+msgstr ""
+
+#: indicator.js:247
+msgid "Check For Mail"
+msgstr ""
+
+#: indicator.js:258
+msgid "Quit"
+msgstr ""
+
+#: indicator.js:374
+msgid "Settings"
+msgstr ""
+
+#: indicator.js:375
+msgid "Mailnag Settings"
+msgstr ""
+
+#: indicator.js:382
+msgid "Extension Settings"
+msgstr ""
+
+#: prefs.js:41
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:46
+msgid "Maximum number of visible mails"
+msgstr ""
+
+#: prefs.js:55
+msgid "Remove indicator icon if maillist is empty"
+msgstr ""
+
+#: prefs.js:56
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:41
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:42
+msgid "Group mails by account"
+msgstr ""
+
+#: prefs.js:57
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:6
+msgid "Show avatars"
+msgstr ""
+
+#: prefs.js:58
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:11
+msgid "Show dates"
+msgstr ""
+
+#: prefs.js:59
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:16
+msgid "Show Mark-All-As-Read button"
+msgstr ""
+
+#: prefs.js:60
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:21
+msgid "Show Check-For-Mail button"
+msgstr ""
+
+#: prefs.js:61
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:26
+msgid "Show Settings button"
+msgstr ""
+
+#: prefs.js:62
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:31
+msgid "Show Quit button"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:36
+msgid "Remove indicator icon"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:7
+msgid "Show avatars in the indicator mail list (if available)"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:12
+msgid "Show labels indicating the date of a mail"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:17
+msgid "Show a button to mark all mails as read"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:22
+msgid "Show a button to check for mail"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:27
+msgid "Show a button to open a settings submenu"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:32
+msgid "Show a button to quit Mailnag"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:37
+msgid "Removes the indicator icon if the maillist is empty"
+msgstr ""
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:47
+msgid "Maximum number of mails listed in the panel indicator"
+msgstr ""

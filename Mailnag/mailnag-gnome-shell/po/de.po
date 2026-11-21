@@ -1,0 +1,126 @@
+# German translation of the Mailnag GNOME-Shell extension
+# Copyright (C) 2013 - 2026 Patrick Ulbrich
+# This file is distributed under the same license as the mailnag-gnome-shell package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mailnag-gnome-shell\n"
+"Report-Msgid-Bugs-To: https://github.com/pulb/mailnag-gnome-shell/issues\n"
+"POT-Creation-Date: 2026-11-15 16:50+0100\n"
+"PO-Revision-Date: 2026-11-15 16:50+0100\n"
+"Last-Translator: \n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: indicator.js:218
+msgid "(and {0} more)"
+msgstr "(und {0} weitere)"
+
+#: indicator.js:230
+msgid "Mark All As Read"
+msgstr "Alle als gelesen markieren"
+
+#: indicator.js:247
+msgid "Check For Mail"
+msgstr "Nach neuen E-Mails suchen"
+
+#: indicator.js:258
+msgid "Quit"
+msgstr "Beenden"
+
+#: indicator.js:374
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: indicator.js:375
+msgid "Mailnag Settings"
+msgstr "Mailnag-Einstellungen"
+
+#: indicator.js:382
+msgid "Extension Settings"
+msgstr "Erweiterungseinstellungen"
+
+#: prefs.js:41
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:46
+msgid "Maximum number of visible mails"
+msgstr "Maximale Anzahl sichtbarer E-Mails"
+
+#: prefs.js:55
+msgid "Remove indicator icon if maillist is empty"
+msgstr "Symbol entfernen, wenn die Mailliste leer ist"
+
+#: prefs.js:56
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:41
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:42
+msgid "Group mails by account"
+msgstr "E-Mails nach Konto gruppieren"
+
+#: prefs.js:57
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:6
+msgid "Show avatars"
+msgstr "Avatare anzeigen"
+
+#: prefs.js:58
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:11
+msgid "Show dates"
+msgstr "Datum anzeigen"
+
+#: prefs.js:59
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:16
+msgid "Show Mark-All-As-Read button"
+msgstr "Schaltfläche „Alle als gelesen markieren“ anzeigen"
+
+#: prefs.js:60
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:21
+msgid "Show Check-For-Mail button"
+msgstr "Schaltfläche „Nach neuen E-Mails suchen“ anzeigen"
+
+#: prefs.js:61
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:26
+msgid "Show Settings button"
+msgstr "Schaltfläche „Einstellungen“ anzeigen"
+
+#: prefs.js:62
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:31
+msgid "Show Quit button"
+msgstr "Schaltfläche „Beenden“ anzeigen"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:36
+msgid "Remove indicator icon"
+msgstr "Indikatorsymbol entfernen"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:7
+msgid "Show avatars in the indicator mail list (if available)"
+msgstr "Avatare in der Mailliste des Indikators anzeigen (falls verfügbar)"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:12
+msgid "Show labels indicating the date of a mail"
+msgstr "Beschriftungen mit dem Datum einer E-Mail anzeigen"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:17
+msgid "Show a button to mark all mails as read"
+msgstr "Eine Schaltfläche anzeigen, um alle E-Mails als gelesen zu markieren"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:22
+msgid "Show a button to check for mail"
+msgstr "Eine Schaltfläche anzeigen, um nach neuen E-Mails zu suchen"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:27
+msgid "Show a button to open a settings submenu"
+msgstr "Eine Schaltfläche anzeigen, die ein Einstellungsmenü öffnet"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:32
+msgid "Show a button to quit Mailnag"
+msgstr "Eine Schaltfläche anzeigen, um Mailnag zu beenden"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:37
+msgid "Removes the indicator icon if the maillist is empty"
+msgstr "Entfernt das Indikatorsymbol, wenn die Mailliste leer ist"
+
+#: schemas/org.gnome.shell.extensions.mailnag.gschema.xml:47
+msgid "Maximum number of mails listed in the panel indicator"
+msgstr "Maximale Anzahl der im Panel-Indikator aufgelisteten E-Mails"

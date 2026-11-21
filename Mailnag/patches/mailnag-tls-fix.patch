@@ -1,0 +1,337 @@
+diff --git a/Mailnag/backends/imap.py b/Mailnag/backends/imap.py
+index 91ecd66..f6e74dd 100644
+--- a/Mailnag/backends/imap.py
++++ b/Mailnag/backends/imap.py
+@@ -148,7 +148,7 @@ class IMAPMailboxBackend(MailboxBackend):
+ 						if folder != last_folder:
+ 							conn.select(f'"{folder}"', readonly = False)
+ 							last_folder = folder
+-						status, data = conn.uid("STORE", m.flags['uid'], "+FLAGS", "(\Seen)")
++						status, data = conn.uid("STORE", m.flags['uid'], "+FLAGS", r"(\Seen)")
+ 					except:
+ 						logging.warning("Failed to set mail with uid %s to seen on server (account: '%s').", m.flags['uid'], acc.name)
+ 
+diff --git a/Mailnag/common/imaplib2.py b/Mailnag/common/imaplib2.py
+index dfce0b4..09e803d 100644
+--- a/Mailnag/common/imaplib2.py
++++ b/Mailnag/common/imaplib2.py
+@@ -359,13 +359,13 @@ class IMAP4(object):
+         self.inq = queue.Queue()
+ 
+         self.wrth = threading.Thread(target=self._writer)
+-        self.wrth.setDaemon(True)
++        self.wrth.daemon = True
+         self.wrth.start()
+         self.rdth = threading.Thread(target=self._reader)
+-        self.rdth.setDaemon(True)
++        self.rdth.daemon = True
+         self.rdth.start()
+         self.inth = threading.Thread(target=self._handler)
+-        self.inth.setDaemon(True)
++        self.inth.daemon = True
+         self.inth.start()
+ 
+         # Get server welcome message,
+@@ -456,48 +456,67 @@ class IMAP4(object):
+ 
+         try:
+             import ssl
+-
+-            TLS_MAP = {}
+-            if hasattr(ssl, "PROTOCOL_TLSv1_2"):
+-                TLS_MAP[TLS_SECURE] = {
+-                    "tls1_2": ssl.PROTOCOL_TLSv1_2,
+-                    "tls1_1": ssl.PROTOCOL_TLSv1_1,
+-                }
+-            else:
+-                TLS_MAP[TLS_SECURE] = {}
+-            TLS_MAP[TLS_NO_SSL] = TLS_MAP[TLS_SECURE].copy()
+-            TLS_MAP[TLS_NO_SSL].update({
+-                "tls1": ssl.PROTOCOL_TLSv1,
+-            })
+-            TLS_MAP[TLS_COMPAT] = TLS_MAP[TLS_NO_SSL].copy()
+-            TLS_MAP[TLS_COMPAT].update({
+-                "ssl23": ssl.PROTOCOL_SSLv23,
+-                None: ssl.PROTOCOL_SSLv23,
+-            })
+-            if hasattr(ssl, "PROTOCOL_SSLv3"):          # Might not be available.
+-                TLS_MAP[TLS_COMPAT].update({
+-                    "ssl3": ssl.PROTOCOL_SSLv3
+-                })
+-
++        except ImportError:
++            # No ssl module, and socket.ssl has no fileno(), and does not allow certificate verification
++            raise OSError("imaplib SSL mode does not work without ssl module")
++
++        # Map of the (legacy) ssl_version names to fixed TLS versions.
++        # "ssl23" / None mean: negotiate the best version available.
++        TLS_VERSIONS = {
++            "tls1_2": "TLSv1_2",
++            "tls1_1": "TLSv1_1",
++            "tls1": "TLSv1",
++            "ssl3": "SSLv3",
++        }
++        SECURE_VERSIONS = ("tls1_2", "tls1_1")
++
++        if self.tls_level not in (TLS_SECURE, TLS_NO_SSL, TLS_COMPAT):
++            raise RuntimeError("unknown tls_level: %s" % self.tls_level)
++
++        version = self.ssl_version
++        if version in ("ssl23", None):
++            allowed = True
++        elif self.tls_level == TLS_SECURE:
++            allowed = version in SECURE_VERSIONS
++        elif self.tls_level == TLS_NO_SSL:
++            allowed = version in SECURE_VERSIONS + ("tls1",)
++        else:
++            allowed = version in TLS_VERSIONS
++        if not allowed:
++            raise ssl.SSLError("Invalid SSL version '%s' requested for tls_version '%s'" % (self.ssl_version, self.tls_level))
++
++        # PROTOCOL_TLS_CLIENT negotiates the highest common TLS version
++        # (the removed PROTOCOL_TLSv1/SSLv23 constants are no longer needed).
++        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
++
++        if version not in ("ssl23", None):
++            tls_version = getattr(ssl.TLSVersion, TLS_VERSIONS[version], None)
++            if tls_version is None:
++                raise ssl.SSLError("SSL version '%s' is not supported by this Python/OpenSSL" % version)
++            context.minimum_version = tls_version
++            context.maximum_version = tls_version
++        elif self.tls_level != TLS_COMPAT:
++            context.minimum_version = ssl.TLSVersion.TLSv1_1 if self.tls_level == TLS_NO_SSL else ssl.TLSVersion.TLSv1_2
++
++        if self.ca_certs is None and self.cert_verify_cb is not None:
++            # The caller verifies the certificate itself via cert_verify_cb.
++            context.check_hostname = False
++            context.verify_mode = ssl.CERT_NONE
++        else:
++            # Verify the server certificate and hostname (like imaplib from the stdlib).
++            context.verify_mode = ssl.CERT_REQUIRED
++            context.check_hostname = True
+             if self.ca_certs is not None:
+-                cert_reqs = ssl.CERT_REQUIRED
++                context.load_verify_locations(self.ca_certs)
+             else:
+-                cert_reqs = ssl.CERT_NONE
+-
+-            if self.tls_level not in TLS_MAP:
+-                raise RuntimeError("unknown tls_level: %s" % self.tls_level)
+-
+-            if self.ssl_version not in TLS_MAP[self.tls_level]:
+-                raise socket.sslerror("Invalid SSL version '%s' requested for tls_version '%s'" % (self.ssl_version, self.tls_level))
++                context.load_default_certs()
+ 
+-            ssl_version =  TLS_MAP[self.tls_level][self.ssl_version]
++        if self.certfile is not None or self.keyfile is not None:
++            context.load_cert_chain(self.certfile or self.keyfile, self.keyfile)
+ 
+-            self.sock = ssl.wrap_socket(self.sock, self.keyfile, self.certfile, ca_certs=self.ca_certs, cert_reqs=cert_reqs, ssl_version=ssl_version)
+-            ssl_exc = ssl.SSLError
+-            self.read_fd = self.sock.fileno()
+-        except ImportError:
+-            # No ssl module, and socket.ssl has no fileno(), and does not allow certificate verification
+-            raise socket.sslerror("imaplib SSL mode does not work without ssl module")
++        ssl_exc = ssl.SSLError
++        self.sock = context.wrap_socket(self.sock, server_hostname=self.host)
++        self.read_fd = self.sock.fileno()
+ 
+         if self.cert_verify_cb is not None:
+             cert_err = self.cert_verify_cb(self.sock.getpeercert(), self.host)
+@@ -1130,7 +1149,7 @@ class IMAP4(object):
+         if typ != 'OK':
+             # Restart reader thread and error
+             self.rdth = threading.Thread(target=self._reader)
+-            self.rdth.setDaemon(True)
++            self.rdth.daemon = True
+             self.rdth.start()
+             raise self.error("Couldn't establish TLS session: %s" % dat)
+ 
+@@ -1146,7 +1165,7 @@ class IMAP4(object):
+         finally:
+             # Restart reader thread
+             self.rdth = threading.Thread(target=self._reader)
+-            self.rdth.setDaemon(True)
++            self.rdth.daemon = True
+             self.rdth.start()
+ 
+         self._get_capabilities()
+@@ -2459,7 +2478,7 @@ if __name__ == '__main__':
+     ('select', ('imaplib2_test2',)),
+     ('search', (None, 'SUBJECT', '"IMAP4 test"')),
+     ('fetch', ('1:*', '(FLAGS INTERNALDATE RFC822)')),
+-    ('store', ('1', 'FLAGS', '(\Deleted)')),
++    ('store', ('1', 'FLAGS', r'(\Deleted)')),
+     ('namespace', ()),
+     ('expunge', ()),
+     ('recent', ()),
+@@ -2564,7 +2583,7 @@ if __name__ == '__main__':
+             if not uid: continue
+             run('uid', ('FETCH', uid[-1],
+                     '(FLAGS INTERNALDATE RFC822.SIZE RFC822.HEADER RFC822.TEXT)'))
+-            run('uid', ('STORE', uid[-1], 'FLAGS', '(\Deleted)'))
++            run('uid', ('STORE', uid[-1], 'FLAGS', r'(\Deleted)'))
+             run('expunge', ())
+ 
+         if 'IDLE' in M.capabilities:
+@@ -2578,10 +2597,10 @@ if __name__ == '__main__':
+             dat = run('fetch', (num, '(FLAGS INTERNALDATE RFC822)'), cb=False)
+             M._mesg('fetch %s => %s' % (num, repr(dat)))
+             run('idle', (2,))
+-            run('store', (num, '-FLAGS', '(\Seen)'), cb=False),
++            run('store', (num, '-FLAGS', r'(\Seen)'), cb=False),
+             dat = run('fetch', (num, '(FLAGS INTERNALDATE RFC822)'), cb=False)
+             M._mesg('fetch %s => %s' % (num, repr(dat)))
+-            run('uid', ('STORE', num, 'FLAGS', '(\Deleted)'))
++            run('uid', ('STORE', num, 'FLAGS', r'(\Deleted)'))
+             run('expunge', ())
+             if idle_intr:
+                 M._mesg('HIT CTRL-C to interrupt IDLE')
+diff --git a/Mailnag/common/plugins.py b/Mailnag/common/plugins.py
+index d9bf572..34c179f 100644
+--- a/Mailnag/common/plugins.py
++++ b/Mailnag/common/plugins.py
+@@ -17,18 +17,43 @@
+ #
+ 
+ import os
+-import imp
++import sys
+ import inspect
+ import logging
++import importlib.util
++from importlib.machinery import SourceFileLoader, SourcelessFileLoader
+ from enum import Enum
+ 
+ from Mailnag.common.config import cfg_folder
+ from Mailnag.common.dist_cfg import LIB_DIR
+ 
+-PLUGIN_LIB_PATH = os.path.join(LIB_DIR, 'plugins')
++# Prefer the plugin directory next to the actually installed Mailnag package.
++# The LIB_DIR constant (patched by setup.py) may point to a different
++# location than the one the package really got installed to
++# (e.g. /usr/lib vs. /usr/local/lib), so it is only used as a fallback.
++_PKG_PLUGIN_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'plugins')
++PLUGIN_LIB_PATH = _PKG_PLUGIN_PATH if os.path.isdir(_PKG_PLUGIN_PATH) else os.path.join(LIB_DIR, 'plugins')
+ PLUGIN_USER_PATH = os.path.join(cfg_folder, 'plugins')
+ PLUGIN_PATHS = [ PLUGIN_LIB_PATH, PLUGIN_USER_PATH ]
+ 
++
++# Replacement for the removed imp.load_source() / imp.load_compiled().
++def _load_module(modname, filepath, compiled):
++	if compiled:
++		loader = SourcelessFileLoader(modname, filepath)
++	else:
++		loader = SourceFileLoader(modname, filepath)
++
++	spec = importlib.util.spec_from_file_location(modname, filepath, loader = loader)
++	mod = importlib.util.module_from_spec(spec)
++	sys.modules[modname] = mod
++	try:
++		loader.exec_module(mod)
++	except BaseException:
++		sys.modules.pop(modname, None)
++		raise
++	return mod
++
+ #
+ # All known hook types.
+ #
+@@ -253,15 +278,18 @@ class Plugin:
+ 				continue
+ 			
+ 			for f in os.listdir(path):
++				if f.startswith('__'): # __init__.py, __pycache__
++					continue
++
+ 				mod = None
+ 				modname, ext = os.path.splitext(f)
+ 				
+ 				try:
+ 					if ext.lower() == '.py':
+ 						if not os.path.exists(os.path.join(path, modname + '.pyc')):
+-							mod = imp.load_source(modname, os.path.join(path, f))
++							mod = _load_module(modname, os.path.join(path, f), False)
+ 					elif ext.lower() == '.pyc':
+-						mod = imp.load_compiled(modname, os.path.join(path, f))
++						mod = _load_module(modname, os.path.join(path, f), True)
+ 				
+ 					if mod != None:
+ 						for t in dir(mod):
+diff --git a/Mailnag/plugins/__init__.py b/Mailnag/plugins/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/setup.py b/setup.py
+index 6f96af7..96e6ca3 100755
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,6 @@ from distutils.cmd import Command
+ from distutils.log import warn, info, error
+ from distutils.command.install_data import install_data
+ from distutils.command.build import build
+-from distutils.sysconfig import get_python_lib
+ 
+ import sys
+ import os
+@@ -19,12 +18,6 @@ import shutil
+ from Mailnag.common.dist_cfg import PACKAGE_NAME, APP_VERSION
+ 
+ 
+-# TODO : This hack won't work with --user and --home options
+-PREFIX = '/usr'
+-for arg in sys.argv:
+-	if arg.startswith('--prefix='):
+-		PREFIX = arg[9:]
+-
+ BUILD_DIR = 'build'
+ for arg in sys.argv:
+ 	if arg.startswith('--build-base='):
+@@ -32,7 +25,6 @@ for arg in sys.argv:
+ 
+ BUILD_LOCALE_DIR = os.path.join(BUILD_DIR, 'locale')
+ BUILD_PATCH_DIR = os.path.join(BUILD_DIR, 'patched')
+-INSTALL_LIB_DIR =  os.path.join(get_python_lib(prefix=PREFIX), 'Mailnag')
+ 
+ 
+ class BuildData(build):
+@@ -55,17 +47,30 @@ class BuildData(build):
+ 		# copy mailnag source to build dir for patching purposes
+ 		shutil.copytree('Mailnag/common', os.path.join(BUILD_PATCH_DIR, 'common'))
+ 		
++		# Determine the paths Mailnag is *really* going to be installed to
++		# (honors --prefix/--root/--user and distro specific install schemes
++		# like /usr/local), instead of guessing them.
++		inst = self.get_finalized_command('install')
++		root = inst.root or ''
++		
++		def real_path(p):
++			# strip a possible staging root (e.g. --root=/tmp/pkg)
++			if root and p.startswith(root):
++				p = p[len(root):]
++			return os.path.normpath('/' + p.lstrip('/'))
++		
++		data_dir = real_path(inst.install_data)
++		bin_dir = real_path(inst.install_scripts)
++		lib_dir = os.path.join(real_path(inst.install_lib), 'Mailnag')
++		
+ 		# patch paths
+-		self._patch_file('./data/mailnag.desktop', os.path.join(BUILD_PATCH_DIR, 'mailnag.desktop'), '/usr', PREFIX)
+-		self._patch_file('./data/mailnag-config.desktop', os.path.join(BUILD_PATCH_DIR, 'mailnag-config.desktop'), '/usr', PREFIX)
+-		self._patch_file(os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), 
+-			'./locale', os.path.join(PREFIX, 'share/locale'))
+-		self._patch_file(os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), 
+-			'./data', os.path.join(PREFIX, 'share/applications'))
+-		self._patch_file(os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), 
+-			'./Mailnag', INSTALL_LIB_DIR)
+-		self._patch_file(os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py'), 
+-			"'.'", "'%s'" % os.path.join(PREFIX, 'bin'))
++		dist_cfg = os.path.join(BUILD_PATCH_DIR, 'common/dist_cfg.py')
++		for desktop in ['mailnag.desktop', 'mailnag-config.desktop']:
++			self._patch_file(os.path.join('./data', desktop), os.path.join(BUILD_PATCH_DIR, desktop), '/usr/bin/', bin_dir + '/')
++		self._patch_file(dist_cfg, dist_cfg, './locale', os.path.join(data_dir, 'share/locale'))
++		self._patch_file(dist_cfg, dist_cfg, './data', os.path.join(data_dir, 'share/applications'))
++		self._patch_file(dist_cfg, dist_cfg, './Mailnag', lib_dir)
++		self._patch_file(dist_cfg, dist_cfg, "'.'", "'%s'" % bin_dir)
+ 		build.run (self)
+ 
+ 
