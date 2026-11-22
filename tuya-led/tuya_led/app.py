@@ -22,7 +22,7 @@ from .devices import (build_device, group_any_on, group_members, group_set,  # n
                       kind_of, member_is_on, member_label, member_set)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "2.2"
+VERSION = "2.2.1"
 log = logging.getLogger("tuya-led")
 
 PRESETS = [  # (Name, Farbton, Sättigung)
@@ -39,7 +39,8 @@ CSS = """
 .swatch { min-width: 34px; min-height: 34px; padding: 0; border-radius: 999px;
           border: 2px solid alpha(currentColor, 0.15); }
 .swatch:hover { border-color: alpha(currentColor, 0.5); }
-.fav-icon { border-radius: 999px; background: alpha(currentColor, 0.08); }
+.fav-icon { min-width: 38px; min-height: 38px; padding: 0; border-radius: 999px;
+            background: alpha(currentColor, 0.08); }
 .fav-icon.on { background: alpha(@accent_bg_color, 0.22); color: @accent_color; }
 .section-icon { opacity: 0.7; }
 """
@@ -730,10 +731,11 @@ class FavoriteRow(Adw.ActionRow):
         super().__init__(title=GLib.markup_escape_text(dev.name), activatable=True)
         self.win, self.dev = win, dev
         self._sync = False
-        self.icon_box = Gtk.Box(css_classes=["fav-icon"], valign=Gtk.Align.CENTER)
-        self.icon_box.set_size_request(40, 40)
-        self.icon_box.append(Gtk.Image(icon_name=device_icon(dev), hexpand=True,
-                                       halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
+        # Feste, quadratische Fläche – das Symbol wird darin zentriert gezeichnet.
+        # (Kein hexpand, sonst zieht GTK den Kreis je nach Titellänge in die Breite.)
+        self.icon_box = Gtk.Image(icon_name=device_icon(dev), pixel_size=18,
+                                  css_classes=["fav-icon"], hexpand=False, vexpand=False,
+                                  halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         self.add_prefix(self.icon_box)
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.switch.connect("notify::active", self._on_switch)
