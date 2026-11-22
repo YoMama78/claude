@@ -184,3 +184,24 @@ def save_group(group: dict) -> dict:
 def delete_group(group_id: str) -> None:
     with _lock:
         save_groups([g for g in load_groups() if g["id"] != group_id])
+
+
+# --------------------------------------------------------------------------- #
+# Favoriten: {"favorites": [device_id, …]} – Reihenfolge = Anzeigereihenfolge
+# --------------------------------------------------------------------------- #
+FAVORITES_FILE = CONFIG_DIR / "favorites.json"
+
+
+def load_favorites() -> list[str]:
+    data = _read(FAVORITES_FILE, {})
+    favs = data.get("favorites", []) if isinstance(data, dict) else []
+    return [f for f in favs if isinstance(f, str)]
+
+
+def set_favorite(device_id: str, on: bool) -> list[str]:
+    with _lock:
+        favs = [f for f in load_favorites() if f != device_id]
+        if on:
+            favs.append(device_id)
+        _write(FAVORITES_FILE, {"favorites": favs})
+    return favs

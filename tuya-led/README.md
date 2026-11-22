@@ -8,6 +8,8 @@ Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen
 - Unterstützt neue (DP 20–24) und ältere (DP 1–5) Tuya-Leuchten.
 - **Steckdosen & Schalter**: ein Schalter pro Kanal (auch Leisten und USB-Ports), Leistung/Spannung/Strom/Verbrauch, Countdown, Verhalten nach Stromausfall, Kindersicherung.
 - **Alle anderen Geräte**: Die Detailansicht baut sich aus den Tuya-Gerätedaten selbst auf. Schalter, Auswahlfelder, Regler und Buttons (z. B. Öffnen/Stopp/Schließen) zum Steuern, dazu alle Messwerte nur zum Ablesen.
+- **Favoriten als Startseite**: Der Reiter „Favoriten“ erscheint beim Öffnen immer zuerst. Jeder Favorit zeigt Typ-Symbol, Name, Zustand (z. B. „An · 80 % · Farbe“ oder „An · 12,3 W“) und einen Ein/Aus-Schalter. Ein Klick öffnet die Einstellungen des Geräts.
+- **Alle Geräte**: Der zweite Reiter zeigt alle Geräte, nach Typ in Rubriken mit Symbol sortiert (Gruppen, Lichter, Steckdosen & Schalter, weitere Geräte).
 - **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Tuya und Tapo hinweg.
 - Geräte ohne eigene IP (z. B. Zigbee-Geräte hinter einem Gateway) werden über die Cloud gesteuert.
 
@@ -63,6 +65,11 @@ Unterstützt werden Tapo-Steckdosen (mit Leistung und Tagesverbrauch, z. B. P110
 
 Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20 Sekunden) und steuert die Lichter lokal.
 
+## Favoriten
+
+- Ein Gerät öffnen und oben rechts auf den **Stern** tippen. Danach erscheint es im Reiter **Favoriten**.
+- Ein erneuter Tipp auf den Stern entfernt es wieder. Die Favoriten erscheinen in der Reihenfolge, in der du sie hinzugefügt hast.
+
 ## Gruppen
 
 - In der Hauptansicht oben unter **Gruppen** auf **+** klicken.
@@ -72,7 +79,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 
 ## Gespeicherte Daten
 
-`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) und `groups.json` (Gruppen) sind nur für deinen Benutzer lesbar (Rechte 0600).
+`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) `groups.json` (Gruppen) und `favorites.json` (Favoriten) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
 ## Fehlersuche
 

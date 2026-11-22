@@ -6,3 +6,4 @@ __pycache__/
 account.json
 devices.json
 groups.json
+favorites.json

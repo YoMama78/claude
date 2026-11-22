@@ -22,7 +22,7 @@ from .devices import (build_device, group_any_on, group_members, group_set,  # n
                       kind_of, member_is_on, member_label, member_set)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "2.1"
+VERSION = "2.2"
 log = logging.getLogger("tuya-led")
 
 PRESETS = [  # (Name, Farbton, Sättigung)
@@ -39,6 +39,9 @@ CSS = """
 .swatch { min-width: 34px; min-height: 34px; padding: 0; border-radius: 999px;
           border: 2px solid alpha(currentColor, 0.15); }
 .swatch:hover { border-color: alpha(currentColor, 0.5); }
+.fav-icon { border-radius: 999px; background: alpha(currentColor, 0.08); }
+.fav-icon.on { background: alpha(@accent_bg_color, 0.22); color: @accent_color; }
+.section-icon { opacity: 0.7; }
 """
 
 
@@ -168,7 +171,9 @@ class LightPage(Adw.NavigationPage):
         self._sat_css = add_css("")
 
         view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
+        header = Adw.HeaderBar()
+        header.pack_end(star_button(win, light))
+        view.add_top_bar(header)
         page = Adw.PreferencesPage()
         view.set_content(page)
         self.set_child(view)
@@ -465,6 +470,7 @@ class DevicePage(Adw.NavigationPage):
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Aktualisieren")
         refresh.connect("clicked", lambda _b: self.win.refresh_states([self.dev]))
         header.pack_end(refresh)
+        header.pack_end(star_button(win, dev))
         view.add_top_bar(header)
         self.page = Adw.PreferencesPage()
         view.set_content(self.page)
@@ -642,6 +648,139 @@ class DevicePage(Adw.NavigationPage):
         self.dev.version = self.versions[self.ver_row.get_selected()]
         self.win.save_light_connection(self.dev)
         self.win.refresh_states([self.dev])
+
+
+# --------------------------------------------------------------------------- #
+# Favoriten & Rubriken
+# --------------------------------------------------------------------------- #
+KIND_SECTIONS = [
+    ("light", "Lichter", "display-brightness-symbolic"),
+    ("switch", "Steckdosen & Schalter", "ac-adapter-symbolic"),
+    ("other", "Weitere Geräte", "emblem-system-symbolic"),
+]
+SWITCH_ICON_CATEGORIES = {"kg", "tdq", "dlq", "znjdq", "szjqr"}
+
+
+def device_icon(dev) -> str:
+    kind = kind_of(dev)
+    if kind == "light":
+        return "display-brightness-symbolic"
+    if kind == "switch":
+        return "system-shutdown-symbolic" if dev.category in SWITCH_ICON_CATEGORIES \
+            else "ac-adapter-symbolic"
+    return "emblem-system-symbolic"
+
+
+def state_text(dev, checked: bool) -> str:
+    """Kurzer Zustand für die Favoriten, z. B. „An · 80 % · Farbe“ oder „Aus“."""
+    if not dev.state.online:
+        return "Nicht erreichbar" if checked else "Wird abgefragt …"
+    if isinstance(dev, Light):
+        st = dev.state
+        if not st.on:
+            return "Aus"
+        parts = ["An"]
+        if st.has_white or st.has_colour:
+            parts.append(f"{st.val if st.mode == 'colour' else st.brightness} %")
+        if st.has_colour:
+            parts.append("Farbe" if st.mode == "colour" else "Weiß")
+        return " · ".join(parts)
+    parts = []
+    main = dev.main_switches()
+    if main:
+        n = sum(1 for c in main if dev.values.get(c))
+        parts.append(("An" if n else "Aus") if len(main) == 1 else f"{n} von {len(main)} an")
+    for code in SUMMARY_CODES:
+        if code in dev.values:
+            parts.append(format_value(code, dev.values[code], dev.spec(code)))
+            break
+    return " · ".join(parts) or "Online"
+
+
+def scrolled(child) -> Gtk.ScrolledWindow:
+    clamp = Adw.Clamp(maximum_size=640, child=child, margin_top=24, margin_bottom=24,
+                      margin_start=12, margin_end=12)
+    return Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+
+
+class Section(Gtk.Box):
+    """Rubrik mit Symbol + Überschrift und einer Liste im Adwaita-Stil."""
+
+    def __init__(self, title: str, icon: str):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self._header = Gtk.Box(spacing=8, margin_start=4)
+        self._header.append(Gtk.Image(icon_name=icon, css_classes=["section-icon"]))
+        self._header.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=["heading"]))
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.append(self._header)
+        self.append(self.list)
+
+    def set_header_suffix(self, widget):
+        self._header.append(widget)
+
+    def add(self, row):
+        self.list.append(row)
+
+    def remove(self, row):
+        self.list.remove(row)
+
+
+class FavoriteRow(Adw.ActionRow):
+    def __init__(self, win: "MainWindow", dev):
+        super().__init__(title=GLib.markup_escape_text(dev.name), activatable=True)
+        self.win, self.dev = win, dev
+        self._sync = False
+        self.icon_box = Gtk.Box(css_classes=["fav-icon"], valign=Gtk.Align.CENTER)
+        self.icon_box.set_size_request(40, 40)
+        self.icon_box.append(Gtk.Image(icon_name=device_icon(dev), hexpand=True,
+                                       halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
+        self.add_prefix(self.icon_box)
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.connect("notify::active", self._on_switch)
+        self.add_suffix(self.switch)
+        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.connect("activated", lambda _r: win.open_light(dev))
+        self.update()
+
+    def _has_switch(self) -> bool:
+        return isinstance(self.dev, Light) or bool(self.dev.main_switches())
+
+    def _on_switch(self, sw, _p):
+        if not self._sync:
+            member_set(self.dev, None, sw.get_active())
+            self.win.device_changed(self.dev)
+
+    def update(self):
+        dev = self.dev
+        on = member_is_on(dev) if self._has_switch() else dev.state.online
+        self._sync = True
+        self.switch.set_visible(self._has_switch())
+        self.switch.set_active(bool(on))
+        self._sync = False
+        self.switch.set_sensitive(dev.state.online or dev.can_local)
+        if on and dev.state.online:
+            self.icon_box.add_css_class("on")
+        else:
+            self.icon_box.remove_css_class("on")
+        self.set_title(GLib.markup_escape_text(dev.name))
+        self.set_subtitle(GLib.markup_escape_text(state_text(dev, dev.id in self.win.checked)))
+
+
+def star_button(win: "MainWindow", dev) -> Gtk.ToggleButton:
+    btn = Gtk.ToggleButton(active=dev.id in config.load_favorites(), valign=Gtk.Align.CENTER)
+
+    def sync():
+        on = btn.get_active()
+        btn.set_icon_name("starred-symbolic" if on else "non-starred-symbolic")
+        btn.set_tooltip_text("Aus den Favoriten entfernen" if on else "Zu den Favoriten hinzufügen")
+
+    def toggled(b):
+        sync()
+        win.set_favorite(dev, b.get_active())
+
+    sync()
+    btn.connect("toggled", toggled)
+    return btn
 
 
 # --------------------------------------------------------------------------- #
@@ -1246,6 +1385,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.accounts: dict = {}   # Konto-ID -> Konto-Objekt
         self.lights: dict[str, Light] = {}
         self.rows: dict[str, LightRow] = {}
+        self.fav_rows: dict = {}
+        self.checked: set = set()   # IDs der Geräte, die schon einmal abgefragt wurden
         self.pages: dict[str, LightPage] = {}
         self.busy = False
 
@@ -1263,12 +1404,14 @@ class MainWindow(Adw.ApplicationWindow):
     def _build_main_page(self) -> Adw.NavigationPage:
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.title = Adw.WindowTitle(title="LED-Steuerung")
-        header.set_title_widget(self.title)
         self.refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic",
                                       tooltip_text="Geräte suchen und aktualisieren")
         self.refresh_btn.connect("clicked", lambda _b: self.discover())
         header.pack_start(self.refresh_btn)
+        self.busy_spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
+        self.busy_spinner.set_visible(False)
+        self.busy_spinner.set_tooltip_text("Suche Geräte …")
+        header.pack_start(self.busy_spinner)
         menu = Gio.Menu()
         menu.append("Konten …", "app.account")
         menu.append("Über LED-Steuerung", "app.about")
@@ -1305,31 +1448,58 @@ class MainWindow(Adw.ApplicationWindow):
         self.error_page.set_child(box)
         self.stack.add_named(self.error_page, "error")
 
-        page = Adw.PreferencesPage()
-        self.group_section = Adw.PreferencesGroup(title="Gruppen")
+        # ----- Reiter 1: Favoriten -----
+        self.view_stack = Adw.ViewStack()
+        self.fav_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        fav_empty = Adw.StatusPage(
+            icon_name="starred-symbolic", title="Noch keine Favoriten",
+            description="Öffne unter „Alle Geräte“ ein Gerät und tippe oben rechts auf den "
+                        "Stern – dann erscheint es hier.")
+        show_all = Gtk.Button(label="Alle Geräte anzeigen", halign=Gtk.Align.CENTER,
+                              css_classes=["pill", "suggested-action"])
+        show_all.connect("clicked", lambda _b: self.view_stack.set_visible_child_name("devices"))
+        fav_empty.set_child(show_all)
+        self.fav_stack.add_named(fav_empty, "empty")
+        self.fav_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE,
+                                    css_classes=["boxed-list"], valign=Gtk.Align.START)
+        self.fav_stack.add_named(scrolled(self.fav_list), "list")
+        self.view_stack.add_titled_with_icon(self.fav_stack, "favorites", "Favoriten",
+                                             "starred-symbolic")
+
+        # ----- Reiter 2: Alle Geräte, nach Typ -----
+        sections = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=28)
+        self.group_section = Section("Gruppen", "view-grid-symbolic")
         add_btn = Gtk.Button(icon_name="list-add-symbolic", tooltip_text="Neue Gruppe",
                              css_classes=["flat"], valign=Gtk.Align.CENTER)
         add_btn.connect("clicked", lambda _b: self.edit_group(None))
         self.group_section.set_header_suffix(add_btn)
         self.group_section.set_visible(False)
-        page.add(self.group_section)
+        sections.append(self.group_section)
         self.group_rows: list = []
         self.group_pages: dict = {}
-        self.groups = {
-            "light": Adw.PreferencesGroup(title="Lichter"),
-            "switch": Adw.PreferencesGroup(title="Steckdosen & Schalter"),
-            "other": Adw.PreferencesGroup(title="Weitere Geräte"),
-        }
+        self.groups = {kind: Section(title, icon) for kind, title, icon in KIND_SECTIONS}
         box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
         for label, on in (("Alle an", True), ("Alle aus", False)):
             b = Gtk.Button(label=label, css_classes=["flat"])
             b.connect("clicked", lambda _b, on=on: self._all(on))
             box.append(b)
         self.groups["light"].set_header_suffix(box)
-        for g in self.groups.values():
-            g.set_visible(False)
-            page.add(g)
-        self.stack.add_named(page, "list")
+        for sec in self.groups.values():
+            sec.set_visible(False)
+            sections.append(sec)
+        self.view_stack.add_titled_with_icon(scrolled(sections), "devices", "Alle Geräte",
+                                             "view-list-symbolic")
+        self.view_stack.set_visible_child_name("favorites")  # Start immer mit den Favoriten
+        self.stack.add_named(self.view_stack, "list")
+
+        # Titel: Reiter-Umschalter, solange die Geräteliste sichtbar ist
+        self.title_stack = Gtk.Stack()
+        self.title_stack.add_named(Adw.ViewSwitcher(stack=self.view_stack,
+                                                    policy=Adw.ViewSwitcherPolicy.WIDE), "tabs")
+        self.title_stack.add_named(Adw.WindowTitle(title="LED-Steuerung"), "title")
+        header.set_title_widget(self.title_stack)
+        self.stack.connect("notify::visible-child-name", lambda *_: self.title_stack.set_visible_child_name(
+            "tabs" if self.stack.get_visible_child_name() == "list" else "title"))
 
         view.set_content(self.stack)
         return Adw.NavigationPage(title="LED-Steuerung", child=view, tag="main")
@@ -1482,12 +1652,32 @@ class MainWindow(Adw.ApplicationWindow):
             row = LightRow(dev, self.open_light) if isinstance(dev, Light) else DeviceRow(dev, self.open_light)
             row.group = self.groups[kind_of(dev)]
             row.group.add(row)
-            row.switch.connect("notify::active", lambda *_: self._update_groups())
+            row.switch.connect("notify::active", lambda *_, d=dev: self.update_row(d))
             self.rows[dev.id] = row
         for kind, g in self.groups.items():
             g.set_visible(any(kind_of(d) == kind for d in self.lights.values()))
         self._build_group_rows()
+        self._build_favorites()
         self.stack.set_visible_child_name("list" if self.lights else "empty")
+
+    # ---------------- Favoriten ----------------
+    def _build_favorites(self):
+        for row in self.fav_rows.values():
+            self.fav_list.remove(row)
+        self.fav_rows = {}
+        for dev_id in config.load_favorites():
+            dev = self.lights.get(dev_id)
+            if dev is not None:
+                row = FavoriteRow(self, dev)
+                self.fav_list.append(row)
+                self.fav_rows[dev_id] = row
+        self.fav_stack.set_visible_child_name("list" if self.fav_rows else "empty")
+
+    def set_favorite(self, dev, on: bool):
+        config.set_favorite(dev.id, on)
+        self._build_favorites()
+        self.toast(f"„{dev.name}“ " + ("zu den Favoriten hinzugefügt." if on
+                                        else "aus den Favoriten entfernt."))
 
     # ---------------- Gruppen ----------------
     def _build_group_rows(self):
@@ -1574,15 +1764,16 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _refresh_one(self, light: Light):
         light.refresh()
+        self.checked.add(light.id)
         GLib.idle_add(self._light_updated, light)
 
     def _light_updated(self, light: Light):
         self.device_changed(light)
 
     def update_row(self, light: Light):
-        row = self.rows.get(light.id)
-        if row:
-            row.update()
+        for row in (self.rows.get(light.id), self.fav_rows.get(light.id)):
+            if row:
+                row.update()
         self._update_groups()
 
     def _poll(self):
@@ -1615,7 +1806,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _set_busy(self, busy: bool):
         self.busy = busy
         self.refresh_btn.set_sensitive(not busy)
-        self.title.set_subtitle("Suche Geräte …" if busy else "")
+        self.busy_spinner.set_visible(busy)
         if busy and not self.lights:
             self.stack.set_visible_child_name("loading")
         elif not busy:
