@@ -13,6 +13,18 @@ Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen
 - **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Tuya und Tapo hinweg.
 - Geräte ohne eigene IP (z. B. Zigbee-Geräte hinter einem Gateway) werden über die Cloud gesteuert.
 
+## Design „Licht als Material“ (ab Version 3.0)
+
+Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet. Die übrige App bleibt in ruhigen, warmen Gruvbox-Tönen (dunkles Theme), und Grün steht ausschließlich für „an“.
+
+- **Favoriten als Kacheln**: Eingeschaltete Lampen glühen in ihrer echten Farbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung. Oben stehen die Gruppen als Schnellschalter.
+- **Lampenseite**: In der Mitte leuchtet eine Scheibe mit Helligkeitsring. Für Weißlicht gibt es Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt). Im Farbmodus gibt es:
+  - zehn vorgefertigte Farben
+  - vier Stimmungen (Abendrot, Tiefsee, Polarlicht, Kerzenschein), die Farbe und Helligkeit zusammen setzen
+  - eigene Farben über Farbton und Sättigung, mit „Farbe merken“. Bis zu acht Farben je Lampe; ein Rechtsklick entfernt eine.
+- **Steckdosen und Leisten**: Jede Steckdose ist als Schuko-Dose gezeichnet und schaltet per Klick. Dazu kommen „Alle ein-/ausschalten“ und große Verbrauchswerte.
+- **Alle Geräte**: Lampen haben einen kleinen Farbpunkt, der in ihrer Lichtfarbe leuchtet. Der Untertitel zeigt den Zustand, z. B. „An, 70 %, warmweiß“.
+
 ## Installation (Fedora)
 
 ```bash
@@ -79,7 +91,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 
 ## Gespeicherte Daten
 
-`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) `groups.json` (Gruppen) und `favorites.json` (Favoriten) sind nur für deinen Benutzer lesbar (Rechte 0600).
+`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
 ## Fehlersuche
 

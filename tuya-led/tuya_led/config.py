@@ -205,3 +205,41 @@ def set_favorite(device_id: str, on: bool) -> list[str]:
             favs.append(device_id)
         _write(FAVORITES_FILE, {"favorites": favs})
     return favs
+
+
+# --------------------------------------------------------------------------- #
+# Gemerkte Farben je Lampe: {"colours": {device_id: [[hue, sat], …]}}
+# --------------------------------------------------------------------------- #
+COLOURS_FILE = CONFIG_DIR / "colours.json"
+MAX_SAVED_COLOURS = 8
+
+
+def load_saved_colours(device_id: str) -> list[list[int]]:
+    data = _read(COLOURS_FILE, {})
+    cols = (data.get("colours", {}) if isinstance(data, dict) else {}).get(device_id, [])
+    return [[int(h), int(s)] for h, s in cols if isinstance(h, (int, float))]
+
+
+def _save_colours(device_id: str, cols: list) -> None:
+    data = _read(COLOURS_FILE, {})
+    all_cols = data.get("colours", {}) if isinstance(data, dict) else {}
+    all_cols[device_id] = cols
+    _write(COLOURS_FILE, {"colours": all_cols})
+
+
+def add_saved_colour(device_id: str, hue: int, sat: int) -> list[list[int]]:
+    with _lock:
+        cols = [c for c in load_saved_colours(device_id)
+                if abs(c[0] - hue) > 3 or abs(c[1] - sat) > 3]
+        cols = (cols + [[int(hue), int(sat)]])[-MAX_SAVED_COLOURS:]
+        _save_colours(device_id, cols)
+    return cols
+
+
+def remove_saved_colour(device_id: str, index: int) -> list[list[int]]:
+    with _lock:
+        cols = load_saved_colours(device_id)
+        if 0 <= index < len(cols):
+            cols.pop(index)
+        _save_colours(device_id, cols)
+    return cols

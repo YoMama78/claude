@@ -12,7 +12,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import config  # noqa: E402
 from .backend import (GenericDevice, Light, TuyaAccount, device_kind,  # noqa: E402
@@ -20,30 +20,45 @@ from .backend import (GenericDevice, Light, TuyaAccount, device_kind,  # noqa: E
                       scan_lan)
 from .devices import (build_device, group_any_on, group_members, group_set,  # noqa: E402
                       kind_of, member_is_on, member_label, member_set)
+from . import theme  # noqa: E402
+from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_to_rgb,  # noqa: E402
+                      hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "2.2.1"
+VERSION = "3.0"
 log = logging.getLogger("tuya-led")
 
-PRESETS = [  # (Name, Farbton, Sättigung)
-    ("Rot", 0, 100), ("Orange", 28, 100), ("Gelb", 52, 100), ("Grün", 120, 100),
-    ("Türkis", 172, 100), ("Blau", 225, 100), ("Lila", 272, 100), ("Pink", 318, 100),
-    ("Rosé", 340, 45), ("Mint", 150, 45),
+# Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
+COLOUR_PRESETS = [
+    ("Rot", 0, 100), ("Orange", 24, 100), ("Bernstein", 40, 100), ("Gelb", 54, 100),
+    ("Grün", 120, 90), ("Türkis", 174, 100), ("Blau", 222, 100), ("Violett", 272, 100),
+    ("Magenta", 312, 100), ("Rosé", 340, 50),
 ]
+MOODS = [("Abendrot", 12, 95, 70), ("Tiefsee", 214, 100, 45),
+         ("Polarlicht", 152, 85, 55), ("Kerzenschein", 30, 100, 25)]
 
-CSS = """
-.hue-scale trough { background-image: linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }
-.temp-scale trough { background-image: linear-gradient(to right,#ffb46b,#fff4e5,#cfe3ff); }
-.hue-scale trough, .temp-scale trough, .sat-scale trough { min-height: 10px; border-radius: 5px; }
-.hue-scale highlight, .temp-scale highlight, .sat-scale highlight { background: transparent; }
-.swatch { min-width: 34px; min-height: 34px; padding: 0; border-radius: 999px;
-          border: 2px solid alpha(currentColor, 0.15); }
-.swatch:hover { border-color: alpha(currentColor, 0.5); }
-.fav-icon { min-width: 38px; min-height: 38px; padding: 0; border-radius: 999px;
-            background: alpha(currentColor, 0.08); }
-.fav-icon.on { background: alpha(@accent_bg_color, 0.22); color: @accent_color; }
-.section-icon { opacity: 0.7; }
-"""
+
+def hue_close(a: float, b: float, tol: float) -> bool:
+    d = abs(a - b) % 360
+    return min(d, 360 - d) <= tol
+
+
+def colour_name(hue: float, sat: float) -> str:
+    """Kleingeschriebener Farbname für Zustandstexte, z. B. „violett“."""
+    if sat < 25:
+        return "fast weiß"
+    best = min(COLOUR_PRESETS[:-1], key=lambda p: min(abs(hue - p[1]) % 360, 360 - abs(hue - p[1]) % 360))
+    name = best[0].lower()
+    return f"zartes {name}" if sat < 60 else name
+
+
+def temp_name(temp: float) -> str:
+    return "warmweiß" if temp < 34 else "neutralweiß" if temp < 67 else "kaltweiß"
+
+
+def caption(text: str, margin_top: int = 0) -> Gtk.Label:
+    return Gtk.Label(label=text, xalign=0, css_classes=["caption-heading"],
+                     margin_start=2, margin_top=margin_top)
 
 
 def hex_rgb(rgb) -> str:
@@ -80,54 +95,28 @@ def make_scale(lo: int, hi: int, css: str | None = None) -> Gtk.Scale:
 
 
 # --------------------------------------------------------------------------- #
-# Farbpunkt (Listen-Icon) und Vorschau-Karte
+# Leuchtender Farbpunkt für die Geräteliste
 # --------------------------------------------------------------------------- #
-class ColourDot(Gtk.DrawingArea):
-    def __init__(self, light: Light, size: int = 18):
-        super().__init__(content_width=size, content_height=size, valign=Gtk.Align.CENTER)
-        self.light = light
-        self.set_draw_func(self._draw)
-
-    def _draw(self, _area, cr, w, h):
-        r, g, b = self.light.state.rgb()
-        cr.arc(w / 2, h / 2, min(w, h) / 2 - 1, 0, 2 * math.pi)
-        cr.set_source_rgb(r, g, b)
-        cr.fill_preserve()
-        cr.set_source_rgba(0, 0, 0, 0.25)
-        cr.set_line_width(1)
-        cr.stroke()
-
-
-class PreviewCard(Gtk.DrawingArea):
+class ColourDot(GlowDot):
     def __init__(self, light: Light):
-        super().__init__(content_height=110, hexpand=True)
+        super().__init__(14, glow=True)
         self.light = light
-        self.set_draw_func(self._draw)
 
-    def _draw(self, _area, cr, w, h):
-        r, g, b = self.light.state.rgb()
-        rad = 18
-        cr.new_sub_path()
-        cr.arc(w - rad, rad, rad, -math.pi / 2, 0)
-        cr.arc(w - rad, h - rad, rad, 0, math.pi / 2)
-        cr.arc(rad, h - rad, rad, math.pi / 2, math.pi)
-        cr.arc(rad, rad, rad, math.pi, 3 * math.pi / 2)
-        cr.close_path()
-        cr.set_source_rgb(r, g, b)
-        cr.fill()
-        # leichter "Glüh"-Kreis in der Mitte
-        cr.arc(w / 2, h / 2, h * 0.32, 0, 2 * math.pi)
-        cr.set_source_rgba(1, 1, 1, 0.18 if self.light.state.on else 0.05)
-        cr.fill()
+    def _draw(self, area, cr, w, h):
+        st = self.light.state
+        self.hollow = not (st.on and st.online)
+        self.colour = light_rgb(st)
+        super()._draw(area, cr, w, h)
 
 
 # --------------------------------------------------------------------------- #
 # Listeneintrag
 # --------------------------------------------------------------------------- #
 class LightRow(Adw.ActionRow):
-    def __init__(self, light: Light, on_open):
+    def __init__(self, light: Light, on_open, checked=None):
         super().__init__(title=GLib.markup_escape_text(light.name), activatable=True)
         self.light = light
+        self._checked = checked if checked is not None else set()
         self._sync = False
         self.dot = ColourDot(light)
         self.add_prefix(self.dot)
@@ -137,6 +126,9 @@ class LightRow(Adw.ActionRow):
         self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.connect("activated", lambda _r: on_open(light))
         self.update()
+
+    def win_checked(self) -> bool:
+        return self.light.id in self._checked
 
     def _on_switch(self, sw, _p):
         if not self._sync:
@@ -149,10 +141,7 @@ class LightRow(Adw.ActionRow):
         self.switch.set_active(st.on)
         self._sync = False
         self.switch.set_sensitive(st.online or self.light.can_local)
-        sub = transport_text(self.light)
-        if self.light.vendor == "tapo":
-            sub = "Tapo · " + sub
-        self.set_subtitle(GLib.markup_escape_text(sub))
+        self.set_subtitle(GLib.markup_escape_text(list_subtitle(self.light, self.win_checked())))
         self.set_title(GLib.markup_escape_text(self.light.name))
         self.dot.queue_draw()
 
@@ -161,6 +150,7 @@ class LightRow(Adw.ActionRow):
 # Detailseite einer Lampe
 # --------------------------------------------------------------------------- #
 class LightPage(Adw.NavigationPage):
+    """Lampenseite: leuchtende Scheibe mit Helligkeitsring, Weißlicht und Farben."""
     _counter = 0
 
     def __init__(self, win: "MainWindow", light: Light):
@@ -168,224 +158,278 @@ class LightPage(Adw.NavigationPage):
         self.win, self.light = win, light
         self._sync = False
         LightPage._counter += 1
-        self._sat_class = f"sat-{LightPage._counter}"
-        self._sat_css = add_css("")
+        n = LightPage._counter
+        self._bri_class, self._sat_class = f"bri-{n}", f"sat-{n}"
+        self._css = add_css("")
+        self._saved_sig = None
 
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
         header.pack_end(star_button(win, light))
         view.add_top_bar(header)
-        page = Adw.PreferencesPage()
-        view.set_content(page)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+        view.set_content(scrolled(body))
         self.set_child(view)
 
-        # --- Vorschau + Schalter
-        g = Adw.PreferencesGroup()
-        self.preview = PreviewCard(light)
-        g.add(self.preview)
-        page.add(g)
+        # --- Scheibe
+        disc = Gtk.Overlay(halign=Gtk.Align.CENTER)
+        self.disc = BrightnessDisc(264)
+        disc.set_child(self.disc)
+        labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2,
+                         halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.disc_value = Gtk.Label(css_classes=["disc-value"])
+        self.disc_label = Gtk.Label(css_classes=["disc-label"])
+        labels.append(self.disc_value)
+        labels.append(self.disc_label)
+        disc.add_overlay(labels)
+        body.append(disc)
 
-        g = Adw.PreferencesGroup()
+        # --- Helligkeit
+        self.bright_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.bright_box.append(caption("Helligkeit"))
+        self.bright = make_scale(1, 100, "big-scale")
+        self.bright.add_css_class(self._bri_class)
+        self.bright.connect("value-changed", self._on_bright)
+        self.bright_box.append(self.bright)
+        body.append(self.bright_box)
+
+        # --- Schalter + Lichtart
+        lst = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         self.power = Adw.SwitchRow(title="Eingeschaltet")
         self.power.connect("notify::active", self._on_power)
-        g.add(self.power)
-
-        self.mode_row = Adw.ActionRow(title="Modus")
-        box = Gtk.Box(css_classes=["linked"], valign=Gtk.Align.CENTER)
+        lst.append(self.power)
+        self.mode_row = Adw.ActionRow(title="Lichtart")
+        seg = Gtk.Box(css_classes=["segmented"], valign=Gtk.Align.CENTER)
         self.btn_white = Gtk.ToggleButton(label="Weiß")
         self.btn_colour = Gtk.ToggleButton(label="Farbe", group=self.btn_white)
         self.btn_white.connect("toggled", self._on_mode)
-        box.append(self.btn_white)
-        box.append(self.btn_colour)
-        self.mode_row.add_suffix(box)
-        g.add(self.mode_row)
-
-        self.bright_row = Adw.ActionRow(title="Helligkeit")
-        self.bright = make_scale(1, 100)
-        self.bright.connect("value-changed", self._on_bright)
-        self.bright_row.add_suffix(self.bright)
-        g.add(self.bright_row)
-        page.add(g)
+        seg.append(self.btn_white)
+        seg.append(self.btn_colour)
+        self.mode_row.add_suffix(seg)
+        lst.append(self.mode_row)
+        body.append(lst)
 
         # --- Weißlicht
-        self.white_group = Adw.PreferencesGroup(title="Weißlicht")
-        self.temp_row = Adw.ActionRow(title="Farbtemperatur")
-        self.temp = make_scale(0, 100, "temp-scale")
+        self.white_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.white_box.append(caption("Farbtemperatur"))
+        self.temp = make_scale(0, 100, "big-scale")
+        self.temp.add_css_class("temp-scale")
         self.temp.connect("value-changed", self._on_temp)
-        self.temp_row.add_suffix(self.temp)
-        self.white_group.add(self.temp_row)
-        presets = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=["linked"])
-        for label, val in (("Warm", 0), ("Neutral", 50), ("Kalt", 100)):
-            b = Gtk.Button(label=label)
-            b.connect("clicked", lambda _b, v=val: self._set_temp_preset(v))
-            presets.append(b)
-        row = Adw.ActionRow(title="Schnellwahl")
-        row.add_suffix(presets)
-        self.white_group.add(row)
-        page.add(self.white_group)
+        self.white_box.append(self.temp)
+        quick = Gtk.Box(spacing=8, homogeneous=True, margin_top=4)
+        self.quick_btns = []
+        for label, val in (("Warm", 10), ("Neutral", 50), ("Kalt", 90)):
+            b = Gtk.Button(label=label, css_classes=["quick"])
+            b.connect("clicked", lambda _b, v=val: self._pick_temp(v))
+            quick.append(b)
+            self.quick_btns.append((val, b))
+        self.white_box.append(quick)
+        body.append(self.white_box)
 
-        # --- Farbe
-        self.colour_group = Adw.PreferencesGroup(title="Farbe")
-        self.hue_row = Adw.ActionRow(title="Farbton")
-        self.hue = make_scale(0, 360, "hue-scale")
-        self.hue.connect("value-changed", self._on_colour)
-        self.hue_row.add_suffix(self.hue)
-        self.colour_group.add(self.hue_row)
+        # --- Farben
+        self.colour_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.colour_box.append(caption("Farben"))
+        grid = Gtk.Grid(column_spacing=6, row_spacing=14, column_homogeneous=True)
+        self.preset_btns = []
+        for i, (name, h, s) in enumerate(COLOUR_PRESETS):
+            dot = GlowDot(46, hue_rgb(h, s))
+            lbl = Gtk.Label(label=name, css_classes=["preset-label"])
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            box.append(dot)
+            box.append(lbl)
+            b = Gtk.Button(child=box, css_classes=["preset"], tooltip_text=name)
+            b.update_property([Gtk.AccessibleProperty.LABEL], [name])
+            b.connect("clicked", lambda _b, h=h, s=s: self._pick_colour(h, s))
+            grid.attach(b, i % 5, i // 5, 1, 1)
+            self.preset_btns.append((h, s, dot, lbl))
+        self.colour_box.append(grid)
 
-        self.sat_row = Adw.ActionRow(title="Sättigung")
-        self.sat = make_scale(0, 100, "sat-scale")
+        self.colour_box.append(caption("Stimmungen", margin_top=8))
+        moods = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True)
+        self.mood_btns = []
+        for i, (name, h, s, bri) in enumerate(MOODS):
+            row = Gtk.Box(spacing=12)
+            row.append(GlowDot(26, hue_rgb(h, s), glow=True))
+            texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1, valign=Gtk.Align.CENTER)
+            texts.append(Gtk.Label(label=name, xalign=0, css_classes=["tile-name"]))
+            texts.append(Gtk.Label(label=f"{bri} % Helligkeit", xalign=0, css_classes=["preset-label"]))
+            row.append(texts)
+            b = Gtk.Button(child=row, css_classes=["mood"])
+            b.connect("clicked", lambda _b, h=h, s=s, v=bri: self._pick_colour(h, s, v))
+            moods.attach(b, i % 2, i // 2, 1, 1)
+            self.mood_btns.append((h, s, bri, b))
+        self.colour_box.append(moods)
+
+        self.colour_box.append(caption("Eigene Farbe", margin_top=8))
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["panel"])
+        panel.append(Gtk.Label(label="Farbton", xalign=0, css_classes=["disc-label"]))
+        self.hue = make_scale(0, 360, "big-scale")
+        self.hue.add_css_class("hue-scale")
+        self.hue.connect("value-changed", self._on_custom)
+        panel.append(self.hue)
+        panel.append(Gtk.Label(label="Sättigung", xalign=0, css_classes=["disc-label"], margin_top=4))
+        self.sat = make_scale(10, 100, "big-scale")
+        self.sat.add_css_class("sat-scale")
         self.sat.add_css_class(self._sat_class)
-        self.sat.connect("value-changed", self._on_colour)
-        self.sat_row.add_suffix(self.sat)
-        self.colour_group.add(self.sat_row)
-
-        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                           max_children_per_line=10, min_children_per_line=5,
-                           column_spacing=8, row_spacing=8,
-                           margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
-        for i, (name, h, s) in enumerate(PRESETS):
-            btn = Gtk.Button(tooltip_text=name, css_classes=["swatch", f"swatch-{i}"],
-                             halign=Gtk.Align.CENTER)
-            btn.connect("clicked", lambda _b, h=h, s=s: self._set_colour_preset(h, s))
-            flow.append(btn)
-        swatch_row = Adw.PreferencesRow(activatable=False)
-        swatch_row.set_child(flow)
-        self.colour_group.add(swatch_row)
-
-        custom = Adw.ActionRow(title="Eigene Farbe")
-        self.colour_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False),
-                                                valign=Gtk.Align.CENTER)
-        self.colour_btn.connect("notify::rgba", self._on_colour_dialog)
-        custom.add_suffix(self.colour_btn)
-        self.colour_group.add(custom)
-        page.add(self.colour_group)
+        self.sat.connect("value-changed", self._on_custom)
+        panel.append(self.sat)
+        self.saved_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=10,
+                                      row_spacing=10, max_children_per_line=10, margin_top=6)
+        panel.append(self.saved_flow)
+        self.colour_box.append(panel)
+        body.append(self.colour_box)
 
         # --- Verbindung
-        g = Adw.PreferencesGroup(title="Verbindung",
-                                 description="Für die lokale Steuerung braucht die App IP-Adresse "
-                                             "und Protokollversion. Beides wird normalerweise "
-                                             "automatisch per LAN-Scan gefunden.")
-        self.conn_row = Adw.ActionRow(title="Status")
-        g.add(self.conn_row)
+        conn = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.conn_row = Adw.ExpanderRow(title="Verbindung")
         self.ip_row = Adw.EntryRow(title="IP-Adresse", show_apply_button=True)
         self.ip_row.set_text(light.ip or "")
         self.ip_row.connect("apply", self._on_conn_apply)
-        g.add(self.ip_row)
+        self.conn_row.add_row(self.ip_row)
         self.versions = ["3.1", "3.2", "3.3", "3.4", "3.5"]
         self.ver_row = Adw.ComboRow(title="Protokollversion", model=Gtk.StringList.new(self.versions))
         if light.version in self.versions:
             self.ver_row.set_selected(self.versions.index(light.version))
         self.ver_row.connect("notify::selected", self._on_conn_apply)
         self.ver_row.set_visible(light.vendor == "tuya")
-        g.add(self.ver_row)
-        g.add(Adw.ActionRow(title="Gerät", subtitle=GLib.markup_escape_text(device_subtitle(light)),
-                            css_classes=["property"]))
-        id_row = Adw.ActionRow(title="Geräte-ID", subtitle=light.id, subtitle_selectable=True)
-        id_row.add_css_class("property")
-        g.add(id_row)
-        page.add(g)
+        self.conn_row.add_row(self.ver_row)
+        self.conn_row.add_row(Adw.ActionRow(title="Gerät", subtitle=GLib.markup_escape_text(
+            device_subtitle(light)), css_classes=["property"]))
+        self.conn_row.add_row(Adw.ActionRow(title="Geräte-ID", subtitle=light.id,
+                                            subtitle_selectable=True, css_classes=["property"]))
+        conn.append(self.conn_row)
+        body.append(conn)
 
         self.sync()
 
     # ---------------- Zustand → Widgets ----------------
     def sync(self):
         st = self.light.state
+        level = light_level(st)
+        rgb = light_rgb(st)
+        colour_mode = st.mode == "colour" and st.has_colour
         self._sync = True
         try:
             self.power.set_active(st.on)
-            self.btn_colour.set_active(st.mode == "colour")
-            self.btn_white.set_active(st.mode != "colour")
+            self.btn_colour.set_active(colour_mode)
+            self.btn_white.set_active(not colour_mode)
             self.mode_row.set_visible(st.has_colour and (st.has_white or st.has_temp))
-            self.bright.set_value(st.val if st.mode == "colour" else st.brightness)
+            self.bright_box.set_visible(st.has_white or st.has_colour)
+            self.bright.set_value(max(1, level))
+            self.white_box.set_visible(st.has_temp and not colour_mode)
+            self.colour_box.set_visible(colour_mode)
             self.temp.set_value(st.temp)
-            self.white_group.set_visible(st.has_temp)
-            self.colour_group.set_visible(st.has_colour)
             self.hue.set_value(st.hue)
-            self.sat.set_value(st.sat)
-            r, g, b = colorsys.hsv_to_rgb(st.hue / 360, st.sat / 100, 1)
-            rgba = Gdk.RGBA()
-            rgba.red, rgba.green, rgba.blue, rgba.alpha = r, g, b, 1
-            self.colour_btn.set_rgba(rgba)
+            self.sat.set_value(max(10, st.sat))
         finally:
             self._sync = False
-        self._update_labels()
 
-    def _update_labels(self):
-        st = self.light.state
-        self.bright_row.set_subtitle(f"{int(self.bright.get_value())} %")
-        self.temp_row.set_subtitle(
-            "warm" if st.temp < 34 else "neutral" if st.temp < 67 else "kalt")
-        self.hue_row.set_subtitle(f"{int(self.hue.get_value())}°")
-        self.sat_row.set_subtitle(f"{int(self.sat.get_value())} %")
-        hue_hex = hex_rgb(colorsys.hsv_to_rgb(self.hue.get_value() / 360, 1, 1))
-        update_css(self._sat_css,
-                   f".{self._sat_class} trough {{ background-image: "
-                   f"linear-gradient(to right, #ffffff, {hue_hex}); }}")
-        conn = {"lokal": f"Lokal verbunden ({self.light.ip}"
-                         f"{', v' + self.light.version if self.light.vendor == 'tuya' else ''})",
-                "cloud": "Über Tuya-Cloud"}.get(st.transport, "Nicht erreichbar")
-        self.conn_row.set_subtitle(conn)
-        self.preview.queue_draw()
+        self.disc.colour, self.disc.level, self.disc.lit = rgb, level, bool(st.on)
+        self.disc.queue_draw()
+        if not st.online and self.light.id in self.win.checked:
+            self.disc_value.set_label("–")
+            self.disc_label.set_label("Nicht erreichbar")
+        elif st.on:
+            self.disc_value.set_label(f"{level} %")
+            self.disc_label.set_label(colour_name(st.hue, st.sat).capitalize() if colour_mode
+                                      else temp_name(st.temp) if st.has_temp else "eingeschaltet")
+        else:
+            self.disc_value.set_label("Aus")
+            self.disc_label.set_label("Zum Einschalten den Schalter antippen")
+
+        for val, b in self.quick_btns:
+            (b.add_css_class if abs(st.temp - val) < 12 else b.remove_css_class)("selected")
+        for h, s, dot, lbl in self.preset_btns:
+            sel = colour_mode and hue_close(st.hue, h, 6) and abs(st.sat - s) < 8
+            if dot.selected != sel:
+                dot.selected = sel
+                dot.queue_draw()
+            (lbl.add_css_class if sel else lbl.remove_css_class)("selected")
+        for h, s, bri, b in self.mood_btns:
+            sel = colour_mode and hue_close(st.hue, h, 6) and abs(st.sat - s) < 8 and abs(level - bri) < 4
+            (b.add_css_class if sel else b.remove_css_class)("selected")
+        self._fill_saved()
+
+        update_css(self._css,
+                   f".{self._bri_class} highlight {{ background-color: {hex_rgb(rgb)}; }}\n"
+                   f".{self._sat_class} trough {{ background-image: linear-gradient(to right, "
+                   f"{hex_rgb(hue_rgb(st.hue, 10))}, {hex_rgb(hue_rgb(st.hue, 100))}); }}")
+        conn = {"lokal": f"Lokal verbunden, {self.light.ip}"
+                         f"{', Protokoll ' + self.light.version if self.light.vendor == 'tuya' else ''}",
+                "cloud": "Über die Cloud verbunden"}.get(st.transport, "Nicht erreichbar")
+        self.conn_row.set_subtitle(GLib.markup_escape_text(conn))
         self.win.update_row(self.light)
+
+    def _fill_saved(self):
+        cols = config.load_saved_colours(self.light.id)
+        sig = tuple(map(tuple, cols))
+        if sig == self._saved_sig:
+            return
+        self._saved_sig = sig
+        child = self.saved_flow.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.saved_flow.remove(child)
+            child = nxt
+        for i, (h, s) in enumerate(cols):
+            b = Gtk.Button(child=GlowDot(34, hue_rgb(h, s)), css_classes=["saved-colour"],
+                           tooltip_text="Gemerkte Farbe – Rechtsklick entfernt sie")
+            b.update_property([Gtk.AccessibleProperty.LABEL], [f"Gemerkte Farbe {i + 1}"])
+            b.connect("clicked", lambda _b, h=h, s=s: self._pick_colour(h, s))
+            click = Gtk.GestureClick(button=3)
+            click.connect("pressed", lambda *_a, i=i: self._forget(i))
+            b.add_controller(click)
+            self.saved_flow.append(b)
+        remember = Gtk.Button(css_classes=["remember"])
+        box = Gtk.Box(spacing=6)
+        box.append(Gtk.Image(icon_name="list-add-symbolic"))
+        box.append(Gtk.Label(label="Farbe merken"))
+        remember.set_child(box)
+        remember.connect("clicked", lambda _b: self._remember())
+        self.saved_flow.append(remember)
 
     # ---------------- Widgets → Lampe ----------------
     def _on_power(self, row, _p):
         if not self._sync:
             self.light.set_power(row.get_active())
-            self._update_labels()
+            self.sync()
 
     def _on_mode(self, _btn):
-        if self._sync:
-            return
-        self.light.set_mode("white" if self.btn_white.get_active() else "colour")
-        self.sync()
+        if not self._sync:
+            self.light.set_mode("white" if self.btn_white.get_active() else "colour")
+            self.sync()
 
     def _on_bright(self, scale):
         if not self._sync:
             self.light.set_brightness(int(scale.get_value()))
-            self._sync_power()
-        self._update_labels()
+            self.sync()
 
     def _on_temp(self, scale):
         if not self._sync:
             self.light.set_temp(int(scale.get_value()))
-            self._sync_mode_white()
-        self._update_labels()
+            self.sync()
 
-    def _set_temp_preset(self, val):
+    def _pick_temp(self, val):
         self.light.set_temp(val)
         self.sync()
 
-    def _on_colour(self, _scale):
+    def _on_custom(self, _scale):
         if not self._sync:
             self.light.set_colour(int(self.hue.get_value()), int(self.sat.get_value()))
             self.sync()
-        else:
-            self._update_labels()
 
-    def _set_colour_preset(self, h, s):
-        self.light.set_colour(h, s)
+    def _pick_colour(self, h, s, val=None):
+        self.light.set_colour(h, s, val)
         self.sync()
 
-    def _on_colour_dialog(self, btn, _p):
-        if self._sync:
-            return
-        c = btn.get_rgba()
-        h, s, _v = colorsys.rgb_to_hsv(c.red, c.green, c.blue)
-        self.light.set_colour(int(h * 360), int(s * 100))
-        self.sync()
+    def _remember(self):
+        st = self.light.state
+        config.add_saved_colour(self.light.id, st.hue, st.sat)
+        self._fill_saved()
 
-    def _sync_power(self):
-        self._sync = True
-        self.power.set_active(self.light.state.on)
-        self._sync = False
-
-    def _sync_mode_white(self):
-        self._sync = True
-        self.power.set_active(True)
-        self.btn_white.set_active(True)
-        self.bright.set_value(self.light.state.brightness)
-        self._sync = False
+    def _forget(self, index):
+        config.remove_saved_colour(self.light.id, index)
+        self._fill_saved()
 
     def _on_conn_apply(self, *_args):
         if self._sync:
@@ -423,11 +467,12 @@ def transport_text(dev) -> str:
 
 
 class DeviceRow(Adw.ActionRow):
-    def __init__(self, dev: GenericDevice, on_open):
+    def __init__(self, dev: GenericDevice, on_open, checked=None):
         super().__init__(title=GLib.markup_escape_text(dev.name), activatable=True)
         self.dev = dev
+        self._checked = checked if checked is not None else set()
         self._sync = False
-        self.add_prefix(Gtk.Image(icon_name=KIND_ICONS.get(dev.kind, "emblem-system-symbolic")))
+        self.add_prefix(Gtk.Image(icon_name=device_icon(dev)))
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.switch.connect("notify::active", self._on_switch)
         self.add_suffix(self.switch)
@@ -446,13 +491,37 @@ class DeviceRow(Adw.ActionRow):
         self.switch.set_active(dev.any_on())
         self._sync = False
         self.switch.set_sensitive(dev.state.online or dev.can_local)
-        parts = (["Tapo"] if dev.vendor == "tapo" else []) + [transport_text(dev)]
-        for code in SUMMARY_CODES:
-            if code in dev.values:
-                parts.append(format_value(code, dev.values[code], dev.spec(code)))
-                break
-        self.set_subtitle(GLib.markup_escape_text(" · ".join(parts)))
+        self.set_subtitle(GLib.markup_escape_text(list_subtitle(dev, dev.id in self._checked)))
         self.set_title(GLib.markup_escape_text(dev.name))
+
+
+SOCKET_CATEGORIES = {"cz", "pc", "wkcz", "qjdcz"}
+
+
+class SocketButton(Gtk.Button):
+    """Eine gezeichnete Schuko-Steckdose, die per Klick schaltet."""
+
+    def __init__(self, name: str):
+        super().__init__(css_classes=["socket-btn"])
+        self.name = name
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.face = SocketFace(96)
+        box.append(self.face)
+        self.name_lbl = Gtk.Label(label=name, css_classes=["socket-name"],
+                                  ellipsize=Pango.EllipsizeMode.END, max_width_chars=12)
+        box.append(self.name_lbl)
+        self.state_lbl = Gtk.Label(label="aus", css_classes=["socket-state"])
+        box.append(self.state_lbl)
+        self.set_child(box)
+        self.set_on(False)
+
+    def set_on(self, on: bool):
+        self.face.on = on
+        self.face.queue_draw()
+        self.state_lbl.set_label("an" if on else "aus")
+        (self.state_lbl.add_css_class if on else self.state_lbl.remove_css_class)("on")
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             [f"Steckdose {self.name}, {'an' if on else 'aus'}"])
 
 
 class DevicePage(Adw.NavigationPage):
@@ -511,11 +580,57 @@ class DevicePage(Adw.NavigationPage):
         dev = self.dev
         funcs = dev.functions
 
+        main = dev.main_switches()
+
+        # Steckdosen als gezeichnete Schuko-Dosen
+        socket_codes = set()
+        if dev.category in SOCKET_CATEGORIES and main:
+            socket_codes = set(main)
+            g = Adw.PreferencesGroup()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            strip = Gtk.Box(css_classes=["strip-body"], homogeneous=True, spacing=10)
+            for code in main:
+                name = dev.label(code) if len(main) > 1 else "Steckdose"
+                btn = SocketButton(name)
+                btn.connect("clicked", lambda _b, c=code: self._set(c, not bool(self.dev.values.get(c))))
+                strip.append(btn)
+                self.widgets[code] = ("socket", btn, None)
+            box.append(strip)
+            if len(main) > 1:
+                both = Gtk.Box(spacing=8, homogeneous=True)
+                for label, val in (("Alle einschalten", True), ("Alle ausschalten", False)):
+                    b = Gtk.Button(label=label, css_classes=["quick"])
+                    b.connect("clicked", lambda _b, v=val: self._set_many(main, v))
+                    both.append(b)
+                box.append(both)
+            g.add(box)
+            self._groups.append(g)
+
+        # Verbrauch als große Zahlen
+        stat_codes = [c for c in ("cur_power",) if c in dev.statuses or c in dev.values]
+        energy = next((c for c in ("today_energy", "add_ele") if c in dev.statuses or c in dev.values), None)
+        if energy:
+            stat_codes.append(energy)
+        if stat_codes:
+            g = Adw.PreferencesGroup(title="Verbrauch")
+            grid = Gtk.Grid(column_spacing=10, column_homogeneous=True)
+            captions = {"cur_power": "Leistung jetzt", "today_energy": "Verbrauch heute",
+                        "add_ele": "Verbrauch seit Reset"}
+            for i, code in enumerate(stat_codes):
+                cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=["stat"])
+                value = Gtk.Label(label="–", xalign=0, css_classes=["stat-value"])
+                cell.append(value)
+                cell.append(Gtk.Label(label=captions[code], xalign=0, css_classes=["muted"]))
+                grid.attach(cell, i, 0, 1, 1)
+                self.widgets[code] = ("stat", value, None)
+            g.add(grid)
+            self._groups.append(g)
+
         # Schalter
         bools = [c for c, f in funcs.items() if f["type"] == "Boolean"]
         if not funcs:
             bools = [c for c, v in dev.values.items() if isinstance(v, bool)]
-        main = dev.main_switches()
+        bools = [c for c in bools if c not in socket_codes]
         bools.sort(key=lambda c: (c not in main, len(c), c))
         if bools:
             g = Adw.PreferencesGroup(title="Schalter")
@@ -572,7 +687,8 @@ class DevicePage(Adw.NavigationPage):
 
         # Messwerte / Status (nur lesbar)
         codes = [c for c in list(dev.statuses) + list(dev.values)
-                 if c not in funcs and c not in bools]
+                 if c not in funcs and c not in bools and c not in socket_codes
+                 and c not in stat_codes]
         seen, shown = set(), []
         for c in codes:
             if c in seen:
@@ -612,6 +728,10 @@ class DevicePage(Adw.NavigationPage):
                 val = dev.values[code]
                 if art == "bool":
                     w.set_active(bool(val))
+                elif art == "socket":
+                    w.set_on(bool(val))
+                elif art == "stat":
+                    w.set_label(format_value(code, val, dev.spec(code)))
                 elif art == "enum" and val in extra:
                     w.set_selected(extra.index(val))
                 elif art == "countdown":
@@ -636,6 +756,12 @@ class DevicePage(Adw.NavigationPage):
         if not self._sync:
             self.dev.apply({code: value})
             self.win.update_row(self.dev)
+            self.sync()
+
+    def _set_many(self, codes, value):
+        self.dev.apply({c: bool(value) for c in codes})
+        self.win.update_row(self.dev)
+        self.sync()
 
     def _on_scale(self, code, scale, row):
         val = int(scale.get_value())
@@ -673,7 +799,7 @@ def device_icon(dev) -> str:
 
 
 def state_text(dev, checked: bool) -> str:
-    """Kurzer Zustand für die Favoriten, z. B. „An · 80 % · Farbe“ oder „Aus“."""
+    """Kurzer Zustand, z. B. „An, 70 %, warmweiß“, „An, 12,3 W“ oder „Aus“."""
     if not dev.state.online:
         return "Nicht erreichbar" if checked else "Wird abgefragt …"
     if isinstance(dev, Light):
@@ -682,20 +808,30 @@ def state_text(dev, checked: bool) -> str:
             return "Aus"
         parts = ["An"]
         if st.has_white or st.has_colour:
-            parts.append(f"{st.val if st.mode == 'colour' else st.brightness} %")
-        if st.has_colour:
-            parts.append("Farbe" if st.mode == "colour" else "Weiß")
-        return " · ".join(parts)
+            parts.append(f"{light_level(st)} %")
+        if st.mode == "colour" and st.has_colour:
+            parts.append(colour_name(st.hue, st.sat))
+        elif st.has_temp:
+            parts.append(temp_name(st.temp))
+        return ", ".join(parts)
     parts = []
     main = dev.main_switches()
     if main:
         n = sum(1 for c in main if dev.values.get(c))
-        parts.append(("An" if n else "Aus") if len(main) == 1 else f"{n} von {len(main)} an")
+        if len(main) == 1:
+            parts.append("An" if n else "Aus")
+        else:
+            parts.append("Alle aus" if n == 0 else f"{n} von {len(main)} an")
     for code in SUMMARY_CODES:
-        if code in dev.values:
+        if code in dev.values and (code != "cur_power" or not main or dev.any_on()):
             parts.append(format_value(code, dev.values[code], dev.spec(code)))
             break
-    return " · ".join(parts) or "Online"
+    return ", ".join(parts) or "Online"
+
+
+def list_subtitle(dev, checked: bool) -> str:
+    text = state_text(dev, checked)
+    return f"{text}, Tapo" if dev.vendor == "tapo" else text
 
 
 def scrolled(child) -> Gtk.ScrolledWindow:
@@ -726,22 +862,44 @@ class Section(Gtk.Box):
         self.list.remove(row)
 
 
-class FavoriteRow(Adw.ActionRow):
+class FavoriteTile(Gtk.FlowBoxChild):
+    """Favorit als Kachel: leuchtet in der echten Lichtfarbe, Steckdosen zeigen Leistung."""
+
     def __init__(self, win: "MainWindow", dev):
-        super().__init__(title=GLib.markup_escape_text(dev.name), activatable=True)
+        super().__init__(css_classes=["fav-child"])
         self.win, self.dev = win, dev
         self._sync = False
-        # Feste, quadratische Fläche – das Symbol wird darin zentriert gezeichnet.
-        # (Kein hexpand, sonst zieht GTK den Kreis je nach Titellänge in die Breite.)
-        self.icon_box = Gtk.Image(icon_name=device_icon(dev), pixel_size=18,
-                                  css_classes=["fav-icon"], hexpand=False, vexpand=False,
-                                  halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-        self.add_prefix(self.icon_box)
-        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        overlay = Gtk.Overlay()
+        self.bg = TileBackground()
+        self.bg.set_size_request(176, 146)
+        overlay.set_child(self.bg)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=14, margin_bottom=14,
+                          margin_start=14, margin_end=14)
+        top = Gtk.Box()
+        icon_box = Gtk.Box(width_request=40, height_request=40, halign=Gtk.Align.START,
+                           valign=Gtk.Align.START)
+        icon_box.set_hexpand(False)   # sonst wird die Fläche in die Breite gezogen
+        self.icon = Gtk.Image(icon_name=device_icon(dev), pixel_size=20, hexpand=True,
+                              vexpand=True, css_classes=["tile-icon"])
+        icon_box.append(self.icon)
+        top.append(icon_box)
+        top.append(Gtk.Box(hexpand=True))
+        self.switch = Gtk.Switch(valign=Gtk.Align.START)
+        self.switch.update_property([Gtk.AccessibleProperty.LABEL], [f"{dev.name} ein- oder ausschalten"])
         self.switch.connect("notify::active", self._on_switch)
-        self.add_suffix(self.switch)
-        self.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        self.connect("activated", lambda _r: win.open_light(dev))
+        top.append(self.switch)
+        content.append(top)
+
+        bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, vexpand=True,
+                         valign=Gtk.Align.END)
+        self.name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["tile-name"])
+        self.detail = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["tile-detail"])
+        bottom.append(self.name)
+        bottom.append(self.detail)
+        content.append(bottom)
+        overlay.add_overlay(content)
+        self.set_child(overlay)
         self.update()
 
     def _has_switch(self) -> bool:
@@ -753,27 +911,90 @@ class FavoriteRow(Adw.ActionRow):
             self.win.device_changed(self.dev)
 
     def update(self):
-        dev = self.dev
-        on = member_is_on(dev) if self._has_switch() else dev.state.online
+        dev, bg = self.dev, self.bg
+        online = dev.state.online
+        on = (member_is_on(dev) if self._has_switch() else online) and online
         self._sync = True
         self.switch.set_visible(self._has_switch())
-        self.switch.set_active(bool(on))
+        self.switch.set_active(bool(member_is_on(dev)) if self._has_switch() else False)
         self._sync = False
-        self.switch.set_sensitive(dev.state.online or dev.can_local)
-        if on and dev.state.online:
-            self.icon_box.add_css_class("on")
+        self.switch.set_sensitive(online or dev.can_local)
+
+        for cls in ("light-on", "plug-on", "off"):
+            self.icon.remove_css_class(cls)
+        if on and isinstance(dev, Light):
+            rgb = light_rgb(dev.state)
+            a = 0.16 + 0.5 * light_level(dev.state) / 100
+            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), rgb, a
+            bg.border, bg.icon_bg = (*rgb, a * 0.7), (*rgb, 0.24)
+            self.icon.add_css_class("light-on")
+        elif on:
+            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), None, 0
+            bg.border, bg.icon_bg = (0.72, 0.73, 0.15, 0.28), (0.72, 0.73, 0.15, 0.16)
+            self.icon.add_css_class("plug-on")
         else:
-            self.icon_box.remove_css_class("on")
-        self.set_title(GLib.markup_escape_text(dev.name))
-        self.set_subtitle(GLib.markup_escape_text(state_text(dev, dev.id in self.win.checked)))
+            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#2f2d2c"), None, 0
+            bg.border, bg.icon_bg = (0.92, 0.86, 0.70, 0.07), (0.92, 0.86, 0.70, 0.06)
+            self.icon.add_css_class("off")
+        bg.queue_draw()
+        self.name.set_label(dev.name)
+        self.detail.set_label(state_text(dev, dev.id in self.win.checked))
+        (self.detail.remove_css_class if on else self.detail.add_css_class)("off")
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             [f"{dev.name}, {self.detail.get_label()}"])
+
+
+class HintTile(Gtk.FlowBoxChild):
+    def __init__(self):
+        super().__init__(css_classes=["fav-child"], focusable=False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.FILL,
+                      css_classes=["hint-tile"])
+        box.set_size_request(176, 146)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True,
+                        valign=Gtk.Align.CENTER)
+        inner.append(Gtk.Image(icon_name="non-starred-symbolic", halign=Gtk.Align.START))
+        inner.append(Gtk.Label(label="Weitere Favoriten: auf der Geräteseite den Stern antippen.",
+                               wrap=True, xalign=0))
+        box.append(inner)
+        self.set_child(box)
+
+
+class GroupChip(Gtk.Button):
+    """Gruppe als Schnellschalter auf der Startseite."""
+
+    def __init__(self, win: "MainWindow", group: dict):
+        super().__init__(css_classes=["group-chip"])
+        self.win, self.group = win, group
+        box = Gtk.Box(spacing=8)
+        box.append(Gtk.Box(css_classes=["chip-dot"], valign=Gtk.Align.CENTER))
+        box.append(Gtk.Label(label=group["name"]))
+        self.state_lbl = Gtk.Label(css_classes=["muted"])
+        box.append(self.state_lbl)
+        self.set_child(box)
+        self.connect("clicked", self._on_click)
+        self.update()
+
+    def _on_click(self, _b):
+        self.win.set_group_power(self.group, not group_any_on(self.group, self.win.lights))
+
+    def update(self):
+        members = group_members(self.group, self.win.lights)
+        n = sum(1 for d, c in members if member_is_on(d, c))
+        (self.add_css_class if n else self.remove_css_class)("on")
+        self.state_lbl.set_label(f"{n} an" if n else "aus")
+        self.update_property([Gtk.AccessibleProperty.LABEL],
+                             [f"Gruppe {self.group['name']}, {n} an" if n
+                              else f"Gruppe {self.group['name']}, aus"])
 
 
 def star_button(win: "MainWindow", dev) -> Gtk.ToggleButton:
-    btn = Gtk.ToggleButton(active=dev.id in config.load_favorites(), valign=Gtk.Align.CENTER)
+    btn = Gtk.ToggleButton(active=dev.id in config.load_favorites(), valign=Gtk.Align.CENTER,
+                           css_classes=["flat", "fav-star"])
 
     def sync():
         on = btn.get_active()
         btn.set_icon_name("starred-symbolic" if on else "non-starred-symbolic")
+        (btn.add_css_class if on else btn.remove_css_class)("starred")
         btn.set_tooltip_text("Aus den Favoriten entfernen" if on else "Zu den Favoriten hinzufügen")
 
     def toggled(b):
@@ -1462,9 +1683,21 @@ class MainWindow(Adw.ApplicationWindow):
         show_all.connect("clicked", lambda _b: self.view_stack.set_visible_child_name("devices"))
         fav_empty.set_child(show_all)
         self.fav_stack.add_named(fav_empty, "empty")
-        self.fav_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE,
-                                    css_classes=["boxed-list"], valign=Gtk.Align.START)
-        self.fav_stack.add_named(scrolled(self.fav_list), "list")
+        fav_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
+        self.chip_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.chip_box.append(caption("Gruppen"))
+        self.chip_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8,
+                                     row_spacing=8, max_children_per_line=8)
+        self.chip_box.append(self.chip_flow)
+        fav_body.append(self.chip_box)
+        self.fav_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                    min_children_per_line=2, max_children_per_line=4,
+                                    column_spacing=12, row_spacing=12, valign=Gtk.Align.START,
+                                    activate_on_single_click=True)
+        self.fav_flow.connect("child-activated", self._on_tile_activated)
+        fav_body.append(self.fav_flow)
+        self.fav_stack.add_named(scrolled(fav_body), "list")
+        self.group_chips: list = []
         self.view_stack.add_titled_with_icon(self.fav_stack, "favorites", "Favoriten",
                                              "starred-symbolic")
 
@@ -1651,7 +1884,8 @@ class MainWindow(Adw.ApplicationWindow):
             row.group.remove(row)
         self.rows = {}
         for dev in sorted(self.lights.values(), key=lambda d: d.name.lower()):
-            row = LightRow(dev, self.open_light) if isinstance(dev, Light) else DeviceRow(dev, self.open_light)
+            row = (LightRow(dev, self.open_light, self.checked) if isinstance(dev, Light)
+                   else DeviceRow(dev, self.open_light, self.checked))
             row.group = self.groups[kind_of(dev)]
             row.group.add(row)
             row.switch.connect("notify::active", lambda *_, d=dev: self.update_row(d))
@@ -1664,16 +1898,35 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ---------------- Favoriten ----------------
     def _build_favorites(self):
-        for row in self.fav_rows.values():
-            self.fav_list.remove(row)
+        self._clear_flow(self.fav_flow)
         self.fav_rows = {}
         for dev_id in config.load_favorites():
             dev = self.lights.get(dev_id)
             if dev is not None:
-                row = FavoriteRow(self, dev)
-                self.fav_list.append(row)
-                self.fav_rows[dev_id] = row
+                tile = FavoriteTile(self, dev)
+                self.fav_flow.append(tile)
+                self.fav_rows[dev_id] = tile
+        if self.fav_rows:
+            self.fav_flow.append(HintTile())
+        self._clear_flow(self.chip_flow)
+        self.group_chips = [GroupChip(self, g)
+                            for g in sorted(config.load_groups(), key=lambda g: g["name"].lower())]
+        for chip in self.group_chips:
+            self.chip_flow.append(chip)
+        self.chip_box.set_visible(bool(self.group_chips))
         self.fav_stack.set_visible_child_name("list" if self.fav_rows else "empty")
+
+    @staticmethod
+    def _clear_flow(flow: Gtk.FlowBox):
+        child = flow.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            flow.remove(child)
+            child = nxt
+
+    def _on_tile_activated(self, _flow, child):
+        if isinstance(child, FavoriteTile):
+            self.open_light(child.dev)
 
     def set_favorite(self, dev, on: bool):
         config.set_favorite(dev.id, on)
@@ -1701,6 +1954,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.group_section.set_visible(bool(self.lights))
 
     def _update_groups(self):
+        for chip in self.group_chips:
+            chip.update()
         for row in self.group_rows:
             if isinstance(row, GroupRow):
                 row.update()
@@ -1738,6 +1993,7 @@ class MainWindow(Adw.ApplicationWindow):
     def group_saved(self, group: dict):
         self.nav.pop()
         self._build_group_rows()
+        self._build_favorites()
         page = self.group_pages.get(group["id"])
         if page:
             page.set_group(group)
@@ -1750,6 +2006,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.group_pages.pop(group_id, None)
         self.nav.pop_to_tag("main")
         self._build_group_rows()
+        self._build_favorites()
 
     def save_light_connection(self, light):
         devices = config.load_devices()
@@ -1829,10 +2086,9 @@ class TuyaLedApp(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        swatch_css = "".join(
-            f".swatch-{i} {{ background: {hex_rgb(colorsys.hsv_to_rgb(h / 360, s / 100, 1))}; }}"
-            for i, (_n, h, s) in enumerate(PRESETS))
-        add_css(CSS + swatch_css)
+        # Design „Licht als Material“ ist ein dunkles Gruvbox-Theme
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        add_css(theme.css())
 
         for name, cb, accel in (("account", self._on_account, None),
                                 ("about", self._on_about, None),
