@@ -28,7 +28,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.5"
+VERSION = "3.6"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -1263,12 +1263,16 @@ SIGNAL_NAMES = {11: "Speicherzugriffsfehler", 6: "Programmabbruch", 9: "beendet"
 class CameraProcess:
     """Startet das Videofenster als eigenen Prozess und meldet Abstürze an die App."""
 
-    def __init__(self, win: "MainWindow", dev):
-        self.win, self.dev = win, dev
+    def __init__(self, win: "MainWindow", dev, safe: bool = False):
+        self.win, self.dev, self.safe = win, dev, safe
         self.lines: list[str] = []
         pkg_root = str(Path(__file__).resolve().parent.parent)
         env = dict(os.environ)
         env["PYTHONPATH"] = pkg_root + os.pathsep + env.get("PYTHONPATH", "")
+        if safe:
+            # Sicherer Modus: Software-Zeichnen, Bilder selbst übergeben
+            env["GSK_RENDERER"] = "cairo"
+            env["TUYA_LED_SINK"] = "appsink"
         self.proc = subprocess.Popen(
             [sys.executable, "-m", "tuya_led.camera_viewer", "--device", dev.id],
             cwd=pkg_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
@@ -2170,6 +2174,14 @@ class MainWindow(Adw.ApplicationWindow):
         if code == 0:
             return
         log.warning("Videofenster beendet mit Code %s", code)
+        if code < 0 and not proc.safe:
+            # Absturz in Grafik/Video: einmal im sicheren Modus neu starten
+            self.toast("Videofenster abgestürzt – starte neu im sicheren Modus …")
+            try:
+                self.camera_windows[proc.dev.id] = CameraProcess(self, proc.dev, safe=True)
+                return
+            except OSError as exc:
+                log.warning("Neustart im sicheren Modus fehlgeschlagen: %s", exc)
         dlg = Adw.AlertDialog(heading="Live-Bild abgebrochen", body=proc.describe_exit(code) +
                               " Die App läuft normal weiter. Du kannst den Stream im externen "
                               "Player öffnen oder mir die Meldungen unten schicken.")

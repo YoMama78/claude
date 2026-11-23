@@ -14,6 +14,10 @@ import os
 #  * keine Grafik-Auslagerung des Videos (häufige Absturzursache mit NVIDIA-Treibern)
 #  * keine Hardware-Decoder (VA-API/NVDEC), stattdessen Software-Dekodierung
 os.environ.setdefault("GDK_DISABLE", "offload")
+#  * OpenGL statt Vulkan: Der Vulkan-Renderer von GTK stürzte mit Videotexturen ab
+#    („vkAllocateMemory … VK_ERROR_OUT_OF_DEVICE_MEMORY“). Im sicheren Modus setzt die
+#    App GSK_RENDERER=cairo (reines Software-Zeichnen) und TUYA_LED_SINK=appsink.
+os.environ.setdefault("GSK_RENDERER", "ngl")
 os.environ.setdefault("GST_PLUGIN_FEATURE_RANK", ",".join(
     f"{name}:NONE" for name in (
         "vah264dec", "vah265dec", "vaapih264dec", "vaapih265dec", "vaapidecodebin",
@@ -43,6 +47,13 @@ EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")
 CODEC_HINT = ("Falls das Bild nicht startet, fehlen oft Video-Decoder. Installieren mit:\n"
               "sudo dnf install gstreamer1-plugins-good gstreamer1-plugins-bad-free "
               "gstreamer1-plugin-openh264 glib-networking")
+
+
+def redact(url: str) -> str:
+    """Zugangsdaten und Parameter aus einem Stream-Link fürs Log entfernen."""
+    scheme, sep, rest = url.partition("://")
+    host = rest.split("@")[-1].split("?")[0]
+    return f"{scheme}{sep}{host}"
 
 
 def find_player() -> str | None:
@@ -87,7 +98,9 @@ class StreamPlayer:
         if self.playbin is None:
             raise RuntimeError("GStreamer-Element „playbin“ fehlt – bitte "
                                "gstreamer1-plugins-base installieren.")
-        sink = Gst.ElementFactory.make("gtk4paintablesink", None)
+        sink = None
+        if os.environ.get("TUYA_LED_SINK") != "appsink":
+            sink = Gst.ElementFactory.make("gtk4paintablesink", None)
         if sink is not None:
             self.mode = "gtk4paintablesink"
             picture.set_paintable(sink.get_property("paintable"))
@@ -103,7 +116,7 @@ class StreamPlayer:
         self.bus = self.playbin.get_bus()
         self.bus.add_signal_watch()
         self._bus_id = self.bus.connect("message", self._on_message)
-        log.info("Bildausgabe über %s", self.mode)
+        log.info("Bildausgabe über %s, Renderer %s", self.mode, os.environ.get("GSK_RENDERER"))
 
     def play(self, url: str):
         self.playbin.set_property("uri", url)
@@ -298,7 +311,7 @@ class CameraWindow(Adw.ApplicationWindow):
             log.warning("Stream-Link (%s) fehlgeschlagen: %s", stream_type, err)
             self._fallback(stream_type, err)
             return
-        log.info("Spiele %s-Stream ab (%s…)", stream_type, url.split("?")[0][:60])
+        log.info("Spiele %s-Stream ab (%s…)", stream_type, redact(url)[:60])
         try:
             player = StreamPlayer(self.picture,
                                   on_playing=lambda: self._on_playing(gen),
