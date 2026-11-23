@@ -5,10 +5,11 @@ from __future__ import annotations
 import colorsys
 import logging
 import math
-import shutil
+import os
 import subprocess
 import sys
 import threading
+from pathlib import Path
 
 import gi
 
@@ -27,7 +28,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.3"
+VERSION = "3.4"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -908,8 +909,12 @@ class BaseTile(Gtk.FlowBoxChild):
 
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, vexpand=True,
                          valign=Gtk.Align.END)
-        self.name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["tile-name"])
-        self.detail = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["tile-detail"])
+        # max_width_chars begrenzt die *bevorzugte* Breite: Sonst bestimmt der längste Text,
+        # wie breit jede Kachel sein will, und es passen weniger Kacheln in eine Reihe.
+        self.name = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=8,
+                              hexpand=True, css_classes=["tile-name"])
+        self.detail = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=8,
+                                hexpand=True, css_classes=["tile-detail"])
         bottom.append(self.name)
         bottom.append(self.detail)
         content.append(bottom)
@@ -1031,7 +1036,7 @@ class HintTile(Gtk.FlowBoxChild):
                         valign=Gtk.Align.CENTER)
         inner.append(Gtk.Image(icon_name="non-starred-symbolic", halign=Gtk.Align.START))
         inner.append(Gtk.Label(label="Weitere Favoriten: auf der Geräteseite den Stern antippen.",
-                               wrap=True, xalign=0))
+                               wrap=True, xalign=0, max_width_chars=14))
         box.append(inner)
         self.set_child(box)
 
@@ -1249,202 +1254,44 @@ class GroupEditPage(Adw.NavigationPage):
 
 
 # --------------------------------------------------------------------------- #
-# Kamera: Live-Bild in eigenem Fenster
+# Kamera: Live-Bild läuft als eigener Prozess (siehe camera_viewer.py)
 # --------------------------------------------------------------------------- #
-EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")
-CODEC_HINT = ("Falls das Bild nicht startet, fehlen oft Video-Decoder. Installieren mit:\n"
-              "sudo dnf install gstreamer1-plugins-good gstreamer1-plugins-bad-free "
-              "gstreamer1-plugin-openh264 glib-networking")
+SIGNAL_NAMES = {11: "Speicherzugriffsfehler", 6: "Programmabbruch", 9: "beendet",
+                4: "unzulässiger Befehl", 7: "Busfehler", 8: "Rechenfehler"}
 
 
-class CameraWindow(Adw.Window):
-    """Zeigt den Live-Stream einer Tuya/Smart-Life-Kamera (RTSP, ersatzweise HLS)."""
-    CONNECT_TIMEOUT = 25
+class CameraProcess:
+    """Startet das Videofenster als eigenen Prozess und meldet Abstürze an die App."""
 
     def __init__(self, win: "MainWindow", dev):
-        super().__init__(title=f"{dev.name} – Live-Bild", default_width=960, default_height=600)
         self.win, self.dev = win, dev
-        self._media = None
-        self._gen = 0
-        self._url = None
-        self._tried_hls = False
+        self.lines: list[str] = []
+        pkg_root = str(Path(__file__).resolve().parent.parent)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = pkg_root + os.pathsep + env.get("PYTHONPATH", "")
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "tuya_led.camera_viewer", "--device", dev.id],
+            cwd=pkg_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            text=True, errors="replace")
+        threading.Thread(target=self._watch, daemon=True).start()
 
-        view = Adw.ToolbarView()
-        header = Adw.HeaderBar()
-        self.title_w = Adw.WindowTitle(title=dev.name, subtitle="Live-Bild")
-        header.set_title_widget(self.title_w)
-        reload_btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Neu verbinden")
-        reload_btn.connect("clicked", lambda _b: self.connect_stream())
-        header.pack_start(reload_btn)
-        fs = Gtk.Button(icon_name="view-fullscreen-symbolic", tooltip_text="Vollbild (F11)")
-        fs.connect("clicked", lambda _b: self._toggle_fullscreen())
-        header.pack_end(fs)
-        ext = Gtk.Button(icon_name="window-new-symbolic", tooltip_text="Im externen Player öffnen")
-        ext.connect("clicked", lambda _b: self._open_external())
-        header.pack_end(ext)
-        view.add_top_bar(header)
+    @property
+    def running(self) -> bool:
+        return self.proc.poll() is None
 
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
-        spinner.set_size_request(48, 48)
-        loading = Adw.StatusPage(title="Verbinde mit der Kamera …",
-                                 description="Der Stream-Link kommt über dein Smart-Life-Konto. "
-                                             "Das dauert ein paar Sekunden.")
-        loading.set_child(spinner)
-        self.stack.add_named(loading, "loading")
+    def _watch(self):
+        for line in self.proc.stderr:
+            line = line.rstrip()
+            sys.stderr.write(f"[Kamera] {line}\n")
+            self.lines = (self.lines + [line])[-40:]
+        code = self.proc.wait()
+        GLib.idle_add(self.win.camera_finished, self, code)
 
-        self.video = Gtk.Video(autoplay=True, hexpand=True, vexpand=True, css_classes=["camera-video"])
-        dbl = Gtk.GestureClick()
-        dbl.connect("pressed", lambda _g, n, _x, _y: n == 2 and self._toggle_fullscreen())
-        self.video.add_controller(dbl)
-        self.stack.add_named(self.video, "video")
-
-        self.error_page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="Kein Live-Bild")
-        btns = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
-        retry = Gtk.Button(label="Erneut verbinden", css_classes=["pill", "suggested-action"])
-        retry.connect("clicked", lambda _b: self.connect_stream())
-        btns.append(retry)
-        ext2 = Gtk.Button(label="Im externen Player öffnen", css_classes=["pill"])
-        ext2.connect("clicked", lambda _b: self._open_external())
-        btns.append(ext2)
-        self.error_page.set_child(btns)
-        self.stack.add_named(self.error_page, "error")
-
-        self.toasts = Adw.ToastOverlay(child=self.stack)
-        view.set_content(self.toasts)
-        self.set_content(view)
-
-        keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._on_key)
-        self.add_controller(keys)
-        self.connect("close-request", self._on_close)
-        self.connect_stream()
-
-    # ---------------- Verbindung ----------------
-    def connect_stream(self, stream_type: str = "rtsp"):
-        if stream_type == "rtsp":
-            self._tried_hls = False
-        self._gen += 1
-        gen = self._gen
-        self._stop()
-        self.stack.set_visible_child_name("loading")
-        self.title_w.set_subtitle("Verbinde …")
-        account = self.dev.account
-        if account is None or not hasattr(account, "stream_url"):
-            self._show_error("Für das Live-Bild muss die Kamera zu einem verbundenen Smart-Life- "
-                             "oder Tuya-Konto gehören (Menü → Konten).", hint=False)
-            return
-
-        def work():
-            try:
-                url = account.stream_url(self.dev.id, stream_type)
-                GLib.idle_add(self._play, gen, url, stream_type, None)
-            except Exception as exc:  # noqa: BLE001
-                GLib.idle_add(self._play, gen, None, stream_type, str(exc))
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _play(self, gen, url, stream_type, err):
-        if gen != self._gen:
-            return
-        if err:
-            self._show_error(err, hint=False)
-            return
-        self._url = url
-        log.info("Kamera %s: %s-Stream", self.dev.name, stream_type)
-        media = Gtk.MediaFile.new_for_file(Gio.File.new_for_uri(url))
-        media.connect("notify::prepared", self._on_prepared, gen)
-        media.connect("notify::error", self._on_media_error, gen, stream_type)
-        self._media = media
-        self.video.set_media_stream(media)
-        media.play()
-        self.title_w.set_subtitle("Warte auf Bild …")
-        GLib.timeout_add_seconds(self.CONNECT_TIMEOUT, self._on_timeout, gen, stream_type)
-
-    def _on_prepared(self, media, _p, gen):
-        if gen == self._gen and media.is_prepared():
-            self.stack.set_visible_child_name("video")
-            self.title_w.set_subtitle("Live" + (" (HLS)" if self._tried_hls else ""))
-
-    def _on_media_error(self, media, _p, gen, stream_type):
-        error = media.get_error()
-        if gen != self._gen or error is None:
-            return
-        self._fallback(stream_type, error.message)
-
-    def _on_timeout(self, gen, stream_type):
-        if gen == self._gen and (self._media is None or not self._media.is_prepared()):
-            self._fallback(stream_type, "Die Kamera hat innerhalb von "
-                                        f"{self.CONNECT_TIMEOUT} Sekunden kein Bild geschickt.")
-        return GLib.SOURCE_REMOVE
-
-    def _fallback(self, stream_type, message):
-        if stream_type == "rtsp" and not self._tried_hls:
-            log.info("RTSP fehlgeschlagen (%s) – versuche HLS", message)
-            self._tried_hls = True
-            self.connect_stream("hls")
-        else:
-            self._show_error(message, hint=True)
-
-    def _show_error(self, message: str, hint: bool):
-        self._stop()
-        text = message + ("\n\n" + CODEC_HINT if hint else "")
-        self.error_page.set_description(GLib.markup_escape_text(text))
-        self.stack.set_visible_child_name("error")
-        self.title_w.set_subtitle("Nicht verbunden")
-
-    def _stop(self):
-        if self._media is not None:
-            try:
-                self._media.pause()
-                self._media.clear()
-            except Exception:  # noqa: BLE001
-                pass
-        self._media = None
-        self.video.set_media_stream(None)
-
-    # ---------------- Bedienung ----------------
-    def _toggle_fullscreen(self):
-        if self.is_fullscreen():
-            self.unfullscreen()
-        else:
-            self.fullscreen()
-
-    def _on_key(self, _ctl, keyval, _code, _state):
-        if keyval == Gdk.KEY_F11:
-            self._toggle_fullscreen()
-            return True
-        if keyval == Gdk.KEY_Escape and self.is_fullscreen():
-            self.unfullscreen()
-            return True
-        return False
-
-    def _open_external(self):
-        player = next((p for p in EXTERNAL_PLAYERS if shutil.which(p)), None)
-        if player is None:
-            self.toasts.add_toast(Adw.Toast(title="Kein externer Player gefunden – z. B. mpv, "
-                                                  "Celluloid oder VLC installieren."))
-            return
-        account = self.dev.account
-
-        def work():
-            try:
-                # frischer Link: die Links der Tuya-Cloud gelten nur kurz
-                url = account.stream_url(self.dev.id, "rtsp")
-                subprocess.Popen([player, url], stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
-                GLib.idle_add(self.toasts.add_toast, Adw.Toast(title=f"Geöffnet in {player}"))
-            except Exception as exc:  # noqa: BLE001
-                GLib.idle_add(self.toasts.add_toast, Adw.Toast(title=GLib.markup_escape_text(str(exc))))
-
-        if account is not None and hasattr(account, "stream_url"):
-            threading.Thread(target=work, daemon=True).start()
-
-    def _on_close(self, *_a):
-        self._gen += 1
-        self._stop()
-        self.win.camera_windows.pop(self.dev.id, None)
-        return False
+    def describe_exit(self, code: int) -> str:
+        if code < 0:
+            sig = -code
+            return f"Das Videofenster ist abgestürzt ({SIGNAL_NAMES.get(sig, 'Signal')}, Signal {sig})."
+        return f"Das Videofenster wurde mit Fehlercode {code} beendet."
 
 
 # --------------------------------------------------------------------------- #
@@ -2308,11 +2155,50 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ---------------- Navigation ----------------
     def open_camera(self, dev):
-        win = self.camera_windows.get(dev.id)
-        if win is None:
-            win = CameraWindow(self, dev)
-            self.camera_windows[dev.id] = win
-        win.present()
+        proc = self.camera_windows.get(dev.id)
+        if proc is not None and proc.running:
+            self.toast(f"Das Live-Bild von „{dev.name}“ ist schon geöffnet.")
+            return
+        try:
+            self.camera_windows[dev.id] = CameraProcess(self, dev)
+        except OSError as exc:
+            self.show_error(f"Videofenster konnte nicht starten: {exc}")
+
+    def camera_finished(self, proc: CameraProcess, code: int):
+        if self.camera_windows.get(proc.dev.id) is proc:
+            self.camera_windows.pop(proc.dev.id)
+        if code == 0:
+            return
+        log.warning("Videofenster beendet mit Code %s", code)
+        dlg = Adw.AlertDialog(heading="Live-Bild abgebrochen", body=proc.describe_exit(code) +
+                              " Die App läuft normal weiter. Du kannst den Stream im externen "
+                              "Player öffnen oder mir die Meldungen unten schicken.")
+        text = "\n".join(proc.lines[-25:]) or "(keine Meldungen)"
+        lbl = Gtk.Label(label=text, selectable=True, wrap=True, xalign=0, yalign=0,
+                        css_classes=["monospace", "caption"])
+        sc = Gtk.ScrolledWindow(child=lbl, min_content_height=160, max_content_height=240,
+                                propagate_natural_height=True)
+        dlg.set_extra_child(sc)
+        dlg.add_response("close", "Schließen")
+        dlg.add_response("external", "Im externen Player öffnen")
+        dlg.set_response_appearance("external", Adw.ResponseAppearance.SUGGESTED)
+        dlg.connect("response", lambda _d, r: r == "external" and self._external_player(proc.dev))
+        dlg.present(self)
+
+    def _external_player(self, dev):
+        from .camera_viewer import open_in_player
+
+        def work():
+            try:
+                player = open_in_player(dev.account.stream_url(dev.id, "rtsp"))
+                GLib.idle_add(self.toast, f"Live-Bild geöffnet in {player}")
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self.toast, str(exc))
+
+        if dev.account is None or not hasattr(dev.account, "stream_url"):
+            self.toast("Die Kamera gehört zu keinem verbundenen Smart-Life-/Tuya-Konto.")
+            return
+        threading.Thread(target=work, daemon=True).start()
 
     def open_light(self, light: Light):
         page = LightPage(self, light) if isinstance(light, Light) else DevicePage(self, light)
