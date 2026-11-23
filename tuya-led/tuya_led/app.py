@@ -29,7 +29,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.7"
+VERSION = "3.7.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -884,8 +884,11 @@ def list_subtitle(dev, checked: bool) -> str:
 
 
 def scrolled(child) -> Gtk.ScrolledWindow:
-    clamp = Adw.Clamp(maximum_size=640, child=child, margin_top=24, margin_bottom=24,
-                      margin_start=12, margin_end=12)
+    # tightening_threshold = maximum_size: volle Breite bis 640 px weitergeben. Sonst lässt
+    # Adw.Clamp oberhalb von 400 px einen Teil der Breite als Rand stehen, und es passen
+    # weniger Favoriten-Kacheln nebeneinander.
+    clamp = Adw.Clamp(maximum_size=640, tightening_threshold=640, child=child,
+                      margin_top=24, margin_bottom=24, margin_start=12, margin_end=12)
     return Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
 
 
@@ -920,7 +923,7 @@ class BaseTile(Gtk.FlowBoxChild):
         self._sync = False
         overlay = Gtk.Overlay()
         self.bg = TileBackground()
-        self.bg.set_size_request(176, 146)
+        self.bg.set_size_request(160, 146)
         overlay.set_child(self.bg)
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=14, margin_bottom=14,
@@ -1064,7 +1067,7 @@ class HintTile(Gtk.FlowBoxChild):
         super().__init__(css_classes=["fav-child"], focusable=False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.FILL,
                       css_classes=["hint-tile"])
-        box.set_size_request(176, 146)
+        box.set_size_request(160, 146)
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True,
                         valign=Gtk.Align.CENTER)
         inner.append(Gtk.Image(icon_name="non-starred-symbolic", halign=Gtk.Align.START))
