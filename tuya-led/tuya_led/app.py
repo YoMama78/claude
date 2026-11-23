@@ -25,7 +25,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.0"
+VERSION = "3.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -862,12 +862,12 @@ class Section(Gtk.Box):
         self.list.remove(row)
 
 
-class FavoriteTile(Gtk.FlowBoxChild):
-    """Favorit als Kachel: leuchtet in der echten Lichtfarbe, Steckdosen zeigen Leistung."""
+class BaseTile(Gtk.FlowBoxChild):
+    """Gemeinsame Kachel für Geräte und Gruppen: Symbolkreis, Schalter, Name, Zustand."""
 
-    def __init__(self, win: "MainWindow", dev):
+    def __init__(self, win: "MainWindow", icon_name: str, name: str):
         super().__init__(css_classes=["fav-child"])
-        self.win, self.dev = win, dev
+        self.win = win
         self._sync = False
         overlay = Gtk.Overlay()
         self.bg = TileBackground()
@@ -880,13 +880,13 @@ class FavoriteTile(Gtk.FlowBoxChild):
         icon_box = Gtk.Box(width_request=40, height_request=40, halign=Gtk.Align.START,
                            valign=Gtk.Align.START)
         icon_box.set_hexpand(False)   # sonst wird die Fläche in die Breite gezogen
-        self.icon = Gtk.Image(icon_name=device_icon(dev), pixel_size=20, hexpand=True,
+        self.icon = Gtk.Image(icon_name=icon_name, pixel_size=20, hexpand=True,
                               vexpand=True, css_classes=["tile-icon"])
         icon_box.append(self.icon)
         top.append(icon_box)
         top.append(Gtk.Box(hexpand=True))
         self.switch = Gtk.Switch(valign=Gtk.Align.START)
-        self.switch.update_property([Gtk.AccessibleProperty.LABEL], [f"{dev.name} ein- oder ausschalten"])
+        self.switch.update_property([Gtk.AccessibleProperty.LABEL], [f"{name} ein- oder ausschalten"])
         self.switch.connect("notify::active", self._on_switch)
         top.append(self.switch)
         content.append(top)
@@ -900,35 +900,18 @@ class FavoriteTile(Gtk.FlowBoxChild):
         content.append(bottom)
         overlay.add_overlay(content)
         self.set_child(overlay)
-        self.update()
 
-    def _has_switch(self) -> bool:
-        return isinstance(self.dev, Light) or bool(self.dev.main_switches())
-
-    def _on_switch(self, sw, _p):
-        if not self._sync:
-            member_set(self.dev, None, sw.get_active())
-            self.win.device_changed(self.dev)
-
-    def update(self):
-        dev, bg = self.dev, self.bg
-        online = dev.state.online
-        on = (member_is_on(dev) if self._has_switch() else online) and online
-        self._sync = True
-        self.switch.set_visible(self._has_switch())
-        self.switch.set_active(bool(member_is_on(dev)) if self._has_switch() else False)
-        self._sync = False
-        self.switch.set_sensitive(online or dev.can_local)
-
+    # Darstellung: "light" (leuchtet in rgb), "on" (grün, ohne Leuchten) oder "off"
+    def paint(self, look: str, rgb=None, level: int = 0):
+        bg = self.bg
         for cls in ("light-on", "plug-on", "off"):
             self.icon.remove_css_class(cls)
-        if on and isinstance(dev, Light):
-            rgb = light_rgb(dev.state)
-            a = 0.16 + 0.5 * light_level(dev.state) / 100
+        if look == "light" and rgb is not None:
+            a = 0.16 + 0.5 * max(0, min(100, level)) / 100
             bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), rgb, a
             bg.border, bg.icon_bg = (*rgb, a * 0.7), (*rgb, 0.24)
             self.icon.add_css_class("light-on")
-        elif on:
+        elif look == "on":
             bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), None, 0
             bg.border, bg.icon_bg = (0.72, 0.73, 0.15, 0.28), (0.72, 0.73, 0.15, 0.16)
             self.icon.add_css_class("plug-on")
@@ -937,11 +920,90 @@ class FavoriteTile(Gtk.FlowBoxChild):
             bg.border, bg.icon_bg = (0.92, 0.86, 0.70, 0.07), (0.92, 0.86, 0.70, 0.06)
             self.icon.add_css_class("off")
         bg.queue_draw()
+        (self.detail.remove_css_class if look != "off" else self.detail.add_css_class)("off")
+
+    def set_switch(self, visible: bool, active: bool, sensitive: bool = True):
+        self._sync = True
+        self.switch.set_visible(visible)
+        self.switch.set_active(bool(active))
+        self._sync = False
+        self.switch.set_sensitive(sensitive)
+
+    def _on_switch(self, sw, _p):
+        if not self._sync:
+            self.toggled(sw.get_active())
+
+    def toggled(self, on: bool):  # in Unterklassen
+        pass
+
+
+class FavoriteTile(BaseTile):
+    """Ein Gerät als Kachel: leuchtet in der echten Lichtfarbe, Steckdosen zeigen Leistung."""
+
+    def __init__(self, win: "MainWindow", dev):
+        self.dev = dev
+        super().__init__(win, device_icon(dev), dev.name)
+        self.update()
+
+    def _has_switch(self) -> bool:
+        return isinstance(self.dev, Light) or bool(self.dev.main_switches())
+
+    def toggled(self, on: bool):
+        member_set(self.dev, None, on)
+        self.win.device_changed(self.dev)
+
+    def update(self):
+        dev = self.dev
+        online = dev.state.online
+        has = self._has_switch()
+        is_on = bool(member_is_on(dev)) if has else False
+        self.set_switch(has, is_on, online or dev.can_local)
+        lit = (is_on if has else online) and online
+        if lit and isinstance(dev, Light):
+            self.paint("light", light_rgb(dev.state), light_level(dev.state))
+        else:
+            self.paint("on" if lit else "off")
         self.name.set_label(dev.name)
         self.detail.set_label(state_text(dev, dev.id in self.win.checked))
-        (self.detail.remove_css_class if on else self.detail.add_css_class)("off")
         self.update_property([Gtk.AccessibleProperty.LABEL],
                              [f"{dev.name}, {self.detail.get_label()}"])
+
+
+class GroupTile(BaseTile):
+    """Eine Gruppe als Kachel – leuchtet in der Mischfarbe ihrer eingeschalteten Lampen."""
+
+    def __init__(self, win: "MainWindow", group: dict):
+        self.group = group
+        super().__init__(win, "view-grid-symbolic", group["name"])
+        self.update()
+
+    def toggled(self, on: bool):
+        self.win.set_group_power(self.group, on)
+
+    def update(self):
+        members = group_members(self.group, self.win.lights)
+        on = [(d, c) for d, c in members if member_is_on(d, c) and d.state.online]
+        self.set_switch(bool(members), bool(on))
+        lights = [d for d, _c in on if isinstance(d, Light)]
+        if lights:
+            weights = [max(5, light_level(d.state)) for d in lights]
+            total = sum(weights)
+            rgb = tuple(sum(light_rgb(d.state)[i] * w for d, w in zip(lights, weights)) / total
+                        for i in range(3))
+            self.paint("light", rgb, max(light_level(d.state) for d in lights))
+        else:
+            self.paint("on" if on else "off")
+        if not members:
+            text = "Keine Geräte"
+        elif not on:
+            text = "Alle aus"
+        elif len(on) == len(members):
+            text = "Alle an" if len(members) > 1 else "An"
+        else:
+            text = f"{len(on)} von {len(members)} an"
+        self.name.set_label(self.group["name"])
+        self.detail.set_label(text)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [f"Gruppe {self.group['name']}, {text}"])
 
 
 class HintTile(Gtk.FlowBoxChild):
@@ -957,34 +1019,6 @@ class HintTile(Gtk.FlowBoxChild):
                                wrap=True, xalign=0))
         box.append(inner)
         self.set_child(box)
-
-
-class GroupChip(Gtk.Button):
-    """Gruppe als Schnellschalter auf der Startseite."""
-
-    def __init__(self, win: "MainWindow", group: dict):
-        super().__init__(css_classes=["group-chip"])
-        self.win, self.group = win, group
-        box = Gtk.Box(spacing=8)
-        box.append(Gtk.Box(css_classes=["chip-dot"], valign=Gtk.Align.CENTER))
-        box.append(Gtk.Label(label=group["name"]))
-        self.state_lbl = Gtk.Label(css_classes=["muted"])
-        box.append(self.state_lbl)
-        self.set_child(box)
-        self.connect("clicked", self._on_click)
-        self.update()
-
-    def _on_click(self, _b):
-        self.win.set_group_power(self.group, not group_any_on(self.group, self.win.lights))
-
-    def update(self):
-        members = group_members(self.group, self.win.lights)
-        n = sum(1 for d, c in members if member_is_on(d, c))
-        (self.add_css_class if n else self.remove_css_class)("on")
-        self.state_lbl.set_label(f"{n} an" if n else "aus")
-        self.update_property([Gtk.AccessibleProperty.LABEL],
-                             [f"Gruppe {self.group['name']}, {n} an" if n
-                              else f"Gruppe {self.group['name']}, aus"])
 
 
 def star_button(win: "MainWindow", dev) -> Gtk.ToggleButton:
@@ -1686,10 +1720,15 @@ class MainWindow(Adw.ApplicationWindow):
         fav_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
         self.chip_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.chip_box.append(caption("Gruppen"))
-        self.chip_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8,
-                                     row_spacing=8, max_children_per_line=8)
+        self.chip_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                                     min_children_per_line=2, max_children_per_line=4,
+                                     column_spacing=12, row_spacing=12, valign=Gtk.Align.START,
+                                     activate_on_single_click=True)
+        self.chip_flow.connect("child-activated", self._on_tile_activated)
         self.chip_box.append(self.chip_flow)
         fav_body.append(self.chip_box)
+        self.devices_caption = caption("Geräte")
+        fav_body.append(self.devices_caption)
         self.fav_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
                                     min_children_per_line=2, max_children_per_line=4,
                                     column_spacing=12, row_spacing=12, valign=Gtk.Align.START,
@@ -1906,15 +1945,19 @@ class MainWindow(Adw.ApplicationWindow):
                 tile = FavoriteTile(self, dev)
                 self.fav_flow.append(tile)
                 self.fav_rows[dev_id] = tile
-        if self.fav_rows:
-            self.fav_flow.append(HintTile())
         self._clear_flow(self.chip_flow)
-        self.group_chips = [GroupChip(self, g)
+        self.group_chips = [GroupTile(self, g)
                             for g in sorted(config.load_groups(), key=lambda g: g["name"].lower())]
-        for chip in self.group_chips:
-            self.chip_flow.append(chip)
+        for tile in self.group_chips:
+            self.chip_flow.append(tile)
         self.chip_box.set_visible(bool(self.group_chips))
-        self.fav_stack.set_visible_child_name("list" if self.fav_rows else "empty")
+        # Überschrift „Geräte“ nur, wenn darüber auch Gruppen stehen
+        self.devices_caption.set_visible(bool(self.group_chips))
+        # Hinweis-Kachel immer, sobald die Startseite etwas zeigt
+        if self.fav_rows or self.group_chips:
+            self.fav_flow.append(HintTile())
+        self.fav_stack.set_visible_child_name(
+            "list" if self.fav_rows or self.group_chips else "empty")
 
     @staticmethod
     def _clear_flow(flow: Gtk.FlowBox):
@@ -1927,6 +1970,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_tile_activated(self, _flow, child):
         if isinstance(child, FavoriteTile):
             self.open_light(child.dev)
+        elif isinstance(child, GroupTile):
+            self.open_group(child.group)
 
     def set_favorite(self, dev, on: bool):
         config.set_favorite(dev.id, on)

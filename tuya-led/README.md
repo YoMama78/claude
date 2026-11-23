@@ -17,7 +17,7 @@ Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen
 
 Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet. Die übrige App bleibt in ruhigen, warmen Gruvbox-Tönen (dunkles Theme), und Grün steht ausschließlich für „an“.
 
-- **Favoriten als Kacheln**: Eingeschaltete Lampen glühen in ihrer echten Farbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung. Oben stehen die Gruppen als Schnellschalter.
+- **Favoriten als Kacheln**: Eingeschaltete Lampen glühen in ihrer echten Farbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung. Oben stehen die Gruppen als Kacheln im selben Stil. Eine Gruppe leuchtet in der Mischfarbe ihrer eingeschalteten Lampen und zeigt z. B. „3 von 4 an“. Ein Klick öffnet die Gruppe, der Schalter schaltet alle Geräte darin.
 - **Lampenseite**: In der Mitte leuchtet eine Scheibe mit Helligkeitsring. Für Weißlicht gibt es Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt). Im Farbmodus gibt es:
   - zehn vorgefertigte Farben
   - vier Stimmungen (Abendrot, Tiefsee, Polarlicht, Kerzenschein), die Farbe und Helligkeit zusammen setzen
