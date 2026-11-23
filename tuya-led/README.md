@@ -89,6 +89,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 - Zuerst wird RTSP versucht. Kommt nach 25 Sekunden kein Bild, wechselt die App automatisch zu HLS.
 - **Bedienung im Videofenster:** ↻ verbindet neu. Doppelklick oder F11 schaltet Vollbild um, Esc beendet es. „Im externen Player öffnen“ startet Celluloid, mpv, VLC oder Totem, falls installiert.
 - Das Videofenster läuft als **eigener Prozess**. Stürzt die Video-Wiedergabe ab (GStreamer oder Grafiktreiber), bleibt die App offen. Sie zeigt dann die Ursache und die letzten Meldungen an und bietet den externen Player an.
+- Abgespielt wird mit GStreamer (`playbin`), RTSP über TCP. Ist `gstreamer1-plugin-gtk4` installiert, geht das Bild direkt an GTK, sonst nutzt die App ihre eigene Bildausgabe. Die Stummschalt-Taste schaltet den Ton der Kamera.
 - Das Videofenster dekodiert in Software und nutzt keine Grafik-Auslagerung. Beides vermeidet typische Abstürze, etwa mit NVIDIA-Treibern.
 - Zum Testen lässt es sich auch direkt im Terminal starten: `cd ~/.local/share/tuya-led && python3 -m tuya_led.camera_viewer --device <Geräte-ID>`. Die Geräte-ID steht auf der Geräteseite unter „Verbindung“.
 - Für das Video braucht GStreamer passende Decoder. `install.sh` installiert sie mit: `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-openh264` und `glib-networking`.

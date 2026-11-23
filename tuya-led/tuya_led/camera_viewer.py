@@ -31,7 +31,8 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+gi.require_version("Gst", "1.0")
+from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 
 from . import config, theme  # noqa: E402
 from .backend import make_account  # noqa: E402
@@ -70,6 +71,115 @@ def load_camera(device_id: str):
     return info.get("name", device_id), make_account(acc)
 
 
+class StreamPlayer:
+    """Spielt einen Netzwerk-Stream (RTSP/RTSPS oder HLS) mit GStreamer-playbin ab.
+
+    Bildausgabe: bevorzugt gtk4paintablesink (Paket gstreamer1-plugin-gtk4), sonst
+    eine appsink, deren Bilder als Textur in ein Gtk.Picture gesetzt werden.
+    """
+
+    def __init__(self, picture: Gtk.Picture, on_playing, on_error):
+        self.picture = picture
+        self.on_playing, self.on_error = on_playing, on_error
+        self._playing_reported = False
+        self._pending = None
+        self.playbin = Gst.ElementFactory.make("playbin", None)
+        if self.playbin is None:
+            raise RuntimeError("GStreamer-Element „playbin“ fehlt – bitte "
+                               "gstreamer1-plugins-base installieren.")
+        sink = Gst.ElementFactory.make("gtk4paintablesink", None)
+        if sink is not None:
+            self.mode = "gtk4paintablesink"
+            picture.set_paintable(sink.get_property("paintable"))
+            self.playbin.set_property("video-sink", sink)
+        else:
+            self.mode = "appsink"
+            vbin = Gst.parse_bin_from_description(
+                "videoconvert ! video/x-raw,format=RGBA ! "
+                "appsink name=sink emit-signals=true max-buffers=1 drop=true", True)
+            vbin.get_by_name("sink").connect("new-sample", self._on_sample)
+            self.playbin.set_property("video-sink", vbin)
+        self.playbin.connect("source-setup", self._on_source_setup)
+        self.bus = self.playbin.get_bus()
+        self.bus.add_signal_watch()
+        self._bus_id = self.bus.connect("message", self._on_message)
+        log.info("Bildausgabe über %s", self.mode)
+
+    def play(self, url: str):
+        self.playbin.set_property("uri", url)
+        if self.playbin.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+            self.on_error("GStreamer konnte die Wiedergabe nicht starten.")
+
+    def set_mute(self, mute: bool):
+        self.playbin.set_property("mute", bool(mute))
+
+    def stop(self):
+        self.on_playing = self.on_error = lambda *_a: None
+        self.playbin.set_state(Gst.State.NULL)
+        try:
+            self.bus.disconnect(self._bus_id)
+            self.bus.remove_signal_watch()
+        except Exception:  # noqa: BLE001
+            pass
+
+    # ---- GStreamer-Rückmeldungen ----
+    @staticmethod
+    def _on_source_setup(_playbin, source):
+        factory = source.get_factory()
+        if factory is not None and factory.get_name() == "rtspsrc":
+            # Cloud-Kameras: TCP ist durch Router/NAT deutlich zuverlässiger als UDP
+            for prop, value in (("protocols", 4), ("latency", 300)):
+                try:
+                    source.set_property(prop, value)
+                except Exception as exc:  # noqa: BLE001
+                    log.info("rtspsrc %s: %s", prop, exc)
+
+    def _on_message(self, _bus, msg):
+        t = msg.type
+        if t == Gst.MessageType.ERROR:
+            err, debug = msg.parse_error()
+            log.warning("GStreamer-Fehler: %s (%s)", err.message, (debug or "")[:200])
+            self.on_error(err.message)
+        elif t == Gst.MessageType.EOS:
+            self.on_error("Die Kamera hat den Stream beendet.")
+        elif t == Gst.MessageType.STATE_CHANGED and msg.src is self.playbin:
+            _old, new, _pending = msg.parse_state_changed()
+            if new == Gst.State.PLAYING and self.mode == "gtk4paintablesink":
+                self._report_playing()
+
+    def _report_playing(self):
+        if not self._playing_reported:
+            self._playing_reported = True
+            self.on_playing()
+
+    def _on_sample(self, appsink):
+        sample = appsink.emit("pull-sample")
+        if sample is None:
+            return Gst.FlowReturn.OK
+        caps = sample.get_caps().get_structure(0)
+        w, h = caps.get_value("width"), caps.get_value("height")
+        buf = sample.get_buffer()
+        ok, info = buf.map(Gst.MapFlags.READ)
+        if ok:
+            data = bytes(info.data)
+            buf.unmap(info)
+            first = self._pending is None
+            self._pending = (data, w, h)
+            if first:
+                GLib.idle_add(self._show_frame)
+        return Gst.FlowReturn.OK
+
+    def _show_frame(self):
+        frame, self._pending = self._pending, None
+        if frame is None:
+            return GLib.SOURCE_REMOVE
+        data, w, h = frame
+        tex = Gdk.MemoryTexture.new(w, h, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(data), w * 4)
+        self.picture.set_paintable(tex)
+        self._report_playing()
+        return GLib.SOURCE_REMOVE
+
+
 class CameraWindow(Adw.ApplicationWindow):
     CONNECT_TIMEOUT = 25
 
@@ -78,6 +188,7 @@ class CameraWindow(Adw.ApplicationWindow):
         self.device_id = device_id
         self.account = None
         self._media = None
+        self._playing = False
         self._gen = 0
         self._tried_hls = False
 
@@ -91,6 +202,10 @@ class CameraWindow(Adw.ApplicationWindow):
         fs = Gtk.Button(icon_name="view-fullscreen-symbolic", tooltip_text="Vollbild (F11)")
         fs.connect("clicked", lambda _b: self._toggle_fullscreen())
         header.pack_end(fs)
+        self.mute_btn = Gtk.ToggleButton(icon_name="audio-volume-high-symbolic",
+                                         tooltip_text="Ton aus")
+        self.mute_btn.connect("toggled", self._on_mute)
+        header.pack_end(self.mute_btn)
         ext = Gtk.Button(icon_name="window-new-symbolic", tooltip_text="Im externen Player öffnen")
         ext.connect("clicked", lambda _b: self._open_external())
         header.pack_end(ext)
@@ -105,11 +220,12 @@ class CameraWindow(Adw.ApplicationWindow):
         loading.set_child(spinner)
         self.stack.add_named(loading, "loading")
 
-        self.video = Gtk.Video(autoplay=True, hexpand=True, vexpand=True, css_classes=["camera-video"])
+        self.picture = Gtk.Picture(hexpand=True, vexpand=True, content_fit=Gtk.ContentFit.CONTAIN,
+                                   css_classes=["camera-video"])
         dbl = Gtk.GestureClick()
         dbl.connect("pressed", self._on_click)
-        self.video.add_controller(dbl)
-        self.stack.add_named(self.video, "video")
+        self.picture.add_controller(dbl)
+        self.stack.add_named(self.picture, "video")
 
         self.error_page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="Kein Live-Bild")
         btns = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
@@ -183,30 +299,38 @@ class CameraWindow(Adw.ApplicationWindow):
             self._fallback(stream_type, err)
             return
         log.info("Spiele %s-Stream ab (%s…)", stream_type, url.split("?")[0][:60])
-        media = Gtk.MediaFile.new_for_file(Gio.File.new_for_uri(url))
-        media.connect("notify::prepared", self._on_prepared, gen)
-        media.connect("notify::error", self._on_media_error, gen, stream_type)
-        self._media = media
-        self.video.set_media_stream(media)
-        media.play()
+        try:
+            player = StreamPlayer(self.picture,
+                                  on_playing=lambda: self._on_playing(gen),
+                                  on_error=lambda msg: self._on_player_error(gen, stream_type, msg))
+        except Exception as exc:  # noqa: BLE001
+            self._show_error(str(exc), hint=True)
+            return
+        player.set_mute(self.mute_btn.get_active())
+        self._media = player
+        self._playing = False
+        player.play(url)
         self.title_w.set_subtitle("Warte auf Bild …")
         GLib.timeout_add_seconds(self.CONNECT_TIMEOUT, self._on_timeout, gen, stream_type)
 
-    def _on_prepared(self, media, _p, gen):
-        if gen == self._gen and media.is_prepared():
+    def _on_playing(self, gen):
+        if gen == self._gen and not self._playing:
+            self._playing = True
             log.info("Bild läuft")
             self.stack.set_visible_child_name("video")
             self.title_w.set_subtitle("Live" + (" (HLS)" if self._tried_hls else ""))
 
-    def _on_media_error(self, media, _p, gen, stream_type):
-        error = media.get_error()
-        if gen != self._gen or error is None:
+    def _on_player_error(self, gen, stream_type, message):
+        if gen != self._gen:
             return
-        log.warning("Wiedergabefehler (%s): %s", stream_type, error.message)
-        self._fallback(stream_type, error.message)
+        GLib.idle_add(self._fallback_if_current, gen, stream_type, message)
+
+    def _fallback_if_current(self, gen, stream_type, message):
+        if gen == self._gen:
+            self._fallback(stream_type, message)
 
     def _on_timeout(self, gen, stream_type):
-        if gen == self._gen and (self._media is None or not self._media.is_prepared()):
+        if gen == self._gen and not self._playing:
             log.warning("Kein Bild nach %d s (%s)", self.CONNECT_TIMEOUT, stream_type)
             self._fallback(stream_type, "Die Kamera hat innerhalb von "
                                         f"{self.CONNECT_TIMEOUT} Sekunden kein Bild geschickt.")
@@ -230,12 +354,19 @@ class CameraWindow(Adw.ApplicationWindow):
     def _stop(self):
         if self._media is not None:
             try:
-                self._media.pause()
-                self._media.clear()
+                self._media.stop()
             except Exception:  # noqa: BLE001
                 pass
         self._media = None
-        self.video.set_media_stream(None)
+        self._playing = False
+        self.picture.set_paintable(None)
+
+    def _on_mute(self, btn):
+        mute = btn.get_active()
+        btn.set_icon_name("audio-volume-muted-symbolic" if mute else "audio-volume-high-symbolic")
+        btn.set_tooltip_text("Ton an" if mute else "Ton aus")
+        if self._media is not None:
+            self._media.set_mute(mute)
 
     # ---------------- Bedienung ----------------
     def _on_click(self, _gesture, n_press, _x, _y):
@@ -307,6 +438,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", required=True)
     args, _rest = parser.parse_known_args()
+    Gst.init(None)
     return CameraApp(args.device).run([sys.argv[0]])
 
 
