@@ -148,6 +148,14 @@ def save_devices(devices: dict) -> None:
     _write(DEVICES_FILE, devices)
 
 
+def update_device(device_id: str, **fields) -> None:
+    """Einzelne Felder eines Geräts setzen (z. B. Kamerakonto), Rest bleibt erhalten."""
+    with _lock:
+        devices = load_devices()
+        devices.setdefault(device_id, {}).update(fields)
+        save_devices(devices)
+
+
 # --------------------------------------------------------------------------- #
 # Gruppen: {"groups": [ {id, name, members: [{"device": id, "channel": code|null}]} ]}
 # --------------------------------------------------------------------------- #

@@ -20,6 +20,7 @@ TYPE_CATEGORY = {
     "plug": "cz",
     "strip": "pc",
     "wallswitch": "kg",
+    "camera": "tapo_camera",
 }
 
 
@@ -82,7 +83,8 @@ def switch_specs(dev) -> tuple[dict, dict, dict]:
     else:
         functions.append({"code": "switch", "type": "Boolean", "values": {}})
         values["switch"] = bool(dev.is_on)
-        labels["switch"] = "Eingeschaltet"
+        # bei Kameras schaltet „aus“ den Privatsphäre-Modus ein
+        labels["switch"] = "Kamera aktiv" if _type_name(dev) == "camera" else "Eingeschaltet"
     energy = _module(dev, "Energy")
     if energy is not None:
         power = getattr(energy, "current_consumption", None)

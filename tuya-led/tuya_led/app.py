@@ -24,11 +24,12 @@ from .backend import (CAMERA_CATEGORIES, GenericDevice, Light, TuyaAccount, devi
 from .devices import (build_device, group_any_on, group_members, group_set,  # noqa: E402
                       kind_of, member_is_on, member_label, member_set)
 from . import theme  # noqa: E402
+from .camera_sources import TAPO_QUALITIES, load_camera, open_in_player  # noqa: E402
 from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_to_rgb,  # noqa: E402
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.6"
+VERSION = "3.7"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -595,6 +596,8 @@ class DevicePage(Adw.NavigationPage):
             live.connect("clicked", lambda _b: self.win.open_camera(self.dev))
             g.add(live)
             self._groups.append(g)
+            if dev.vendor == "tapo":
+                self._groups.append(self._tapo_camera_group())
 
         # Steckdosen als gezeichnete Schuko-Dosen
         socket_codes = set()
@@ -771,6 +774,36 @@ class DevicePage(Adw.NavigationPage):
             self.dev.apply({code: value})
             self.win.update_row(self.dev)
             self.sync()
+
+    def _tapo_camera_group(self) -> Adw.PreferencesGroup:
+        """Kamerakonto der Tapo-Kamera (für RTSP) – nicht der TP-Link-Login."""
+        info = config.load_devices().get(self.dev.id, {})
+        g = Adw.PreferencesGroup(
+            title="Kamerakonto",
+            description="Für das Live-Bild: In der Tapo-App die Kamera öffnen → Zahnrad → "
+                        "Erweiterte Einstellungen → Kamerakonto. Dort Benutzername und Passwort "
+                        "anlegen und hier eintragen. Das ist nicht dein TP-Link-Login.")
+        user = Adw.EntryRow(title="Benutzername", show_apply_button=True)
+        user.set_text(info.get("camera_user", ""))
+        user.connect("apply", lambda r: self._save_camera(camera_user=r.get_text().strip()))
+        g.add(user)
+        pw = Adw.PasswordEntryRow(title="Passwort", show_apply_button=True)
+        pw.set_text(info.get("camera_password", ""))
+        pw.connect("apply", lambda r: self._save_camera(camera_password=r.get_text()))
+        g.add(pw)
+        codes = [c for c, _ in TAPO_QUALITIES]
+        quality = Adw.ComboRow(title="Bildqualität",
+                               model=Gtk.StringList.new([n for _, n in TAPO_QUALITIES]))
+        current = info.get("camera_quality", "stream1")
+        quality.set_selected(codes.index(current) if current in codes else 0)
+        quality.connect("notify::selected",
+                        lambda r, _p: self._save_camera(camera_quality=codes[r.get_selected()]))
+        g.add(quality)
+        return g
+
+    def _save_camera(self, **fields):
+        config.update_device(self.dev.id, **fields)
+        self.win.toast("Kamerakonto gespeichert.")
 
     def _set_many(self, codes, value):
         self.dev.apply({c: bool(value) for c in codes})
@@ -2198,18 +2231,14 @@ class MainWindow(Adw.ApplicationWindow):
         dlg.present(self)
 
     def _external_player(self, dev):
-        from .camera_viewer import open_in_player
-
         def work():
             try:
-                player = open_in_player(dev.account.stream_url(dev.id, "rtsp"))
+                _name, source = load_camera(dev.id)
+                player = open_in_player(source.stream_url(dev.id, "rtsp"))
                 GLib.idle_add(self.toast, f"Live-Bild geöffnet in {player}")
             except Exception as exc:  # noqa: BLE001
                 GLib.idle_add(self.toast, str(exc))
 
-        if dev.account is None or not hasattr(dev.account, "stream_url"):
-            self.toast("Die Kamera gehört zu keinem verbundenen Smart-Life-/Tuya-Konto.")
-            return
         threading.Thread(target=work, daemon=True).start()
 
     def open_light(self, light: Light):

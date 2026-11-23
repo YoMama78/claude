@@ -678,7 +678,7 @@ class Light:
 # --------------------------------------------------------------------------- #
 # Alle anderen Geräte: Steckdosen, Leisten, Schalter, Sensoren, Rollläden …
 # --------------------------------------------------------------------------- #
-CAMERA_CATEGORIES = {"sp", "dghsxj"}   # Kamera, Türklingel mit Kamera
+CAMERA_CATEGORIES = {"sp", "dghsxj", "tapo_camera"}   # Tuya-Kamera, Türklingel, Tapo-Kamera
 
 SWITCH_CATEGORIES = {
     "cz",     # Steckdose

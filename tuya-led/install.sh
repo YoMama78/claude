@@ -10,7 +10,7 @@ echo "==> Optional: GStreamer-Bildausgabe für GTK4 (schnelleres Kamerabild)"
 sudo dnf install -y gstreamer1-plugin-gtk4 || echo "   (nicht verfügbar – die App nutzt dann ihre eigene Bildausgabe)"
 
 echo "==> tinytuya, Smart-Life-SDK und python-kasa (Tapo)"
-python3 -m pip install --user --upgrade tinytuya tuya-device-sharing-sdk "python-kasa>=0.7"
+python3 -m pip install --user --upgrade tinytuya tuya-device-sharing-sdk "python-kasa>=0.8"
 
 echo "==> Programmdateien"
 DEST="$HOME/.local/share/tuya-led"

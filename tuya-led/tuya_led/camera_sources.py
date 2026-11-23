@@ -1,0 +1,78 @@
+"""Woher das Live-Bild einer Kamera kommt – ohne GTK/GStreamer, für App und Videofenster.
+
+* Tuya/Smart Life: kurzlebiger Stream-Link aus der Cloud (über das verbundene Konto).
+* TP-Link Tapo:     RTSP direkt im Heimnetz mit dem Kamerakonto aus der Tapo-App
+                    (rtsp://benutzer:passwort@IP:554/stream1 = HD, stream2 = SD).
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from urllib.parse import quote
+
+from . import config
+from .backend import make_account
+
+EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")
+TAPO_QUALITIES = [("stream1", "Hoch (HD)"), ("stream2", "Niedrig (SD)")]
+
+
+class TapoCameraSource:
+    """RTSP-Quelle einer Tapo-Kamera. Ersatzweise („hls“) wird der SD-Stream genutzt."""
+    fallback_name = "SD"
+
+    def __init__(self, info: dict):
+        self.ip = info.get("ip", "")
+        self.user = info.get("camera_user", "")
+        self.password = info.get("camera_password", "")
+        self.quality = info.get("camera_quality", "stream1")
+
+    def stream_url(self, _dev_id: str, stream_type: str = "rtsp") -> str:
+        if not self.ip:
+            raise RuntimeError("Die IP-Adresse der Kamera ist unbekannt. In der App auf ↻ klicken "
+                               "oder sie auf der Kameraseite unter „Verbindung“ eintragen.")
+        if not self.user or not self.password:
+            raise RuntimeError("Für das Live-Bild braucht die Tapo-Kamera ein Kamerakonto. In der "
+                               "Tapo-App unter Kamera → Einstellungen → Erweiterte Einstellungen → "
+                               "Kamerakonto anlegen und auf der Kameraseite der LED-Steuerung "
+                               "eintragen.")
+        stream = self.quality if stream_type == "rtsp" else "stream2"
+        return (f"rtsp://{quote(self.user, safe='')}:{quote(self.password, safe='')}"
+                f"@{self.ip}:554/{stream}")
+
+
+def load_camera(device_id: str):
+    """(Name, Quelle mit stream_url()) einer Kamera aus der Konfiguration der App."""
+    info = config.load_devices().get(device_id, {})
+    name = info.get("name", device_id)
+    if info.get("vendor") == "tapo":
+        return name, TapoCameraSource(info)
+    accounts = config.load_accounts()
+    acc = next((a for a in accounts if a["id"] == info.get("account")), None)
+    if acc is None:  # alte Einträge ohne Konto: erstes Tuya-Konto
+        acc = next((a for a in accounts if a.get("mode") != "tapo"), None)
+    if acc is None:
+        raise RuntimeError("Für das Live-Bild muss die Kamera zu einem verbundenen Smart-Life- "
+                           "oder Tuya-Konto gehören (Menü → Konten).")
+    return name, make_account(acc)
+
+
+def redact(url: str) -> str:
+    """Zugangsdaten und Parameter aus einem Stream-Link fürs Log entfernen."""
+    scheme, sep, rest = url.partition("://")
+    host = rest.split("@")[-1].split("?")[0]
+    return f"{scheme}{sep}{host}"
+
+
+def find_player() -> str | None:
+    return next((p for p in EXTERNAL_PLAYERS if shutil.which(p)), None)
+
+
+def open_in_player(url: str) -> str:
+    player = find_player()
+    if player is None:
+        raise RuntimeError("Kein externer Player gefunden – z. B. mpv, Celluloid oder VLC installieren.")
+    subprocess.Popen([player, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    return player

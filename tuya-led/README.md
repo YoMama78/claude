@@ -82,7 +82,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 - Ein Gerät öffnen und oben rechts auf den **Stern** tippen. Danach erscheint es im Reiter **Favoriten**.
 - Ein erneuter Tipp auf den Stern entfernt es wieder. Die Favoriten erscheinen in der Reihenfolge, in der du sie hinzugefügt hast.
 
-## Kameras (Smart Life / Tuya)
+## Kameras (Smart Life / Tuya und TP-Link Tapo)
 
 - Auf der Geräteseite einer Kamera gibt es den Knopf **„Live-Bild ansehen“**. Er öffnet ein eigenes Fenster mit dem Live-Video.
 - Den Stream-Link holt die App über dein verbundenes Smart-Life-Konto (oder ein Developer-Projekt). Die Kamera muss also zu einem der Konten gehören.
@@ -92,6 +92,11 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 - Abgespielt wird mit GStreamer (`playbin`), RTSP über TCP. Ist `gstreamer1-plugin-gtk4` installiert, geht das Bild direkt an GTK, sonst nutzt die App ihre eigene Bildausgabe. Die Stummschalt-Taste schaltet den Ton der Kamera.
 - Das Videofenster zeichnet mit OpenGL statt Vulkan, dekodiert in Software und nutzt keine Grafik-Auslagerung. Stürzt es trotzdem ab, startet die App es einmal im **sicheren Modus** neu. Der zeichnet ohne Grafikbeschleunigung und funktioniert auf jeder Grafikkarte. Beides vermeidet typische Abstürze, etwa mit NVIDIA-Treibern.
 - Zum Testen lässt es sich auch direkt im Terminal starten: `cd ~/.local/share/tuya-led && python3 -m tuya_led.camera_viewer --device <Geräte-ID>`. Die Geräte-ID steht auf der Geräteseite unter „Verbindung“.
+- **Tapo-Kameras** (z. B. C100/C200/C210/C225) liefern ihr Bild direkt im Heimnetz per RTSP, ohne Cloud. Dafür braucht die Kamera ein **Kamerakonto**:
+  1. In der Tapo-App die Kamera öffnen und dann **Zahnrad → Erweiterte Einstellungen → Kamerakonto** aufrufen. Dort Benutzername und Passwort anlegen. Das ist nicht dein TP-Link-Login.
+  2. In der LED-Steuerung auf der Kameraseite unter **Kamerakonto** eintragen und jeweils mit ✓ speichern.
+  3. Die **Bildqualität** wählst du zwischen Hoch (HD, `stream1`) und Niedrig (SD, `stream2`). Klappt HD nicht, wechselt das Videofenster automatisch auf SD.
+  - Der Schalter „Kamera aktiv“ schaltet den Privatsphäre-Modus. Erkannt werden Tapo-Kameras mit python-kasa ab Version 0.8.
 - Für das Video braucht GStreamer passende Decoder. `install.sh` installiert sie mit: `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-openh264` und `glib-networking`.
 
 ## Gruppen
@@ -103,7 +108,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 
 ## Gespeicherte Daten
 
-`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
+`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
 ## Fehlersuche
 

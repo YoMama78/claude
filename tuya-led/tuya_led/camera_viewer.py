@@ -26,8 +26,6 @@ os.environ.setdefault("GST_DEBUG", "2")   # Warnungen landen im Log, das die App
 
 import argparse  # noqa: E402
 import logging  # noqa: E402
-import shutil  # noqa: E402
-import subprocess  # noqa: E402
 import sys  # noqa: E402
 import threading  # noqa: E402
 
@@ -38,48 +36,14 @@ gi.require_version("Adw", "1")
 gi.require_version("Gst", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 
-from . import config, theme  # noqa: E402
-from .backend import make_account  # noqa: E402
+from . import theme  # noqa: E402
+from .camera_sources import load_camera, open_in_player, redact  # noqa: E402
 
 log = logging.getLogger("tuya-led.kamera")
 
-EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")
 CODEC_HINT = ("Falls das Bild nicht startet, fehlen oft Video-Decoder. Installieren mit:\n"
               "sudo dnf install gstreamer1-plugins-good gstreamer1-plugins-bad-free "
               "gstreamer1-plugin-openh264 glib-networking")
-
-
-def redact(url: str) -> str:
-    """Zugangsdaten und Parameter aus einem Stream-Link fürs Log entfernen."""
-    scheme, sep, rest = url.partition("://")
-    host = rest.split("@")[-1].split("?")[0]
-    return f"{scheme}{sep}{host}"
-
-
-def find_player() -> str | None:
-    return next((p for p in EXTERNAL_PLAYERS if shutil.which(p)), None)
-
-
-def open_in_player(url: str) -> str:
-    player = find_player()
-    if player is None:
-        raise RuntimeError("Kein externer Player gefunden – z. B. mpv, Celluloid oder VLC installieren.")
-    subprocess.Popen([player, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
-    return player
-
-
-def load_camera(device_id: str):
-    """(Name, Konto-Objekt) der Kamera aus der Konfiguration der App."""
-    info = config.load_devices().get(device_id, {})
-    accounts = config.load_accounts()
-    acc = next((a for a in accounts if a["id"] == info.get("account")), None)
-    if acc is None:  # alte Einträge ohne Konto: erstes Tuya-Konto
-        acc = next((a for a in accounts if a.get("mode") != "tapo"), None)
-    if acc is None:
-        raise RuntimeError("Für das Live-Bild muss die Kamera zu einem verbundenen Smart-Life- "
-                           "oder Tuya-Konto gehören (Menü → Konten).")
-    return info.get("name", device_id), make_account(acc)
 
 
 class StreamPlayer:
@@ -228,8 +192,7 @@ class CameraWindow(Adw.ApplicationWindow):
         spinner = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
         spinner.set_size_request(48, 48)
         loading = Adw.StatusPage(title="Verbinde mit der Kamera …",
-                                 description="Der Stream-Link kommt über dein Smart-Life-Konto. "
-                                             "Das dauert ein paar Sekunden.")
+                                 description="Das dauert ein paar Sekunden.")
         loading.set_child(spinner)
         self.stack.add_named(loading, "loading")
 
@@ -331,7 +294,8 @@ class CameraWindow(Adw.ApplicationWindow):
             self._playing = True
             log.info("Bild läuft")
             self.stack.set_visible_child_name("video")
-            self.title_w.set_subtitle("Live" + (" (HLS)" if self._tried_hls else ""))
+            fallback = getattr(self.account, "fallback_name", "HLS")
+            self.title_w.set_subtitle("Live" + (f" ({fallback})" if self._tried_hls else ""))
 
     def _on_player_error(self, gen, stream_type, message):
         if gen != self._gen:
@@ -351,7 +315,7 @@ class CameraWindow(Adw.ApplicationWindow):
 
     def _fallback(self, stream_type, message):
         if stream_type == "rtsp" and not self._tried_hls:
-            log.info("Versuche HLS statt RTSP")
+            log.info("Versuche Ersatz-Stream (%s)", getattr(self.account, "fallback_name", "HLS"))
             self._tried_hls = True
             self.connect_stream("hls")
         else:
