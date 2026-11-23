@@ -1,0 +1,144 @@
+# Changelog – LED-Steuerung
+
+Alle Änderungen an der App, die neueste Version oben.
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
+
+## [3.7.1] – 2026-11-23
+
+### Behoben
+- **Favoriten:** Jetzt stehen wirklich drei Kacheln nebeneinander. Ursache war libadwaitas Breitenbegrenzer (`Adw.Clamp`): Ab 400 px gab er nur einen Teil der Breite an den Inhalt weiter und ließ den Rest als Rand stehen. Er reicht jetzt die volle Breite bis 640 px weiter, und die Mindestbreite einer Kachel liegt bei 160 statt 176 px.
+
+## [3.7] – 2026-11-23
+
+### Neu
+- **Live-Bild für TP-Link-Tapo-Kameras** (z. B. C100/C200/C210/C225), per RTSP direkt im Heimnetz, ganz ohne Cloud.
+- Tapo-Kameras werden bei der Gerätesuche erkannt (python-kasa ab 0.8). Der Schalter „Kamera aktiv“ steuert den Privatsphäre-Modus.
+- Auf der Kameraseite gibt es einen Bereich **Kamerakonto** für Benutzername und Passwort aus der Tapo-App sowie die **Bildqualität** HD (`stream1`) oder SD (`stream2`).
+- Klappt der HD-Stream nicht, schaltet das Videofenster automatisch auf SD um.
+
+### Geändert
+- Die Stream-Quellen liegen jetzt in einem eigenen Modul (`camera_sources.py`), das App und Videofenster gemeinsam nutzen.
+- Der Installer bringt python-kasa mindestens auf Version 0.8.
+
+## [3.6] – 2026-11-23
+
+### Behoben
+- Das Videofenster stürzte ab, nachdem das Bild schon lief. Ursache war GTKs Vulkan-Grafikausgabe (`VK_ERROR_OUT_OF_DEVICE_MEMORY`). Es zeichnet jetzt mit OpenGL.
+
+### Neu
+- **Sicherer Modus:** Stürzt das Videofenster ab, startet die App es einmal neu, dann ohne Grafikbeschleunigung und mit eigener Bildübergabe. Erst wenn auch das scheitert, erscheint der Fehlerdialog.
+
+### Sicherheit
+- Die Zugangsdaten aus Stream-Links werden im Log ausgeblendet.
+
+## [3.5] – 2026-11-23
+
+### Behoben
+- Kein Bild bei Kameras: Die zuvor verwendete GTK-Funktion (`Gtk.MediaFile`) kann nur Dateien abspielen, keine Netzwerk-Streams. Jetzt spielt GStreamer (`playbin`) RTSPS und HLS direkt ab.
+
+### Neu
+- Das Bild geht über `gtk4paintablesink` an GTK, wenn das Paket installiert ist. Sonst nutzt die App eine eigene Bildausgabe.
+- RTSP läuft über TCP, das ist für Cloud-Kameras hinter dem Router zuverlässiger.
+- Neue Taste zum Stummschalten im Videofenster.
+- Der Installer nimmt optional `gstreamer1-plugin-gtk4` mit.
+
+## [3.4] – 2026-11-23
+
+### Geändert
+- **Das Videofenster läuft als eigener Prozess.** Ein Absturz in GStreamer oder im Grafiktreiber reißt die App nicht mehr mit. Stattdessen erscheint ein Dialog mit Ursache, den letzten Meldungen und der Option „Im externen Player öffnen“.
+- Das Videofenster dekodiert in Software und nutzt keine Grafik-Auslagerung (typische Absturzursachen, etwa mit NVIDIA-Treibern).
+
+### Behoben
+- Favoriten-Kacheln wurden durch lange Namen und den Hinweistext breiter als nötig. Die bevorzugte Textbreite ist jetzt begrenzt.
+
+## [3.3] – 2026-11-23
+
+### Neu
+- **Live-Bild für Smart-Life-/Tuya-Kameras.** Die Kameraseite hat einen Knopf „Live-Bild ansehen“ mit eigenem Videofenster. Den Stream-Link holt die App über das verbundene Konto, so wie Home Assistant.
+- Bedienung im Videofenster: neu verbinden, Vollbild (Doppelklick, F11, Esc) und „Im externen Player öffnen“ (Celluloid, mpv, VLC, Totem).
+- Kommt über RTSP kein Bild, wechselt die App automatisch auf HLS.
+- Kameras haben ein eigenes Symbol in Listen und Kacheln.
+- Der Installer bringt die GStreamer-Decoder mit.
+
+## [3.2] – 2026-11-23
+
+### Geändert
+- Das Startfenster ist jetzt 620 × 880 px groß (vorher 480 × 760), damit drei Favoriten-Kacheln nebeneinander passen.
+
+## [3.1] – 2026-11-23
+
+### Geändert
+- **Gruppen auf der Favoritenseite sehen jetzt aus wie die Geräte:** Jede Gruppe ist eine Kachel mit Symbol, Name, Zustand („3 von 4 an“) und Schalter. Sie leuchtet in der Mischfarbe ihrer eingeschalteten Lampen, und ein Klick öffnet die Gruppe.
+- Die Startseite hat jetzt die Überschriften „Gruppen“ und „Geräte“. Gruppen erscheinen auch, wenn es noch keine Geräte-Favoriten gibt.
+
+## [3.0] – 2026-11-22
+
+### Neu – Design „Licht als Material“
+- **Gruvbox-Theme**, immer dunkel. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet, und Grün steht ausschließlich für „an“.
+- **Favoriten als Kacheln:** Eingeschaltete Lampen glühen in ihrer echten Lichtfarbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung.
+- **Lampenseite** mit leuchtender Scheibe und Helligkeitsring:
+  - Weißlicht mit Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt)
+  - 10 vorgefertigte Farben
+  - 4 Stimmungen (Abendrot, Tiefsee, Polarlicht, Kerzenschein)
+  - eigene Farben über Farbton und Sättigung, bis zu 8 gemerkte Farben je Lampe (ein Rechtsklick entfernt eine)
+- **Steckdosen und Leisten** als gezeichnete Schuko-Dosen, mit „Alle ein/aus“ und großen Verbrauchswerten.
+- Die Verbindungsdaten stecken eingeklappt unter „Verbindung“.
+
+### Geändert
+- In der Geräteliste stehen Zustandstexte statt Verbindungsdaten, z. B. „An, 70 %, warmweiß“ oder „1 von 3 an“. Lampen haben einen leuchtenden Farbpunkt.
+
+## [2.2.1] – 2026-11-22
+
+### Behoben
+- Die Symbole der Favoriten waren nicht rund, sondern in die Breite gezogen. Sie sind jetzt feste Kreise.
+
+## [2.2] – 2026-11-22
+
+### Neu
+- **Reiter „Favoriten“ als Startseite.** Jeder Favorit zeigt Typ-Symbol, Name, Zustand und Schalter, ein Klick öffnet die Geräteeinstellungen.
+- Favoriten legst du über den **Stern** auf der Geräteseite an oder entfernst sie dort.
+- **Reiter „Alle Geräte“** mit Rubriken nach Typ (Gruppen, Lichter, Steckdosen & Schalter, weitere Geräte), jeweils mit Symbol.
+
+## [2.1] – 2026-11-21
+
+### Neu
+- **Gruppen:** Geräte lassen sich unter einem Namen zusammenfassen und gemeinsam schalten. Bei Leisten geht das auch für einzelne Steckdosen, und Tuya und Tapo lassen sich mischen.
+- Eine Gruppenseite mit „Alle an/aus“ und Einzelschaltern, außerdem ein Editor zum Anlegen, Umbenennen und Löschen.
+
+## [2.0] – 2026-11-21
+
+### Neu
+- **Mehrere Konten** gleichzeitig: Smart-Life-Konten, Developer-Projekte und Tapo. Jedes Konto kann eine Bezeichnung haben und lässt sich wieder entfernen.
+- **TP-Link Tapo und Kasa** über python-kasa: Steckdosen mit Leistung und Tagesverbrauch, Leisten mit den Steckdosennamen aus der App, Lampen mit Farbe und Farbtemperatur. Gesteuert wird nur lokal.
+- Ist ein Konto nicht erreichbar, bleiben seine Geräte erhalten.
+
+### Geändert
+- Das alte Ein-Konto-Format wird automatisch übernommen.
+
+## [1.3] – 2026-11-20
+
+### Neu
+- **Alle Gerätetypen**, nicht nur Lichter: Steckdosen und Leisten (ein Schalter je Kanal, Leistung, Spannung, Verbrauch, Countdown, Verhalten nach Stromausfall), Schalter und Sensoren.
+- Für unbekannte Geräte baut sich die Detailseite automatisch aus den Tuya-Gerätedaten auf: Schalter, Auswahlfelder, Regler und Buttons, dazu die Messwerte.
+
+## [1.2] – 2026-11-20
+
+### Neu
+- **Anmeldung per QR-Code mit der Smart-Life-App**, ohne Developer-Projekt und ohne IoT-Core-Abo.
+
+## [1.1] – 2026-11-20
+
+### Neu
+- `diagnose.py` prüft Anmeldung, Cloud-Geräte und LAN-Scan einzeln.
+- Fehler der Tuya-Cloud werden verständlich erklärt, mit Lösungshinweis, z. B. „IoT-Core-Testphase abgelaufen“.
+
+### Behoben
+- Wenn tinytuya einen Cloud-Fehler verschluckte, meldete die App irreführend „0 Geräte“. Jetzt zeigt sie den eigentlichen Grund.
+
+## [1.0] – 2026-11-20
+
+### Neu
+- Erste Version: GTK4/libadwaita-App zum Steuern von Tuya-LED-Lichtern.
+- Anmeldung über ein Tuya-Developer-Projekt. Die Steuerung läuft lokal im LAN mit Cloud-Fallback.
+- Ein/Aus, Helligkeit, Farbtemperatur, Farbton, Sättigung, Farb-Presets und „Alle an/aus“.
+- Unterstützt neuere (DP 20–24) und ältere (DP 1–5) Tuya-Leuchten.

@@ -1,0 +1,33 @@
+# Changelog – Tuya Schalter (OpenDeck-Plugin)
+
+Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
+
+## [1.2.0] – 2026-11-21
+
+### Neu
+- **Gruppen der LED-Steuerung auf einer Taste:** Eine Gruppentaste schaltet alle Geräte der Gruppe gemeinsam. Sie leuchtet grün, sobald mindestens eines an ist.
+- In der Auswahl heißt es jetzt „Gerät / Gruppe“, die Gruppen stehen ganz oben.
+
+### Behoben
+- Ein Fehler beim Abfragen mehrerer Geräte einer Gruppe: Lampen-Objekte ließen sich nicht in Python-Mengen ablegen. Doppelte werden jetzt über die Geräte-ID entfernt.
+
+### Voraussetzung
+- LED-Steuerung ab Version 2.1
+
+## [1.1.0] – 2026-11-21
+
+### Neu
+- **Mehrere Konten und TP-Link Tapo:** Das Plugin nutzt alle Konten der LED-Steuerung.
+- Bei Leisten lassen sich einzelne Steckdosen wählen. Bei Tapo stehen die Steckdosennamen aus der Tapo-App in der Auswahl.
+
+### Voraussetzung
+- LED-Steuerung ab Version 2.0
+
+## [1.0.0] – 2026-11-21
+
+### Neu
+- Erste Version: Tuya-Geräte per Stream-Deck-Taste ein- und ausschalten (OpenDeck unter Linux).
+- Aktionen: Umschalten, nur einschalten oder nur ausschalten. Der Gerätename kann als Titel auf der Taste stehen.
+- Die Taste zeigt den echten Zustand (grün = an) und wird alle 15 Sekunden aktualisiert. Ein Warndreieck heißt, dass das Gerät nicht erreichbar war.
+- Nutzt Geräte, Local Keys und Anmeldung der LED-Steuerung. Geschaltet wird lokal im Heimnetz, mit Cloud-Fallback.
