@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "==> Systempakete (Fedora)"
-sudo dnf install -y python3-gobject gtk4 libadwaita python3-requests python3-cryptography python3-colorama python3-pip python3-qrcode python3-paho-mqtt python3-aiohttp
+sudo dnf install -y python3-gobject gtk4 libadwaita python3-requests python3-cryptography python3-colorama python3-pip python3-qrcode python3-paho-mqtt python3-aiohttp gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264 glib-networking
 
 echo "==> tinytuya, Smart-Life-SDK und python-kasa (Tapo)"
 python3 -m pip install --user --upgrade tinytuya tuya-device-sharing-sdk "python-kasa>=0.7"

@@ -82,6 +82,14 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 - Ein Gerät öffnen und oben rechts auf den **Stern** tippen. Danach erscheint es im Reiter **Favoriten**.
 - Ein erneuter Tipp auf den Stern entfernt es wieder. Die Favoriten erscheinen in der Reihenfolge, in der du sie hinzugefügt hast.
 
+## Kameras (Smart Life / Tuya)
+
+- Auf der Geräteseite einer Kamera gibt es den Knopf **„Live-Bild ansehen“**. Er öffnet ein eigenes Fenster mit dem Live-Video.
+- Den Stream-Link holt die App über dein verbundenes Smart-Life-Konto (oder ein Developer-Projekt). Die Kamera muss also zu einem der Konten gehören.
+- Zuerst wird RTSP versucht. Kommt nach 25 Sekunden kein Bild, wechselt die App automatisch zu HLS.
+- **Bedienung im Videofenster:** ↻ verbindet neu. Doppelklick oder F11 schaltet Vollbild um, Esc beendet es. „Im externen Player öffnen“ startet Celluloid, mpv, VLC oder Totem, falls installiert.
+- Für das Video braucht GStreamer passende Decoder. `install.sh` installiert sie mit: `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-openh264` und `glib-networking`.
+
 ## Gruppen
 
 - In der Hauptansicht oben unter **Gruppen** auf **+** klicken.

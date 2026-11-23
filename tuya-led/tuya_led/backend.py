@@ -343,6 +343,18 @@ class TuyaAccount:
             raise RuntimeError(self._err_text(res))
         return res.get("result", [])
 
+    def stream_url(self, dev_id: str, stream_type: str = "rtsp") -> str:
+        """Live-Stream-Link einer Kamera („rtsp“ oder „hls“), gilt nur wenige Minuten."""
+        with self._lock:
+            res = self.cloud.cloudrequest(f"/v1.0/devices/{dev_id}/stream/actions/allocate",
+                                          action="POST", post={"type": stream_type})
+        if not res or not res.get("success", False):
+            raise RuntimeError(self._err_text(res))
+        url = (res.get("result") or {}).get("url")
+        if not url:
+            raise RuntimeError("Die Kamera hat keinen Stream-Link geliefert. Ist sie online?")
+        return url
+
     def send(self, dev_id: str, commands: list[dict]) -> None:
         with self._lock:
             res = self.cloud.sendcommand(dev_id, {"commands": commands})
@@ -455,6 +467,14 @@ class SmartLifeAccount:
     def status(self, dev_id: str) -> list[dict]:
         self._update()
         return [{"code": k, "value": v} for k, v in self._device(dev_id).status.items()]
+
+    def stream_url(self, dev_id: str, stream_type: str = "rtsp") -> str:
+        """Live-Stream-Link einer Kamera („rtsp“ oder „hls“), gilt nur wenige Minuten."""
+        with self._lock:
+            url = self.manager.get_device_stream_allocate(dev_id, stream_type)
+        if not url:
+            raise RuntimeError("Die Kamera hat keinen Stream-Link geliefert. Ist sie online?")
+        return url
 
     def send(self, dev_id: str, commands: list[dict]) -> None:
         with self._lock:
@@ -658,6 +678,8 @@ class Light:
 # --------------------------------------------------------------------------- #
 # Alle anderen Geräte: Steckdosen, Leisten, Schalter, Sensoren, Rollläden …
 # --------------------------------------------------------------------------- #
+CAMERA_CATEGORIES = {"sp", "dghsxj"}   # Kamera, Türklingel mit Kamera
+
 SWITCH_CATEGORIES = {
     "cz",     # Steckdose
     "pc",     # Steckdosenleiste

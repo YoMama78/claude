@@ -100,6 +100,7 @@ flowboxchild.fav-child:focus-visible {{ outline: 2px solid {GREEN}; outline-offs
 .socket-state {{ font-size: 0.85em; color: {TEXT_MUTED}; }}
 .socket-state.on {{ color: {GREEN}; }}
 .stat {{ background: {SURFACE}; border-radius: 14px; padding: 14px 16px; }}
+.camera-video {{ background: #000; }}
 .stat-value {{ font-size: 26px; font-weight: 300; font-feature-settings: "tnum"; color: {TEXT_STRONG}; }}
 """
 
