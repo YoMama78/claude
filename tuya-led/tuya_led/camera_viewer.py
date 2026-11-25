@@ -37,7 +37,7 @@ gi.require_version("Gst", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 
 from . import theme  # noqa: E402
-from .camera_sources import load_camera, open_in_player, redact  # noqa: E402
+from .camera_sources import load_camera, load_ptz, open_in_player, redact  # noqa: E402
 
 log = logging.getLogger("tuya-led.kamera")
 
@@ -201,7 +201,23 @@ class CameraWindow(Adw.ApplicationWindow):
         dbl = Gtk.GestureClick()
         dbl.connect("pressed", self._on_click)
         self.picture.add_controller(dbl)
-        self.stack.add_named(self.picture, "video")
+        video = Gtk.Overlay(child=self.picture)
+        # Steuerkreuz zum Schwenken/Neigen – nur sichtbar, wenn die Kamera das kann
+        self.ptz = None
+        self.ptz_pad = Gtk.Grid(row_spacing=4, column_spacing=4, halign=Gtk.Align.END,
+                                valign=Gtk.Align.END, margin_end=18, margin_bottom=18,
+                                visible=False)
+        for icon, tip, dx, dy, col, row in (
+                ("go-up-symbolic", "Nach oben (↑)", 0, 1, 1, 0),
+                ("go-previous-symbolic", "Nach links (←)", -1, 0, 0, 1),
+                ("go-next-symbolic", "Nach rechts (→)", 1, 0, 2, 1),
+                ("go-down-symbolic", "Nach unten (↓)", 0, -1, 1, 2)):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=["circular", "osd"])
+            b.set_size_request(44, 44)
+            b.connect("clicked", lambda _b, x=dx, y=dy: self._move(x, y))
+            self.ptz_pad.attach(b, col, row, 1, 1)
+        video.add_overlay(self.ptz_pad)
+        self.stack.add_named(video, "video")
 
         self.error_page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="Kein Live-Bild")
         btns = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
@@ -243,6 +259,38 @@ class CameraWindow(Adw.ApplicationWindow):
         self.set_title(f"{name} – Live-Bild")
         self.title_w.set_title(name)
         self.connect_stream()
+        threading.Thread(target=self._check_ptz, daemon=True).start()
+
+    # ---------------- Schwenken/Neigen ----------------
+    def _check_ptz(self):
+        try:
+            ptz = load_ptz(self.device_id)
+            if ptz is not None and ptz.supported():
+                GLib.idle_add(self._enable_ptz, ptz)
+            else:
+                log.info("Kamera kann nicht geschwenkt werden (oder Steuerung nicht erlaubt)")
+        except Exception as exc:  # noqa: BLE001
+            log.info("Schwenk-Steuerung nicht verfügbar: %s", exc)
+
+    def _enable_ptz(self, ptz):
+        self.ptz = ptz
+        self.ptz_pad.set_visible(True)
+        log.info("Schwenk-Steuerung aktiv")
+
+    def _move(self, dx: int, dy: int):
+        ptz = self.ptz
+        if ptz is None:
+            return
+
+        def work():
+            try:
+                ptz.move(dx, dy)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Schwenken fehlgeschlagen: %s", exc)
+                GLib.idle_add(self.toasts.add_toast, Adw.Toast(
+                    title=GLib.markup_escape_text(f"Schwenken fehlgeschlagen: {exc}"[:120])))
+
+        threading.Thread(target=work, daemon=True).start()
 
     # ---------------- Verbindung ----------------
     def connect_stream(self, stream_type: str = "rtsp"):
@@ -362,6 +410,11 @@ class CameraWindow(Adw.ApplicationWindow):
             return True
         if keyval == Gdk.KEY_Escape and self.is_fullscreen():
             self.unfullscreen()
+            return True
+        arrows = {Gdk.KEY_Up: (0, 1), Gdk.KEY_Down: (0, -1),
+                  Gdk.KEY_Left: (-1, 0), Gdk.KEY_Right: (1, 0)}
+        if self.ptz is not None and keyval in arrows:
+            self._move(*arrows[keyval])
             return True
         return False
 

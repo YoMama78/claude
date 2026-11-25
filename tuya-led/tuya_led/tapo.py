@@ -158,6 +158,7 @@ def _temp_range(light) -> tuple[int, int]:
 # --------------------------------------------------------------------------- #
 class TapoAccount:
     vendor = "tapo"
+    last_rejected: list = []
 
     def __init__(self, acc: dict):
         k = _kasa()
@@ -176,6 +177,7 @@ class TapoAccount:
         except TypeError:  # ältere python-kasa-Versionen
             found = await k.Discover.discover(credentials=self.creds, timeout=timeout)
         out, auth_errors = [], 0
+        self.last_rejected = []   # Geräte, die geantwortet, aber die Anmeldung abgelehnt haben
         for host, dev in (found or {}).items():
             try:
                 await dev.update()
@@ -183,6 +185,8 @@ class TapoAccount:
                 if "auth" in type(exc).__name__.lower() or "auth" in str(exc).lower():
                     auth_errors += 1
                 log.warning("Tapo %s: %s", host, exc)
+                self.last_rejected.append({"ip": host, "type": _type_name(dev) or "?",
+                                           "error": str(exc)[:120]})
                 if _type_name(dev) == "camera":
                     # Neuere Kamera-Firmware lehnt die Steuerungs-Anmeldung ab (-40211).
                     # Für das Live-Bild reicht RTSP mit dem Kamerakonto – also trotzdem aufnehmen.
@@ -358,3 +362,36 @@ class TapoDevice(GenericDevice):
             else:
                 continue
             await (target.turn_on() if val else target.turn_off())
+
+
+# --------------------------------------------------------------------------- #
+# Kamera schwenken/neigen (z. B. Tapo C200/C210/C220)
+# --------------------------------------------------------------------------- #
+async def ptz_supported(dev) -> bool:
+    await dev.update()
+    if _module(dev, "PanTilt") is not None:
+        return True
+    comps = getattr(dev, "_components", None) or {}
+    return "ptz" in comps
+
+
+async def ptz_move(dev, x: int, y: int):
+    """Relativ bewegen: x > 0 nach rechts, y > 0 nach oben."""
+    mod = _module(dev, "PanTilt")
+    if mod is not None:
+        if hasattr(mod, "move"):
+            try:
+                return await mod.move(pan=x, tilt=y)
+            except TypeError:
+                pass
+        done = False
+        if x and hasattr(mod, "pan"):
+            await mod.pan(x)
+            done = True
+        if y and hasattr(mod, "tilt"):
+            await mod.tilt(y)
+            done = True
+        if done:
+            return None
+    # Rückfall: Motorbefehl der Tapo-Kamera-API direkt senden
+    return await dev._query_helper("do", {"motor": {"move": {"x_coord": str(x), "y_coord": str(y)}}})

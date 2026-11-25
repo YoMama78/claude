@@ -49,6 +49,9 @@ def main():
         try:
             obj = make_account(acc)
             found = obj.discover() if acc.get("mode") == "tapo" else obj.list_devices()
+            for r in getattr(obj, "last_rejected", []) or []:
+                print(f"ABGELEHNT: {r['ip']} ({r.get('type')}) – {r.get('error')}")
+                print("  → In der Tapo-App „Drittanbieter-Kompatibilität“ (aus- und wieder) einschalten.")
         except Exception as exc:  # noqa: BLE001
             print("FEHLER:", exc)
             continue

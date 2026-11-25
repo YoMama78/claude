@@ -3,6 +3,13 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.9] – 2026-11-25
+
+### Neu
+- **Kamera schwenken und neigen** (z. B. Tapo C200/C210/C220): Im Videofenster erscheint unten rechts ein Steuerkreuz, die Pfeiltasten der Tastatur funktionieren auch. Es wird nur bei Kameras angezeigt, die das können und deren Steuerung erlaubt ist (Drittanbieter-Kompatibilität).
+- **Hinweis auf abgelehnte Tapo-Geräte:** Antwortet ein Gerät bei der Suche, lehnt aber die Anmeldung ab, zeigt die App das an. Ein Knopf „Was tun?“ erklärt die Schritte und bietet „Neu suchen“ an. Bisher verschwanden solche Geräte stillschweigend.
+- `diagnose.py` listet abgelehnte Tapo-Geräte mit IP-Adresse und Lösungshinweis auf.
+
 ## [3.8.1] – 2026-11-25
 
 ### Behoben

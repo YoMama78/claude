@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.8.1"
+VERSION = "3.9"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -2005,7 +2005,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_busy(True)
 
         def work():
-            results, errors, any_tuya = {}, [], False
+            results, errors, any_tuya, rejected = {}, [], False, []
             for acc in accounts:
                 name = acc.get("label") or acc["id"]
                 try:
@@ -2014,7 +2014,10 @@ class MainWindow(Adw.ApplicationWindow):
                         obj = make_account(acc)
                         self.accounts[acc["id"]] = obj
                     if acc.get("mode") == "tapo":
-                        found = obj.discover()
+                        try:
+                            found = obj.discover()
+                        finally:
+                            rejected.extend(getattr(obj, "last_rejected", []) or [])
                     else:
                         found = obj.list_devices()
                         any_tuya = True
@@ -2028,7 +2031,7 @@ class MainWindow(Adw.ApplicationWindow):
                 except Exception as exc:  # noqa: BLE001
                     errors.append(f"{name}: {exc}")
             lan = scan_lan() if any_tuya else {}
-            GLib.idle_add(self._on_discovered, results, lan, errors)
+            GLib.idle_add(self._on_discovered, results, lan, errors, rejected)
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -2040,7 +2043,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.error_page.set_description(GLib.markup_escape_text(msg))
             self.stack.set_visible_child_name("error")
 
-    def _on_discovered(self, results: dict, lan: dict, errors: list):
+    def _on_discovered(self, results: dict, lan: dict, errors: list, rejected=None):
         self._set_busy(False)
         saved = config.load_devices()
         account_ids = {a["id"] for a in config.load_accounts()}
@@ -2093,6 +2096,39 @@ class MainWindow(Adw.ApplicationWindow):
             self.refresh_states()
         if errors:
             self.show_error("\n".join(errors))
+        if rejected:
+            self._notify_rejected(rejected)
+
+    # ---------------- Abgelehnte Tapo-Geräte ----------------
+    def _notify_rejected(self, rejected: list):
+        n = len(rejected)
+        toast = Adw.Toast(title=(f"{n} Tapo-Gerät hat die Anmeldung abgelehnt" if n == 1
+                                 else f"{n} Tapo-Geräte haben die Anmeldung abgelehnt"),
+                          button_label="Was tun?", timeout=12)
+        toast.connect("button-clicked", lambda _t: self._explain_rejected(rejected))
+        self.toasts.add_toast(toast)
+
+    def _explain_rejected(self, rejected: list):
+        names = {"camera": "Kamera – Live-Bild geht trotzdem", "lightstrip": "LED-Strip",
+                 "bulb": "Lampe", "plug": "Steckdose", "strip": "Steckdosenleiste",
+                 "wallswitch": "Schalter", "hub": "Hub"}
+        lines = "\n".join(f"• {r['ip']} ({names.get(r.get('type'), r.get('type') or 'Gerät')})"
+                          for r in rejected)
+        dlg = Adw.AlertDialog(
+            heading="Tapo-Geräte haben die Anmeldung abgelehnt",
+            body=f"{lines}\n\nNeuere Tapo-Firmware lässt fremde Apps nur zu, wenn das erlaubt ist:\n"
+                 "1. In der Tapo-App unter Ich → Drittanbieter-Dienste (bzw. Tapo Lab) die "
+                 "„Drittanbieter-Kompatibilität“ einschalten – oder einmal aus- und wieder "
+                 "einschalten.\n"
+                 "2. Das Gerät in der Tapo-App öffnen und kurz bedienen (Handy im selben WLAN).\n"
+                 "3. Hier mit ↻ neu suchen.\n\n"
+                 "Hilft das nicht, stimmen evtl. E-Mail/Passwort des Tapo-Kontos nicht "
+                 "(Menü → Konten).")
+        dlg.add_response("close", "Schließen")
+        dlg.add_response("retry", "Neu suchen")
+        dlg.set_response_appearance("retry", Adw.ResponseAppearance.SUGGESTED)
+        dlg.connect("response", lambda _d, r: r == "retry" and self.discover())
+        dlg.present(self)
 
     def _apply_devices(self, devices: dict):
         for dev_id in list(self.lights):

@@ -58,6 +58,38 @@ def load_camera(device_id: str):
     return name, make_account(acc)
 
 
+class TapoPTZ:
+    """Schwenken/Neigen einer Tapo-Kamera über python-kasa (braucht Drittanbieter-Kompatibilität)."""
+    STEP = 15
+
+    def __init__(self, account, ip: str):
+        self.account, self.ip = account, ip
+
+    def supported(self) -> bool:
+        from .tapo import ptz_supported
+        try:
+            return bool(self.account.run(ptz_supported, self.ip))
+        except Exception:  # noqa: BLE001
+            return False
+
+    def move(self, dx: int, dy: int) -> None:
+        from .tapo import ptz_move
+        self.account.run(lambda dev: ptz_move(dev, dx * self.STEP, dy * self.STEP), self.ip)
+
+
+def load_ptz(device_id: str):
+    """TapoPTZ für eine vollwertig erkannte Tapo-Kamera, sonst None."""
+    info = config.load_devices().get(device_id, {})
+    if info.get("vendor") != "tapo" or info.get("camera_only") or not info.get("ip"):
+        return None
+    acc = next((a for a in config.load_accounts()
+                if a["id"] == info.get("account") or (not info.get("account") and a.get("mode") == "tapo")),
+               None)
+    if acc is None or acc.get("mode") != "tapo":
+        return None
+    return TapoPTZ(make_account(acc), info["ip"])
+
+
 def redact(url: str) -> str:
     """Zugangsdaten und Parameter aus einem Stream-Link fürs Log entfernen."""
     scheme, sep, rest = url.partition("://")
