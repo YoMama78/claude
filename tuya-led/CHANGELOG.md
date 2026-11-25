@@ -3,6 +3,16 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.9.2] – 2026-11-25
+
+### Behoben
+- **Schwenken am Endanschlag:** Die Kamera meldet dort den Fehler -100000. Die App hatte das als Verbindungsproblem behandelt und sich immer wieder neu angemeldet. Danach sperrte sich die Kamera eine Weile, und es gab nur noch Zeitüberschreitungen. Jetzt erscheint „Endanschlag erreicht“, und der Pfeil in diese Richtung ist gesperrt, bis die Kamera in eine andere Richtung schwenkt.
+- **Allgemein bei Tapo:** Antwortet ein Gerät mit einem Fehlercode, meldet sich die App nicht mehr neu an. Das tut sie nur noch bei echten Verbindungsabbrüchen. Das verhindert die Sperre nach zu vielen Anmeldungen, auch bei Steckdosen und Lampen.
+
+### Geändert
+- Schwenkbefehle werden nacheinander gesendet. Schnelles Klicken staut keine Befehle mehr auf.
+- Antwortet die Kamera nicht, erscheint eine verständliche Meldung statt des technischen Fehlertexts.
+
 ## [3.9.1] – 2026-11-25
 
 ### Behoben

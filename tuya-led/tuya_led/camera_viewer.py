@@ -38,6 +38,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 
 from . import theme  # noqa: E402
 from .camera_sources import load_camera, load_ptz, open_in_player, redact  # noqa: E402
+from .tapo import PTZLimitReached  # noqa: E402
 
 log = logging.getLogger("tuya-led.kamera")
 
@@ -204,6 +205,8 @@ class CameraWindow(Adw.ApplicationWindow):
         video = Gtk.Overlay(child=self.picture)
         # Steuerkreuz zum Schwenken/Neigen – nur sichtbar, wenn die Kamera das kann
         self.ptz = None
+        self._ptz_busy = False
+        self.ptz_buttons = {}
         self.ptz_pad = Gtk.Grid(row_spacing=4, column_spacing=4, halign=Gtk.Align.END,
                                 valign=Gtk.Align.END, margin_end=18, margin_bottom=18,
                                 visible=False)
@@ -216,6 +219,7 @@ class CameraWindow(Adw.ApplicationWindow):
             b.set_size_request(44, 44)
             b.connect("clicked", lambda _b, x=dx, y=dy: self._move(x, y))
             self.ptz_pad.attach(b, col, row, 1, 1)
+            self.ptz_buttons[(dx, dy)] = b
         video.add_overlay(self.ptz_pad)
         self.stack.add_named(video, "video")
 
@@ -279,18 +283,42 @@ class CameraWindow(Adw.ApplicationWindow):
 
     def _move(self, dx: int, dy: int):
         ptz = self.ptz
-        if ptz is None:
-            return
+        btn = self.ptz_buttons.get((dx, dy))
+        if ptz is None or self._ptz_busy or (btn is not None and not btn.get_sensitive()):
+            return   # ein Befehl nach dem anderen; Richtung am Anschlag ist gesperrt
+        self._ptz_busy = True
 
         def work():
+            result = "ok"
             try:
                 ptz.move(dx, dy)
+            except PTZLimitReached:
+                result = "limit"
             except Exception as exc:  # noqa: BLE001
                 log.warning("Schwenken fehlgeschlagen: %s", exc)
-                GLib.idle_add(self.toasts.add_toast, Adw.Toast(
-                    title=GLib.markup_escape_text(f"Schwenken fehlgeschlagen: {exc}"[:120])))
+                result = ("Die Kamera antwortet gerade nicht. Bitte kurz warten und erneut versuchen."
+                          if "timeout" in str(exc).lower() or isinstance(exc, TimeoutError)
+                          else f"Schwenken fehlgeschlagen: {exc}"[:120])
+            GLib.idle_add(self._moved, dx, dy, result)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _moved(self, dx: int, dy: int, result: str):
+        self._ptz_busy = False
+        if result == "limit":
+            btn = self.ptz_buttons.get((dx, dy))
+            if btn is not None:
+                btn.set_sensitive(False)
+            self.toasts.add_toast(Adw.Toast(title="Endanschlag erreicht – in diese Richtung geht es "
+                                                  "nicht weiter.", timeout=3))
+            return
+        if result == "ok":
+            # nach einer Bewegung sind die übrigen Richtungen wieder frei
+            for key, b in self.ptz_buttons.items():
+                if key != (dx, dy):
+                    b.set_sensitive(True)
+            return
+        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(result)))
 
     # ---------------- Verbindung ----------------
     def connect_stream(self, stream_type: str = "rtsp"):

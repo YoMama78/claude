@@ -9,6 +9,7 @@ Event-Loop in einem Hintergrund-Thread.
 from __future__ import annotations
 
 import asyncio
+import re
 import threading
 
 from .backend import GenericDevice, Light, log
@@ -68,6 +69,20 @@ def describe(dev, host: str) -> dict:
         specs, labels, _values = switch_specs(dev)
         info["specs"], info["labels"] = specs, labels
     return info
+
+
+def device_error_code(exc) -> int | None:
+    """Fehlercode, den ein Gerät selbst zurückgeschickt hat (sonst None = Verbindungsproblem)."""
+    code = getattr(exc, "error_code", None)
+    if code is not None:
+        try:
+            return int(getattr(code, "value", code))
+        except (TypeError, ValueError):
+            return -1
+    m = re.search(r"\((-\d+)\)|error_code'?:\s*(-\d+)", str(exc))
+    if m:
+        return int(m.group(1) or m.group(2))
+    return None
 
 
 def camera_only_info(host: str, model=None, name: str | None = None) -> dict:
@@ -225,11 +240,18 @@ class TapoAccount:
             pass
 
     def run(self, func, host: str, timeout: int = 15):
-        """Führt func(device) (Koroutine) aus; bei Fehlern einmal neu verbinden."""
+        """Führt func(device) (Koroutine) aus; bei Verbindungsfehlern einmal neu verbinden.
+
+        Antwortet das Gerät mit einem Fehlercode, wird NICHT neu verbunden: Jede neue
+        Verbindung ist eine Anmeldung, und Tapo-Geräte sperren sich nach zu vielen
+        Anmeldungen in kurzer Zeit (danach nur noch Zeitüberschreitungen).
+        """
         async def _go():
             try:
                 return await func(await self._device(host))
-            except Exception:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
+                if device_error_code(exc) is not None:
+                    raise
                 self._devices.pop(host, None)
                 return await func(await self._device(host))
         return _Loop.run(_go(), timeout)
@@ -378,6 +400,12 @@ class TapoDevice(GenericDevice):
 # --------------------------------------------------------------------------- #
 # Kamera schwenken/neigen (z. B. Tapo C200/C210/C220)
 # --------------------------------------------------------------------------- #
+PTZ_LIMIT_CODE = -100000   # Kamera meldet am Endanschlag INTERNAL_UNKNOWN_ERROR
+
+
+class PTZLimitReached(RuntimeError):
+    """Die Kamera ist in dieser Richtung am Anschlag (Antwort des Geräts, kein Verbindungsfehler)."""
+    error_code = PTZ_LIMIT_CODE
 async def ptz_supported(dev) -> bool:
     await dev.update()
     if _module(dev, "PanTilt") is not None:
@@ -387,7 +415,16 @@ async def ptz_supported(dev) -> bool:
 
 
 async def ptz_move(dev, x: int, y: int):
-    """Relativ bewegen: x > 0 nach rechts, y > 0 nach oben."""
+    """Relativ bewegen: x > 0 nach rechts, y > 0 nach oben. Am Anschlag: PTZLimitReached."""
+    try:
+        return await _ptz_move(dev, x, y)
+    except Exception as exc:  # noqa: BLE001
+        if device_error_code(exc) == PTZ_LIMIT_CODE:
+            raise PTZLimitReached("Endanschlag erreicht") from exc
+        raise
+
+
+async def _ptz_move(dev, x: int, y: int):
     mod = _module(dev, "PanTilt")
     if mod is not None:
         if hasattr(mod, "move"):
