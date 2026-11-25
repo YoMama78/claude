@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.8"
+VERSION = "3.8.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -2053,9 +2053,23 @@ class MainWindow(Adw.ApplicationWindow):
                 devices[dev_id] = dict(info, account=acc_id)
             elif info.get("camera_only") and info.get("manual"):
                 devices[dev_id] = info   # von Hand hinzugefügte Kamera immer behalten
+        # Reine Live-Bild-Kameras nach IP – falls dieselbe Kamera jetzt vollwertig erkannt wird
+        camera_only_by_ip = {info.get("ip"): dev_id for dev_id, info in saved.items()
+                             if info.get("camera_only") and info.get("ip")}
         for acc_id, (vendor, found) in results.items():
             for d in found:
                 entry = dict(saved.get(d["id"], {}))
+                old_id = camera_only_by_ip.get(d.get("ip")) if (
+                    d.get("category") == "tapo_camera" and not d.get("camera_only")) else None
+                if old_id and old_id != d["id"]:
+                    # Kamerakonto, Favorit und Gruppen von der alten Kennung übernehmen
+                    for k in ("camera_user", "camera_password", "camera_quality"):
+                        if saved[old_id].get(k) and not entry.get(k):
+                            entry[k] = saved[old_id][k]
+                    config.move_device_refs(old_id, d["id"])
+                    devices.pop(old_id, None)
+                    camera_only_by_ip.pop(d.get("ip"), None)
+                    log.info("Kamera %s jetzt vollwertig erkannt (%s → %s)", d.get("ip"), old_id, d["id"])
                 entry.update(name=d.get("name") or d["id"], key=d.get("key", ""),
                              category=d.get("category", ""), account=acc_id, vendor=vendor)
                 for opt in ("mapping", "specs", "model", "labels"):
@@ -2066,6 +2080,10 @@ class MainWindow(Adw.ApplicationWindow):
                         entry.update(lan[d["id"]])
                     elif vendor == "tapo" and d.get("ip"):
                         entry["ip"] = d["ip"]
+                if d.get("camera_only") and d.get("ip") not in camera_only_by_ip and \
+                        any(e.get("ip") == d.get("ip") and e.get("category") == "tapo_camera"
+                            and not e.get("camera_only") for e in devices.values()):
+                    continue   # dieselbe Kamera ist schon vollwertig in der Liste
                 devices[d["id"]] = entry
         if results:
             config.save_devices(devices)

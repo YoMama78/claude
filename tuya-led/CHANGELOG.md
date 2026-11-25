@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.8.1] – 2026-11-25
+
+### Behoben
+- Wird eine Tapo-Kamera erst als reine Live-Bild-Kamera aufgenommen und später vollwertig erkannt (z. B. nach dem Einschalten der „Drittanbieter-Kompatibilität“ in der Tapo-App), übernimmt die App jetzt **Kamerakonto, Bildqualität, Favorit, Gruppen und gemerkte Farben** automatisch. Bisher hingen diese an der alten Kennung und gingen verloren.
+
 ## [3.8] – 2026-11-25
 
 ### Behoben

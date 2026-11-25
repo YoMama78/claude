@@ -251,3 +251,27 @@ def remove_saved_colour(device_id: str, index: int) -> list[list[int]]:
             cols.pop(index)
         _save_colours(device_id, cols)
     return cols
+
+
+def move_device_refs(old_id: str, new_id: str) -> None:
+    """Favorit, Gruppen und gemerkte Farben von einer alten auf eine neue Geräte-ID umziehen."""
+    with _lock:
+        favs = load_favorites()
+        if old_id in favs:
+            favs = [new_id if f == old_id else f for f in favs]
+            favs = list(dict.fromkeys(favs))   # doppelte entfernen, Reihenfolge behalten
+            _write(FAVORITES_FILE, {"favorites": favs})
+        groups = load_groups()
+        changed = False
+        for g in groups:
+            for m in g.get("members", []):
+                if m.get("device") == old_id:
+                    m["device"] = new_id
+                    changed = True
+        if changed:
+            save_groups(groups)
+        data = _read(COLOURS_FILE, {})
+        cols = data.get("colours", {}) if isinstance(data, dict) else {}
+        if old_id in cols:
+            cols.setdefault(new_id, cols.pop(old_id))
+            _write(COLOURS_FILE, {"colours": cols})
