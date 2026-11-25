@@ -260,8 +260,29 @@ class TapoAccount:
 # --------------------------------------------------------------------------- #
 # Lampen, Strips, Dimmer
 # --------------------------------------------------------------------------- #
+MUSIC_KEY = "music_rhythm_enable"   # Sync-to-Sound (Strips mit eigenem Mikrofon, z. B. L930)
+
+
+def device_info(dev) -> dict:
+    """Rohe Geräteinfos (get_device_info) eines python-kasa-Geräts."""
+    for attr in ("sys_info", "_info"):
+        try:
+            info = getattr(dev, attr, None)
+        except Exception:  # noqa: BLE001
+            info = None
+        if isinstance(info, dict) and info:
+            return info
+    return {}
+
+
 class TapoLight(Light):
     vendor = "tapo"
+    music_supported = False   # Sync-to-Sound wird nur gezeigt, wenn das Gerät es meldet
+    music_on = False
+
+    def set_music(self, on: bool):
+        self.music_on = bool(on)
+        self.apply({"music": bool(on)})
 
     @property
     def can_local(self) -> bool:
@@ -307,6 +328,9 @@ class TapoLight(Light):
             h, s, v = light.hsv
             st.hue, st.sat, st.val = int(h), int(s), int(v)
         st.mode = "colour" if st.has_colour and not (st.has_temp and kelvin) else "white"
+        info = device_info(dev)
+        self.music_supported = MUSIC_KEY in info
+        self.music_on = bool(info.get(MUSIC_KEY, False))
 
     def _send(self, cmd: dict):
         with self._io_lock:
@@ -314,6 +338,10 @@ class TapoLight(Light):
             self.state.online, self.state.transport = True, "lokal"
 
     async def _write(self, dev, cmd: dict):
+        if "music" in cmd:
+            await dev._query_helper("set_device_info", {MUSIC_KEY: bool(cmd["music"])})
+            if set(cmd) == {"music"}:
+                return
         if "on" in cmd and not cmd["on"]:
             await dev.turn_off()
             return

@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.9.2"
+VERSION = "3.10"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -213,6 +213,12 @@ class LightPage(Adw.NavigationPage):
         seg.append(self.btn_colour)
         self.mode_row.add_suffix(seg)
         lst.append(self.mode_row)
+        # Sync-to-Sound: nur bei Tapo-Strips, die die Funktion selbst melden
+        self.music_row = Adw.SwitchRow(title="Sync-to-Sound",
+                                       subtitle="Licht folgt dem Takt der Musik im Raum",
+                                       visible=False)
+        self.music_row.connect("notify::active", self._on_music)
+        lst.append(self.music_row)
         body.append(lst)
 
         # --- Weißlicht
@@ -327,6 +333,8 @@ class LightPage(Adw.NavigationPage):
             self.temp.set_value(st.temp)
             self.hue.set_value(st.hue)
             self.sat.set_value(max(10, st.sat))
+            self.music_row.set_visible(bool(getattr(self.light, "music_supported", False)))
+            self.music_row.set_active(bool(getattr(self.light, "music_on", False)))
         finally:
             self._sync = False
 
@@ -398,6 +406,11 @@ class LightPage(Adw.NavigationPage):
     def _on_power(self, row, _p):
         if not self._sync:
             self.light.set_power(row.get_active())
+            self.sync()
+
+    def _on_music(self, row, _p):
+        if not self._sync and hasattr(self.light, "set_music"):
+            self.light.set_music(row.get_active())
             self.sync()
 
     def _on_mode(self, _btn):
@@ -860,7 +873,9 @@ def state_text(dev, checked: bool) -> str:
         parts = ["An"]
         if st.has_white or st.has_colour:
             parts.append(f"{light_level(st)} %")
-        if st.mode == "colour" and st.has_colour:
+        if getattr(dev, "music_on", False):
+            parts.append("Sync-to-Sound")
+        elif st.mode == "colour" and st.has_colour:
             parts.append(colour_name(st.hue, st.sat))
         elif st.has_temp:
             parts.append(temp_name(st.temp))

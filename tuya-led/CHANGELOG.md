@@ -3,6 +3,13 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.10] – 2026-11-25
+
+### Neu
+- **Sync-to-Sound für Tapo-LED-Strips:** Auf der Lampenseite gibt es den Schalter „Sync-to-Sound“, damit folgt der Strip dem Takt der Musik im Raum. Er erscheint nur bei Strips, die die Funktion selbst melden (Einstellung `music_rhythm_enable`, z. B. Modelle mit eigenem Mikrofon). Bei Modellen, die dafür das Handy-Mikrofon nutzen, geht das nur in der Tapo-App.
+- Bei eingeschaltetem Sync-to-Sound zeigen Kachel und Geräteliste „Sync-to-Sound“ statt der Farbe.
+- `diagnose.py` zeigt bei Tapo-Lichtern alle Musik-Einstellungen, die das Gerät meldet.
+
 ## [3.9.2] – 2026-11-25
 
 ### Behoben

@@ -31,6 +31,21 @@ def versions():
             print(f"{name:25} FEHLT")
 
 
+def print_music_settings(account, ip):
+    """Musik-/Sound-Einstellungen eines Tapo-Lichts zeigen (für Sync-to-Sound)."""
+    from tuya_led.tapo import device_info
+    try:
+        async def read(dev):
+            await dev.update()
+            return device_info(dev)
+        info = account.run(read, ip)
+    except Exception as exc:  # noqa: BLE001
+        print(f"      (Geräteinfos nicht lesbar: {exc})")
+        return
+    music = {k: v for k, v in info.items() if any(w in k.lower() for w in ("music", "rhythm", "sound"))}
+    print(f"      Musik-Einstellungen: {music or 'keine – Sync-to-Sound läuft hier nur über das Handy'}")
+
+
 def main():
     step("Pakete")
     versions()
@@ -68,6 +83,10 @@ def main():
             extra = f"IP={d.get('ip')}  Modell={d.get('model')}" if acc.get("mode") == "tapo" else \
                 f"Local Key={'ja' if d.get('key') else 'NEIN'}"
             print(f"  - {d.get('name')!s:30} Kategorie={d.get('category')!s:8} {extra}")
+            if acc.get("mode") == "tapo" and d.get("category") in ("dd", "dj"):
+                print_music_settings(obj, d.get("ip"))
+        if acc.get("mode") == "tapo":
+            obj.close()   # Verbindungen der Musik-Abfrage wieder schließen
 
     if tuya_ok:
         step("LAN-Scan Tuya (ca. 20 Sekunden)")

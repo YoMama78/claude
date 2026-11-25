@@ -108,6 +108,10 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 - Der Schalter in der Liste schaltet die ganze Gruppe: Er steht auf „an“, sobald mindestens ein Gerät der Gruppe an ist. Ausschalten schaltet dann alle aus.
 - Auf der Gruppenseite schaltest du alle gemeinsam oder jedes Gerät einzeln. Über das Stift-Symbol bearbeitest oder löschst du die Gruppe.
 
+## Sync-to-Sound (Tapo-LED-Strips)
+
+Strips, die selbst auf Musik hören können, bekommen auf der Lampenseite den Schalter **„Sync-to-Sound“**. Er erscheint nur, wenn der Strip die Funktion meldet. Bei Modellen, die dafür das Mikrofon des Handys nutzen, gibt es die Funktion nur in der Tapo-App. Welche Musik-Einstellungen dein Strip meldet, zeigt `diagnose.py`.
+
 ## Tapo-Gerät wird nicht gefunden
 
 Lehnt ein Tapo-Gerät die Anmeldung ab, zeigt die App nach der Suche einen Hinweis mit IP-Adresse. Fast immer hilft dann: in der Tapo-App **Ich → Drittanbieter-Dienste (bzw. Tapo Lab) → Drittanbieter-Kompatibilität** einschalten oder einmal aus- und wieder einschalten. Danach das Gerät in der Tapo-App kurz bedienen und in der LED-Steuerung mit ↻ neu suchen.
