@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import colorsys
+import ipaddress
 import logging
 import math
 import os
@@ -25,11 +26,12 @@ from .devices import (build_device, group_any_on, group_members, group_set,  # n
                       kind_of, member_is_on, member_label, member_set)
 from . import theme  # noqa: E402
 from .camera_sources import TAPO_QUALITIES, load_camera, open_in_player  # noqa: E402
+from .tapo import camera_only_info  # noqa: E402
 from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_to_rgb,  # noqa: E402
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.7.1"
+VERSION = "3.8"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -1373,6 +1375,65 @@ def help_rows(expander: Adw.ExpanderRow, steps: list[str]) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Tapo-Kamera von Hand hinzufügen (nur Live-Bild, ohne Gerätesuche)
+# --------------------------------------------------------------------------- #
+class AddCameraDialog(Adw.Dialog):
+    def __init__(self, win: "MainWindow"):
+        super().__init__(title="Tapo-Kamera hinzufügen", content_width=480, content_height=560)
+        self.win = win
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        cancel = Gtk.Button(label="Abbrechen")
+        cancel.connect("clicked", lambda _b: self.close())
+        header.pack_start(cancel)
+        save = Gtk.Button(label="Hinzufügen", css_classes=["suggested-action"])
+        save.connect("clicked", self._on_save)
+        header.pack_end(save)
+        view.add_top_bar(header)
+        self.banner = Adw.Banner()
+        view.add_top_bar(self.banner)
+
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Für Kameras, die die Gerätesuche nicht findet. Die App zeigt dann nur das "
+                        "Live-Bild (RTSP) – dafür reicht das Kamerakonto aus der Tapo-App: Kamera "
+                        "öffnen → Zahnrad → Erweiterte Einstellungen → Kamerakonto.")
+        self.name_row = Adw.EntryRow(title="Name (z. B. „Kamera Flur“)")
+        self.ip_row = Adw.EntryRow(title="IP-Adresse (z. B. 192.168.178.69)")
+        g.add(self.name_row)
+        g.add(self.ip_row)
+        page.add(g)
+        g = Adw.PreferencesGroup(title="Kamerakonto")
+        self.user_row = Adw.EntryRow(title="Benutzername")
+        self.pw_row = Adw.PasswordEntryRow(title="Passwort")
+        self.codes = [c for c, _ in TAPO_QUALITIES]
+        self.quality_row = Adw.ComboRow(title="Bildqualität",
+                                        model=Gtk.StringList.new([n for _, n in TAPO_QUALITIES]))
+        for w in (self.user_row, self.pw_row, self.quality_row):
+            g.add(w)
+        page.add(g)
+        view.set_content(page)
+        self.set_child(view)
+
+    def _on_save(self, _btn):
+        ip = self.ip_row.get_text().strip()
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            self.banner.set_title("Bitte eine gültige IP-Adresse eingeben, z. B. 192.168.178.69.")
+            self.banner.set_revealed(True)
+            return
+        info = camera_only_info(ip, name=self.name_row.get_text().strip() or None)
+        tapo_acc = next((a["id"] for a in config.load_accounts() if a.get("mode") == "tapo"), "")
+        config.update_device(info["id"], **info, account=tapo_acc, manual=True,
+                             camera_user=self.user_row.get_text().strip(),
+                             camera_password=self.pw_row.get_text(),
+                             camera_quality=self.codes[self.quality_row.get_selected()])
+        self.close()
+        self.win.camera_added(info["id"])
+
+
+# --------------------------------------------------------------------------- #
 # Konten-Dialog
 # --------------------------------------------------------------------------- #
 MODE_INFO = {
@@ -1773,6 +1834,7 @@ class MainWindow(Adw.ApplicationWindow):
         header.pack_start(self.busy_spinner)
         menu = Gio.Menu()
         menu.append("Konten …", "app.account")
+        menu.append("Tapo-Kamera hinzufügen …", "app.add-camera")
         menu.append("Über LED-Steuerung", "app.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
                                        primary=True, tooltip_text="Hauptmenü"))
@@ -1989,6 +2051,8 @@ class MainWindow(Adw.ApplicationWindow):
             acc_id = info.get("account") or (first_tuya if info.get("vendor", "tuya") == "tuya" else None)
             if acc_id in account_ids and acc_id not in results:
                 devices[dev_id] = dict(info, account=acc_id)
+            elif info.get("camera_only") and info.get("manual"):
+                devices[dev_id] = info   # von Hand hinzugefügte Kamera immer behalten
         for acc_id, (vendor, found) in results.items():
             for d in found:
                 entry = dict(saved.get(d["id"], {}))
@@ -2194,6 +2258,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._update_groups()
 
     # ---------------- Navigation ----------------
+    def camera_added(self, dev_id: str):
+        self._apply_devices(config.load_devices())
+        dev = self.lights.get(dev_id)
+        if dev is not None:
+            self.refresh_states([dev])
+            self.view_stack.set_visible_child_name("devices")
+            self.open_light(dev)
+            self.toast(f"„{dev.name}“ hinzugefügt.")
+
     def open_camera(self, dev):
         proc = self.camera_windows.get(dev.id)
         if proc is not None and proc.running:
@@ -2288,6 +2361,7 @@ class TuyaLedApp(Adw.Application):
         add_css(theme.css())
 
         for name, cb, accel in (("account", self._on_account, None),
+                                ("add-camera", lambda *_: AddCameraDialog(self._win()).present(self._win()), None),
                                 ("about", self._on_about, None),
                                 ("refresh", lambda *_: self._win().discover(), "<primary>r"),
                                 ("quit", lambda *_: self.quit(), "<primary>q")):

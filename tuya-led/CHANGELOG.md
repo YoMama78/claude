@@ -3,6 +3,15 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.8] – 2026-11-25
+
+### Behoben
+- **Tapo-Kameras mit neuerer Firmware** lehnten die Steuerungs-Anmeldung von python-kasa ab (Fehler -40211) und fehlten deshalb in der Geräteliste. Sie werden jetzt trotzdem aufgenommen, als reine Live-Bild-Kamera. Das Live-Bild braucht nur RTSP mit dem Kamerakonto. Ob die Kamera erreichbar ist, prüft die App über den Videoport 554.
+- Bei abgelehnten Tapo-Geräten erscheint die Warnung „Unclosed client session“ nicht mehr. Die Verbindung wird jetzt sauber geschlossen.
+
+### Neu
+- **Menü → „Tapo-Kamera hinzufügen …“:** Kameras lassen sich von Hand anlegen, mit Name, IP-Adresse, Kamerakonto und Bildqualität. So hinzugefügte Kameras bleiben auch nach jeder Gerätesuche erhalten.
+
 ## [3.7.1] – 2026-11-23
 
 ### Behoben

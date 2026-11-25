@@ -70,6 +70,32 @@ def describe(dev, host: str) -> dict:
     return info
 
 
+def camera_only_info(host: str, model=None, name: str | None = None) -> dict:
+    """Tapo-Kamera nur für das Live-Bild (ohne Steuerung über python-kasa)."""
+    try:
+        model = str(model) if model else ""
+    except Exception:  # noqa: BLE001
+        model = ""
+    return {
+        "id": f"tapo-cam-{host}",
+        "name": name or f"Tapo-Kamera {host}",
+        "vendor": "tapo",
+        "ip": host,
+        "key": "",
+        "category": "tapo_camera",
+        "model": model or "Kamera",
+        "camera_only": True,
+    }
+
+
+async def _close(dev):
+    """Verbindung eines Geräts schließen (vermeidet „Unclosed client session“)."""
+    try:
+        await dev.disconnect()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def switch_specs(dev) -> tuple[dict, dict, dict]:
     """Befehlssatz im Tuya-Stil (switch/switch_N, cur_power …), Kanalnamen und Werte."""
     functions, status, values, labels = [], [], {}, {}
@@ -157,6 +183,11 @@ class TapoAccount:
                 if "auth" in type(exc).__name__.lower() or "auth" in str(exc).lower():
                     auth_errors += 1
                 log.warning("Tapo %s: %s", host, exc)
+                if _type_name(dev) == "camera":
+                    # Neuere Kamera-Firmware lehnt die Steuerungs-Anmeldung ab (-40211).
+                    # Für das Live-Bild reicht RTSP mit dem Kamerakonto – also trotzdem aufnehmen.
+                    out.append(camera_only_info(host, getattr(dev, "model", None)))
+                await _close(dev)
                 continue
             self._devices[host] = dev
             out.append(describe(dev, host))

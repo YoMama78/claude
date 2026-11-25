@@ -96,7 +96,8 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
   1. In der Tapo-App die Kamera öffnen und dann **Zahnrad → Erweiterte Einstellungen → Kamerakonto** aufrufen. Dort Benutzername und Passwort anlegen. Das ist nicht dein TP-Link-Login.
   2. In der LED-Steuerung auf der Kameraseite unter **Kamerakonto** eintragen und jeweils mit ✓ speichern.
   3. Die **Bildqualität** wählst du zwischen Hoch (HD, `stream1`) und Niedrig (SD, `stream2`). Klappt HD nicht, wechselt das Videofenster automatisch auf SD.
-  - Der Schalter „Kamera aktiv“ schaltet den Privatsphäre-Modus. Erkannt werden Tapo-Kameras mit python-kasa ab Version 0.8.
+  - Neuere Kamera-Firmware lehnt die Steuerung über python-kasa ab (Fehler -40211). Solche Kameras erscheinen trotzdem, als reine Live-Bild-Kamera. Findet die Suche eine Kamera gar nicht, hilft **Menü → „Tapo-Kamera hinzufügen …“** (Name, IP-Adresse, Kamerakonto).
+  - Der Schalter „Kamera aktiv“ schaltet den Privatsphäre-Modus, sofern die Kamera die Steuerung erlaubt. Erkannt werden Tapo-Kameras mit python-kasa ab Version 0.8.
 - Für das Video braucht GStreamer passende Decoder. `install.sh` installiert sie mit: `gstreamer1-plugins-good`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-openh264` und `glib-networking`.
 
 ## Gruppen

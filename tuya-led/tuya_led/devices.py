@@ -2,11 +2,40 @@
 
 from __future__ import annotations
 
-from .backend import GenericDevice, Light, device_kind
+import socket
+
+from .backend import GenericDevice, Light, device_kind, log
 from .tapo import TapoDevice, TapoLight
 
 
+class CameraOnlyDevice(GenericDevice):
+    """Kamera nur für das Live-Bild (RTSP). „Erreichbar“ heißt: Videoport 554 antwortet."""
+    vendor = "tapo"
+    RTSP_PORT = 554
+
+    @property
+    def can_local(self) -> bool:
+        return bool(self.ip)
+
+    def refresh(self):
+        with self._io_lock:
+            ok = False
+            if self.ip:
+                try:
+                    with socket.create_connection((self.ip, self.RTSP_PORT), timeout=2):
+                        ok = True
+                except OSError as exc:
+                    log.info("%s: RTSP-Port nicht erreichbar (%s)", self.name, exc)
+            self.state.online, self.state.transport = ok, ("lokal" if ok else "")
+            return self.state
+
+    def _send(self, changes: dict):
+        raise RuntimeError("Diese Kamera lässt sich nur ansehen, nicht schalten.")
+
+
 def device_class(info: dict):
+    if info.get("camera_only"):
+        return CameraOnlyDevice
     vendor = info.get("vendor", "tuya")
     is_light = device_kind(info.get("category", "")) == "light"
     if vendor == "tapo":
