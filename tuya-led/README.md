@@ -110,7 +110,7 @@ Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20
 
 ## Sync-to-Sound (Tapo-LED-Strips)
 
-Strips, die selbst auf Musik hören können, bekommen auf der Lampenseite den Schalter **„Sync-to-Sound“**. Er erscheint nur, wenn der Strip die Funktion meldet. Bei Modellen, die dafür das Mikrofon des Handys nutzen, gibt es die Funktion nur in der Tapo-App. Welche Musik-Einstellungen dein Strip meldet, zeigt `diagnose.py`.
+Sync-to-Sound startest du in der Tapo-App: Das Handy nimmt den Ton auf und schickt ihn laufend über das WLAN an den Strip. Ohne diesen Datenstrom schaltet der Strip die Funktion nach wenigen Sekunden wieder ab, deshalb hat die LED-Steuerung dafür keinen Schalter. Läuft Sync-to-Sound, zeigen Kachel und Geräteliste das an. Welche Musik-Einstellungen dein Strip meldet, zeigt `diagnose.py`.
 
 ## Tapo-Gerät wird nicht gefunden
 

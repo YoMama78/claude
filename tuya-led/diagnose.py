@@ -43,7 +43,7 @@ def print_music_settings(account, ip):
         print(f"      (Geräteinfos nicht lesbar: {exc})")
         return
     music = {k: v for k, v in info.items() if any(w in k.lower() for w in ("music", "rhythm", "sound"))}
-    print(f"      Musik-Einstellungen: {music or 'keine – Sync-to-Sound läuft hier nur über das Handy'}")
+    print(f"      Musik-Einstellungen: {music or 'keine'}")
 
 
 def main():

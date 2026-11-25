@@ -260,7 +260,10 @@ class TapoAccount:
 # --------------------------------------------------------------------------- #
 # Lampen, Strips, Dimmer
 # --------------------------------------------------------------------------- #
-MUSIC_KEY = "music_rhythm_enable"   # Sync-to-Sound (Strips mit eigenem Mikrofon, z. B. L930)
+# Sync-to-Sound: Der Strip meldet nur, ob es läuft. Den Ton liefert das Handy mit
+# der Tapo-App über das WLAN; ohne diesen Datenstrom schaltet der Strip es nach
+# wenigen Sekunden selbst wieder ab. Die App zeigt den Zustand daher nur an.
+MUSIC_KEY = "music_rhythm_enable"
 
 
 def device_info(dev) -> dict:
@@ -277,12 +280,7 @@ def device_info(dev) -> dict:
 
 class TapoLight(Light):
     vendor = "tapo"
-    music_supported = False   # Sync-to-Sound wird nur gezeigt, wenn das Gerät es meldet
-    music_on = False
-
-    def set_music(self, on: bool):
-        self.music_on = bool(on)
-        self.apply({"music": bool(on)})
+    music_on = False          # Sync-to-Sound läuft gerade (aus der Tapo-App gestartet)
 
     @property
     def can_local(self) -> bool:
@@ -329,7 +327,6 @@ class TapoLight(Light):
             st.hue, st.sat, st.val = int(h), int(s), int(v)
         st.mode = "colour" if st.has_colour and not (st.has_temp and kelvin) else "white"
         info = device_info(dev)
-        self.music_supported = MUSIC_KEY in info
         self.music_on = bool(info.get(MUSIC_KEY, False))
 
     def _send(self, cmd: dict):
@@ -338,10 +335,6 @@ class TapoLight(Light):
             self.state.online, self.state.transport = True, "lokal"
 
     async def _write(self, dev, cmd: dict):
-        if "music" in cmd:
-            await dev._query_helper("set_device_info", {MUSIC_KEY: bool(cmd["music"])})
-            if set(cmd) == {"music"}:
-                return
         if "on" in cmd and not cmd["on"]:
             await dev.turn_off()
             return

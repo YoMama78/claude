@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.10.1] – 2026-11-25
+
+### Behoben
+- **Sync-to-Sound-Schalter entfernt:** Der Schalter ließ sich einschalten, sprang aber nach wenigen Sekunden von selbst zurück. Grund: Tapo-Strips haben kein eigenes Mikrofon. Den Ton nimmt das Handy mit der Tapo-App auf und schickt ihn laufend über das WLAN an den Strip. Fehlt dieser Datenstrom, schaltet der Strip die Funktion selbst wieder ab. Starte Sync-to-Sound deshalb in der Tapo-App. Läuft es dort, zeigen Kachel und Geräteliste der LED-Steuerung weiterhin „Sync-to-Sound“ an.
+
 ## [3.10] – 2026-11-25
 
 ### Neu
