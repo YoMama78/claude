@@ -44,6 +44,7 @@ def main():
     all_ids = {}
     tuya_ok = False
     for acc in accounts:
+        obj = None
         name = acc.get("label") or acc["id"]
         print(f"\n--- {name}  [{MODES.get(acc.get('mode'), acc.get('mode'))}, id={acc['id']}]")
         try:
@@ -55,6 +56,10 @@ def main():
         except Exception as exc:  # noqa: BLE001
             print("FEHLER:", exc)
             continue
+        finally:
+            # offene Tapo-Verbindungen schließen (sonst „Unclosed client session“)
+            if acc.get("mode") == "tapo" and "obj" in locals() and hasattr(obj, "close"):
+                obj.close()
         if acc.get("mode") != "tapo":
             tuya_ok = True
         print(f"{len(found)} Gerät(e):")

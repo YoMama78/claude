@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.9"
+VERSION = "3.9.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -2427,6 +2427,13 @@ class TuyaLedApp(Adw.Application):
 
     def do_activate(self):
         self._win().present()
+
+    def do_shutdown(self):
+        win = self.props.active_window
+        for acc in (getattr(win, "accounts", {}) or {}).values():
+            if hasattr(acc, "close"):
+                acc.close(timeout=3)   # Tapo-Verbindungen sauber schließen
+        Adw.Application.do_shutdown(self)
 
     def _win(self) -> MainWindow:
         return self.props.active_window or MainWindow(self)

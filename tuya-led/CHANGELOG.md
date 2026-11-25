@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.9.1] – 2026-11-25
+
+### Behoben
+- Am Ende von `diagnose.py` erschien mehrfach die harmlose Meldung „Unclosed client session“. Die Verbindungen zu Tapo-Geräten werden jetzt sauber geschlossen, im Diagnose-Skript auch nach einem Fehler und in der App beim Beenden.
+
 ## [3.9] – 2026-11-25
 
 ### Neu

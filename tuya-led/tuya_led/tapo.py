@@ -213,6 +213,17 @@ class TapoAccount:
             self._devices[host] = dev
         return dev
 
+    def close(self, timeout: int = 10) -> None:
+        """Alle offenen Geräteverbindungen schließen (z. B. beim Beenden)."""
+        async def _close_all():
+            for dev in list(self._devices.values()):
+                await _close(dev)
+            self._devices.clear()
+        try:
+            _Loop.run(_close_all(), timeout)
+        except Exception:  # noqa: BLE001
+            pass
+
     def run(self, func, host: str, timeout: int = 15):
         """Führt func(device) (Koroutine) aus; bei Fehlern einmal neu verbinden."""
         async def _go():
