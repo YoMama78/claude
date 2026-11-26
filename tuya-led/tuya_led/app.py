@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.11.1"
+VERSION = "3.11.2"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -367,7 +367,7 @@ class LightPage(Adw.NavigationPage):
             self.temp.set_value(st.temp)
             self.hue.set_value(st.hue)
             self.sat.set_value(max(10, st.sat))
-            if not self._hex_focus.get_contains_focus():   # nicht beim Tippen überschreiben
+            if not self._hex_focus.get_property("contains-focus"):   # nicht beim Tippen überschreiben
                 self.hex_entry.set_text(state_hex(st))
         finally:
             self._sync = False
@@ -475,7 +475,7 @@ class LightPage(Adw.NavigationPage):
         # Erst kurz warten: Ein Klick auf „Übernehmen“ nimmt dem Feld den Fokus,
         # und die eingetippte Farbe darf vorher nicht überschrieben werden.
         def later():
-            if not self._hex_focus.get_contains_focus():
+            if not self._hex_focus.get_property("contains-focus"):
                 self.sync()
             return False
         GLib.timeout_add(300, later)
@@ -2439,7 +2439,12 @@ class MainWindow(Adw.ApplicationWindow):
         threading.Thread(target=work, daemon=True).start()
 
     def open_light(self, light: Light):
-        page = LightPage(self, light) if isinstance(light, Light) else DevicePage(self, light)
+        try:
+            page = LightPage(self, light) if isinstance(light, Light) else DevicePage(self, light)
+        except Exception as exc:  # noqa: BLE001 – lieber Hinweis als stilles Nichts
+            log.exception("Geräteseite für %s lässt sich nicht öffnen", light.name)
+            self.toast(f"Seite von „{light.name}“ lässt sich nicht öffnen: {exc}")
+            return
         self.pages[light.id] = page
         self.nav.push(page)
         self.refresh_states([light])

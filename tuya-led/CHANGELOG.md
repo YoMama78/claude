@@ -3,6 +3,14 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.11.2] – 2026-11-26
+
+### Behoben
+- **Lampenseite öffnete sich nicht mehr:** Seit 3.11.1 passierte beim Antippen einer Lampe nichts. Die Prüfung, ob du gerade im HEX-Feld tippst, nutzte einen Funktionsnamen, den GTK nicht kennt. Dadurch brach der Aufbau der Seite ab.
+
+### Geändert
+- Lässt sich eine Geräteseite nicht öffnen, erscheint jetzt ein Hinweis mit dem Grund statt gar keiner Reaktion.
+
 ## [3.11.1] – 2026-11-26
 
 ### Behoben
