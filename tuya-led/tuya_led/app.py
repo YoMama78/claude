@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.11"
+VERSION = "3.11.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -96,8 +96,10 @@ def add_css(text: str) -> Gtk.CssProvider:
         provider.load_from_string(text)
     else:
         provider.load_from_data(text.encode(), -1)
+    # Über USER-Priorität: Ein eigenes ~/.config/gtk-4.0/gtk.css (z. B. ein Gruvbox-Theme)
+    # würde sonst die Regler der App überdecken.
     Gtk.StyleContext.add_provider_for_display(
-        Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
     return provider
 
 
@@ -309,11 +311,9 @@ class LightPage(Adw.NavigationPage):
         self.hex_entry.update_property([Gtk.AccessibleProperty.LABEL], ["HEX-Code der Farbe"])
         self.hex_entry.connect("activate", self._on_hex)
         self.hex_entry.connect("changed", lambda e: e.remove_css_class("error"))
-        self._hex_editing = False
-        focus = Gtk.EventControllerFocus()
-        focus.connect("enter", lambda *_a: setattr(self, "_hex_editing", True))
-        focus.connect("leave", lambda *_a: (setattr(self, "_hex_editing", False), self.sync()))
-        self.hex_entry.add_controller(focus)
+        self._hex_focus = Gtk.EventControllerFocus()
+        self._hex_focus.connect("leave", self._on_hex_leave)
+        self.hex_entry.add_controller(self._hex_focus)
         hex_row.append(self.hex_entry)
         hex_btn = Gtk.Button(label="Übernehmen", css_classes=["quick"], valign=Gtk.Align.CENTER)
         hex_btn.connect("clicked", lambda _b: self._on_hex(self.hex_entry))
@@ -367,7 +367,7 @@ class LightPage(Adw.NavigationPage):
             self.temp.set_value(st.temp)
             self.hue.set_value(st.hue)
             self.sat.set_value(max(10, st.sat))
-            if not self._hex_editing:
+            if not self._hex_focus.get_contains_focus():   # nicht beim Tippen überschreiben
                 self.hex_entry.set_text(state_hex(st))
         finally:
             self._sync = False
@@ -471,14 +471,23 @@ class LightPage(Adw.NavigationPage):
             self.light.set_colour(int(self.hue.get_value()), int(self.sat.get_value()))
             self.sync()
 
+    def _on_hex_leave(self, *_args):
+        # Erst kurz warten: Ein Klick auf „Übernehmen“ nimmt dem Feld den Fokus,
+        # und die eingetippte Farbe darf vorher nicht überschrieben werden.
+        def later():
+            if not self._hex_focus.get_contains_focus():
+                self.sync()
+            return False
+        GLib.timeout_add(300, later)
+
     def _on_hex(self, entry):
         hsv = parse_hex(entry.get_text())
         if hsv is None:
             entry.add_css_class("error")
             self.win.toast("Bitte einen HEX-Code wie #FF8800 eingeben.")
             return
-        self._hex_editing = False
         self._pick_colour(*hsv)
+        entry.set_text(state_hex(self.light.state))
 
     def _pick_colour(self, h, s, val=None):
         self.light.set_colour(h, s, val)

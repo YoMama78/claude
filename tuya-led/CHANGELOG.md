@@ -3,6 +3,12 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.11.1] – 2026-11-26
+
+### Behoben
+- **„Übernehmen“ beim HEX-Code:** Der Klick auf den Knopf nahm dem Feld den Fokus, und die App schrieb sofort wieder die alte Farbe hinein, bevor der neue Code gelesen wurde. Jetzt übernimmt der Knopf den eingetippten Code genauso wie Enter.
+- **Farbregler wieder mit sichtbarem Verlauf:** Links vom Knopf erschien weiterhin eine einfarbige Füllung, und die Knöpfe zeigten nicht ihre Farbe. Ursache war ein eigenes GTK-Theme (`~/.config/gtk-4.0/gtk.css`): Es hat Vorrang vor den Regeln einer App und überdeckte die Regler. Das Design der LED-Steuerung hat jetzt Vorrang vor solchen Themes, betrifft aber nur das eigene Fenster.
+
 ## [3.11] – 2026-11-26
 
 ### Neu
