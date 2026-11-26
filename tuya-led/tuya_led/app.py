@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.11.3"
+VERSION = "3.11.4"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -1871,7 +1871,7 @@ class AccountDialog(Adw.Dialog):
 # --------------------------------------------------------------------------- #
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, default_width=620, default_height=880,
+        super().__init__(application=app, default_width=620, default_height=960,
                          title="LED-Steuerung")
         self.accounts: dict = {}   # Konto-ID -> Konto-Objekt
         self.lights: dict[str, Light] = {}

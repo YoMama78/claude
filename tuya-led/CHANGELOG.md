@@ -3,6 +3,12 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.11.4] – 2026-11-26
+
+### Geändert
+- **Höheres Startfenster:** Das Fenster öffnet sich jetzt 960 statt 880 Pixel hoch. Bei vier Gruppen und sechs Favoriten war die unterste Kachel („Weitere Favoriten …“) bisher abgeschnitten.
+- **Eigenes App-Symbol:** Der Starter im GNOME-Menü nutzt jetzt das Symbol `tuya-led` statt des allgemeinen Helligkeitssymbols (`Icon=tuya-led` in der .desktop-Datei). Nach `./install.sh` wird die neue .desktop-Datei übernommen.
+
 ## [3.11.3] – 2026-11-26
 
 ### Behoben
