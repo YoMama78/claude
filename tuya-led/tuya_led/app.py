@@ -28,10 +28,10 @@ from . import theme  # noqa: E402
 from .camera_sources import TAPO_QUALITIES, load_camera, open_in_player  # noqa: E402
 from .tapo import camera_only_info  # noqa: E402
 from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_to_rgb,  # noqa: E402
-                      hue_rgb, light_level, light_rgb)
+                      hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.10.1"
+VERSION = "3.11"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -69,6 +69,25 @@ def caption(text: str, margin_top: int = 0) -> Gtk.Label:
 
 def hex_rgb(rgb) -> str:
     return "#%02x%02x%02x" % tuple(int(max(0, min(1, c)) * 255) for c in rgb)
+
+
+def parse_hex(text: str):
+    """„#FF8800“, „ff8800“ oder „#F80“ → (Farbton 0–360, Sättigung 0–100, Helligkeit 1–100)."""
+    t = text.strip().lstrip("#")
+    if len(t) == 3:
+        t = "".join(c * 2 for c in t)
+    if len(t) != 6 or any(c not in "0123456789abcdefABCDEF" for c in t):
+        return None
+    r, g, b = (int(t[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, sat, v = colorsys.rgb_to_hsv(r, g, b)
+    return round(h * 360) % 360, round(sat * 100), max(1, round(v * 100))
+
+
+def state_hex(st) -> str:
+    """Die eingestellte Farbe einer Lampe als HEX-Code (Farbton, Sättigung, Helligkeit)."""
+    rgb = colorsys.hsv_to_rgb((st.hue % 360) / 360, max(0, min(100, st.sat)) / 100,
+                              max(1, min(100, st.val)) / 100)
+    return "#%02X%02X%02X" % tuple(round(c * 255) for c in rgb)
 
 
 def add_css(text: str) -> Gtk.CssProvider:
@@ -166,6 +185,7 @@ class LightPage(Adw.NavigationPage):
         LightPage._counter += 1
         n = LightPage._counter
         self._bri_class, self._sat_class = f"bri-{n}", f"sat-{n}"
+        self._hue_class, self._temp_class = f"hue-{n}", f"temp-{n}"
         self._css = add_css("")
         self._saved_sig = None
 
@@ -220,6 +240,7 @@ class LightPage(Adw.NavigationPage):
         self.white_box.append(caption("Farbtemperatur"))
         self.temp = make_scale(0, 100, "big-scale")
         self.temp.add_css_class("temp-scale")
+        self.temp.add_css_class(self._temp_class)
         self.temp.connect("value-changed", self._on_temp)
         self.white_box.append(self.temp)
         quick = Gtk.Box(spacing=8, homogeneous=True, margin_top=4)
@@ -271,6 +292,7 @@ class LightPage(Adw.NavigationPage):
         panel.append(Gtk.Label(label="Farbton", xalign=0, css_classes=["disc-label"]))
         self.hue = make_scale(0, 360, "big-scale")
         self.hue.add_css_class("hue-scale")
+        self.hue.add_css_class(self._hue_class)
         self.hue.connect("value-changed", self._on_custom)
         panel.append(self.hue)
         panel.append(Gtk.Label(label="Sättigung", xalign=0, css_classes=["disc-label"], margin_top=4))
@@ -279,6 +301,24 @@ class LightPage(Adw.NavigationPage):
         self.sat.add_css_class(self._sat_class)
         self.sat.connect("value-changed", self._on_custom)
         panel.append(self.sat)
+        hex_row = Gtk.Box(spacing=10, margin_top=6)
+        hex_row.append(Gtk.Label(label="HEX-Code", xalign=0, hexpand=True, css_classes=["disc-label"]))
+        self.hex_entry = Gtk.Entry(max_length=7, width_chars=9, max_width_chars=9,
+                                   placeholder_text="#FF8800", css_classes=["hex-entry"],
+                                   valign=Gtk.Align.CENTER)
+        self.hex_entry.update_property([Gtk.AccessibleProperty.LABEL], ["HEX-Code der Farbe"])
+        self.hex_entry.connect("activate", self._on_hex)
+        self.hex_entry.connect("changed", lambda e: e.remove_css_class("error"))
+        self._hex_editing = False
+        focus = Gtk.EventControllerFocus()
+        focus.connect("enter", lambda *_a: setattr(self, "_hex_editing", True))
+        focus.connect("leave", lambda *_a: (setattr(self, "_hex_editing", False), self.sync()))
+        self.hex_entry.add_controller(focus)
+        hex_row.append(self.hex_entry)
+        hex_btn = Gtk.Button(label="Übernehmen", css_classes=["quick"], valign=Gtk.Align.CENTER)
+        hex_btn.connect("clicked", lambda _b: self._on_hex(self.hex_entry))
+        hex_row.append(hex_btn)
+        panel.append(hex_row)
         self.saved_flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=10,
                                       row_spacing=10, max_children_per_line=10, margin_top=6)
         panel.append(self.saved_flow)
@@ -327,6 +367,8 @@ class LightPage(Adw.NavigationPage):
             self.temp.set_value(st.temp)
             self.hue.set_value(st.hue)
             self.sat.set_value(max(10, st.sat))
+            if not self._hex_editing:
+                self.hex_entry.set_text(state_hex(st))
         finally:
             self._sync = False
 
@@ -357,9 +399,14 @@ class LightPage(Adw.NavigationPage):
         self._fill_saved()
 
         update_css(self._css,
-                   f".{self._bri_class} highlight {{ background-color: {hex_rgb(rgb)}; }}\n"
-                   f".{self._sat_class} trough {{ background-image: linear-gradient(to right, "
-                   f"{hex_rgb(hue_rgb(st.hue, 10))}, {hex_rgb(hue_rgb(st.hue, 100))}); }}")
+                   f"scale.{self._bri_class} > trough > highlight {{ background-color: {hex_rgb(rgb)}; }}\n"
+                   f"scale.{self._sat_class} > trough {{ background-image: linear-gradient(to right, "
+                   f"{hex_rgb(hue_rgb(st.hue, 10))}, {hex_rgb(hue_rgb(st.hue, 100))}); }}\n"
+                   # Knöpfe zeigen die Farbe an ihrer Position
+                   f"scale.{self._bri_class} > trough > slider {{ background: {hex_rgb(rgb)}; }}\n"
+                   f"scale.{self._hue_class} > trough > slider {{ background: {hex_rgb(hue_rgb(st.hue, 100))}; }}\n"
+                   f"scale.{self._sat_class} > trough > slider {{ background: {hex_rgb(hue_rgb(st.hue, st.sat))}; }}\n"
+                   f"scale.{self._temp_class} > trough > slider {{ background: {hex_rgb(white_rgb(st.temp))}; }}")
         conn = {"lokal": f"Lokal verbunden, {self.light.ip}"
                          f"{', Protokoll ' + self.light.version if self.light.vendor == 'tuya' else ''}",
                 "cloud": "Über die Cloud verbunden"}.get(st.transport, "Nicht erreichbar")
@@ -423,6 +470,15 @@ class LightPage(Adw.NavigationPage):
         if not self._sync:
             self.light.set_colour(int(self.hue.get_value()), int(self.sat.get_value()))
             self.sync()
+
+    def _on_hex(self, entry):
+        hsv = parse_hex(entry.get_text())
+        if hsv is None:
+            entry.add_css_class("error")
+            self.win.toast("Bitte einen HEX-Code wie #FF8800 eingeben.")
+            return
+        self._hex_editing = False
+        self._pick_colour(*hsv)
 
     def _pick_colour(self, h, s, val=None):
         self.light.set_colour(h, s, val)

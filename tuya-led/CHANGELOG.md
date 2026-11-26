@@ -3,6 +3,14 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.11] – 2026-11-26
+
+### Neu
+- **HEX-Code für Farben:** Unter „Eigene Farbe“ gibt es das Feld „HEX-Code“. Gib dort eine Farbe wie `#FF8800`, `ff8800` oder `#F80` ein und bestätige mit Enter oder „Übernehmen“. Das Feld zeigt immer den HEX-Code der aktuellen Farbe an. Dunkle Codes wie `#331100` dimmen die Lampe entsprechend, weil der Code auch die Helligkeit enthält.
+
+### Geändert
+- **Schieberegler zeigen ihre Farbe durchgehend:** Bei Farbton, Sättigung und Farbtemperatur ist der Verlauf jetzt auch links vom Knopf sichtbar und wird nicht mehr von der grünen Akzentfarbe überdeckt. Die Knöpfe selbst sind größer und zeigen die Farbe an ihrer Position. Beim Helligkeitsregler hat der Knopf die Farbe, in der die Lampe gerade leuchtet.
+
 ## [3.10.1] – 2026-11-25
 
 ### Behoben

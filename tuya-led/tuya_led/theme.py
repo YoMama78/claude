@@ -68,11 +68,18 @@ flowboxchild.fav-child:focus-visible {{ outline: 2px solid {GREEN}; outline-offs
 .disc-value {{ font-size: 54px; font-weight: 300; letter-spacing: -1px;
                font-feature-settings: "tnum"; color: {TEXT_STRONG}; }}
 .disc-label {{ color: #d5c4a1; }}
-.big-scale trough {{ min-height: 12px; border-radius: 999px; background-color: #504945; }}
-.big-scale highlight {{ border-radius: 999px; }}
-.hue-scale trough {{ background-image: linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }}
-.temp-scale trough {{ background-image: linear-gradient(to right,#ffaa5a,#fff0e0,#c8deff); }}
-.hue-scale highlight, .temp-scale highlight, .sat-scale highlight {{ background: transparent; }}
+scale.big-scale > trough {{ min-height: 12px; border-radius: 999px; background-color: #504945; }}
+scale.big-scale > trough > highlight {{ border-radius: 999px; }}
+scale.hue-scale > trough {{ background-image: linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }}
+scale.temp-scale > trough {{ background-image: linear-gradient(to right,#ffaa5a,#fff0e0,#c8deff); }}
+/* Farbregler: links vom Knopf bleibt der Verlauf sichtbar (keine Akzent-Füllung) */
+scale.hue-scale > trough > highlight, scale.temp-scale > trough > highlight,
+scale.sat-scale > trough > highlight {{ background-color: transparent; background-image: none;
+                                         box-shadow: none; border-color: transparent; }}
+scale.big-scale > trough > slider {{ min-width: 24px; min-height: 24px; margin: -6px;
+                                     background: {TEXT_STRONG}; border: 3px solid {BG};
+                                     box-shadow: 0 1px 4px rgba(0,0,0,0.5); }}
+.hex-entry {{ font-family: monospace; font-feature-settings: "tnum"; }}
 .segmented {{ background: {BG}; border-radius: 10px; padding: 3px; }}
 .segmented button {{ border-radius: 8px; min-height: 32px; padding: 0 14px; background: transparent;
                      box-shadow: none; color: #d5c4a1; }}

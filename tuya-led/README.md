@@ -4,7 +4,7 @@ Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen
 
 - **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
 - **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.
-- Ein/Aus, Helligkeit, Farbtemperatur, Farbton und Sättigung, Farb-Presets, eigene Farbe per Farbdialog, „Alle an/aus“.
+- Ein/Aus, Helligkeit, Farbtemperatur, Farbton und Sättigung, Farb-Presets, eigene Farbe per Regler oder HEX-Code, „Alle an/aus“.
 - Unterstützt neue (DP 20–24) und ältere (DP 1–5) Tuya-Leuchten.
 - **Steckdosen & Schalter**: ein Schalter pro Kanal (auch Leisten und USB-Ports), Leistung/Spannung/Strom/Verbrauch, Countdown, Verhalten nach Stromausfall, Kindersicherung.
 - **Alle anderen Geräte**: Die Detailansicht baut sich aus den Tuya-Gerätedaten selbst auf. Schalter, Auswahlfelder, Regler und Buttons (z. B. Öffnen/Stopp/Schließen) zum Steuern, dazu alle Messwerte nur zum Ablesen.
@@ -21,7 +21,7 @@ Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Ger
 - **Lampenseite**: In der Mitte leuchtet eine Scheibe mit Helligkeitsring. Für Weißlicht gibt es Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt). Im Farbmodus gibt es:
   - zehn vorgefertigte Farben
   - vier Stimmungen (Abendrot, Tiefsee, Polarlicht, Kerzenschein), die Farbe und Helligkeit zusammen setzen
-  - eigene Farben über Farbton und Sättigung, mit „Farbe merken“. Bis zu acht Farben je Lampe; ein Rechtsklick entfernt eine.
+  - eigene Farben über Farbton und Sättigung oder als HEX-Code (z. B. `#FF8800`), mit „Farbe merken“. Bis zu acht Farben je Lampe; ein Rechtsklick entfernt eine.
 - **Steckdosen und Leisten**: Jede Steckdose ist als Schuko-Dose gezeichnet und schaltet per Klick. Dazu kommen „Alle ein-/ausschalten“ und große Verbrauchswerte.
 - **Alle Geräte**: Lampen haben einen kleinen Farbpunkt, der in ihrer Lichtfarbe leuchtet. Der Untertitel zeigt den Zustand, z. B. „An, 70 %, warmweiß“.
 
