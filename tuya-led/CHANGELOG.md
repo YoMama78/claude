@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.11.3] – 2026-11-26
+
+### Behoben
+- **Leere Rubrik „Einstellungen“:** Bei Steckdosen und Leisten ohne einstellbare Optionen (z. B. kein Countdown, keine Kindersicherung) stand die Überschrift „Einstellungen“ ohne Inhalt auf der Geräteseite. Sie erscheint jetzt nur noch, wenn es darunter auch etwas einzustellen gibt. Ursache: Die App hat die Schuko-Dosen und die Verbrauchsanzeige fälschlich zu den Einstellungen gezählt.
+
 ## [3.11.2] – 2026-11-26
 
 ### Behoben

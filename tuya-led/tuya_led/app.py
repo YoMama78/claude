@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.11.2"
+VERSION = "3.11.3"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -727,6 +727,7 @@ class DevicePage(Adw.NavigationPage):
 
         # Einstellungen
         g = Adw.PreferencesGroup(title="Einstellungen")
+        settings_rows = 0
         for code, f in sorted(funcs.items()):
             vals, typ = f["values"], f["type"]
             if typ == "Enum" and set(vals.get("range", [])) & BUTTON_ENUMS:
@@ -738,6 +739,7 @@ class DevicePage(Adw.NavigationPage):
                     box.append(b)
                 row.add_suffix(box)
                 g.add(row)
+                settings_rows += 1
             elif typ == "Enum" and vals.get("range"):
                 opts = list(vals["range"])
                 row = Adw.ComboRow(title=dev.label(code),
@@ -745,6 +747,7 @@ class DevicePage(Adw.NavigationPage):
                 row.connect("notify::selected",
                             lambda r, _p, c=code, o=opts: self._set(c, o[r.get_selected()]))
                 g.add(row)
+                settings_rows += 1
                 self.widgets[code] = ("enum", row, opts)
             elif typ == "Integer" and code.startswith("countdown"):
                 row = Adw.ComboRow(title=dev.label(code),
@@ -752,6 +755,7 @@ class DevicePage(Adw.NavigationPage):
                 row.connect("notify::selected", lambda r, _p, c=code: self._set(
                     c, COUNTDOWN_OPTIONS[r.get_selected()][0]))
                 g.add(row)
+                settings_rows += 1
                 self.widgets[code] = ("countdown", row, None)
             elif typ == "Integer" and "max" in vals:
                 lo, hi = int(vals.get("min", 0)), int(vals["max"])
@@ -763,10 +767,11 @@ class DevicePage(Adw.NavigationPage):
                 scale.connect("value-changed", lambda s, c=code, r=row: self._on_scale(c, s, r))
                 row.add_suffix(scale)
                 g.add(row)
+                settings_rows += 1
                 self.widgets[code] = ("int", scale, row)
-        if self.widgets.keys() - set(bools) or any(
-                f["type"] == "Enum" and set(f["values"].get("range", [])) & BUTTON_ENUMS
-                for f in funcs.values()):
+        # Nur anzeigen, wenn wirklich Zeilen drin sind (Schuko-Dosen und Verbrauch
+        # stehen in self.widgets, gehören aber nicht in diese Gruppe)
+        if settings_rows:
             self._groups.append(g)
 
         # Messwerte / Status (nur lesbar)
