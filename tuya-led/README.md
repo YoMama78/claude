@@ -141,6 +141,21 @@ Lehnt ein Tapo-Gerät die Anmeldung ab, zeigt die App nach der Suche einen Hinwe
 
 `~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort und WiZ-Signierschlüssel) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
+## Programmaufbau
+
+Jeder Hersteller hat sein eigenes Modul in `tuya_led/`, alle bauen auf demselben Unterbau auf:
+
+| Datei | Inhalt |
+|---|---|
+| `backend.py` | Gemeinsamer Unterbau: Lampenzustand, Basisklassen für Lampen und Geräte (Befehle sammeln und im Hintergrund senden), Gerätetypen, Anzeigetexte, Fabrik für Konten |
+| `tuya.py` | Tuya / Smart Life: Cloud-Konten, QR-Anmeldung, LAN-Suche, lokale Steuerung über tinytuya mit Cloud-Rückfall |
+| `tapo.py` | TP-Link Tapo / Kasa über python-kasa, inkl. Kamera schwenken |
+| `wiz.py` | Philips WiZ über pywizlight |
+| `ledvance.py` | Ledvance / Osram Smart+ WiFi (baut auf `tuya.py` auf) |
+| `devices.py` | Wählt zu jedem gespeicherten Gerät die passende Klasse (auch fürs OpenDeck-Plugin) |
+| `app.py`, `widgets.py`, `theme.py` | Oberfläche |
+| `config.py` | Konten, Geräte, Gruppen, Favoriten unter `~/.config/tuya-led/` |
+
 ## Fehlersuche
 
 - **„Über Tuya-Cloud“ statt „Lokal“**: Der LAN-Scan hat das Gerät nicht gefunden. Häufige Gründe: anderes Subnetz/VLAN, Gast-WLAN oder eine Firewall, die UDP 6666/6667 blockiert.

@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.append(str(Path.home() / ".local/share/tuya-led"))
 
 from tuya_led import config  # noqa: E402
-from tuya_led.backend import make_account, scan_lan  # noqa: E402
+from tuya_led.backend import make_account  # noqa: E402
+from tuya_led.tuya import scan_lan  # noqa: E402
 
 MODES = {"smartlife": "Smart-Life-App", "developer": "Tuya-Developer-Projekt", "tapo": "TP-Link Tapo"}
 

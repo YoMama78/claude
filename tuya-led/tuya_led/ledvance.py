@@ -1,4 +1,4 @@
-"""Ledvance / Osram Smart+ WiFi – technisch Tuya-Geräte, rein lokal über tinytuya.
+"""Ledvance / Osram Smart+ WiFi – technisch Tuya-Geräte, rein lokal (baut auf tuya.py auf).
 
 Ledvance-Geräte stecken in der Ledvance-App, nicht in Smart Life. Die Cloud-Anmeldung
 der App hilft hier deshalb nicht. Dafür zeigt die Ledvance-App Geräte-ID und
@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import tinytuya
 
-from .backend import GenericDevice, Light, log, scan_lan
+from .backend import log
+from .tuya import TuyaDevice, TuyaLight, scan_lan
 
 VERSIONS = ("3.5", "3.4", "3.3", "3.1")
 
@@ -131,11 +132,11 @@ class LedvanceAccount:
         return out
 
 
-class LedvanceLight(Light):
+class LedvanceLight(TuyaLight):
     vendor = "ledvance"
 
 
-class LedvanceDevice(GenericDevice):
+class LedvanceDevice(TuyaDevice):
     vendor = "ledvance"
 
     def label(self, code) -> str:

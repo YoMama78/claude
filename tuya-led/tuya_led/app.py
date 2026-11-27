@@ -19,9 +19,9 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import config  # noqa: E402
-from .backend import (CAMERA_CATEGORIES, GenericDevice, Light, TuyaAccount, device_kind,  # noqa: E402
-                      enum_name, format_value, make_account, qr_login_poll, qr_login_start,
-                      scan_lan)
+from .backend import (CAMERA_CATEGORIES, GenericDevice, Light, device_kind,  # noqa: E402
+                      enum_name, format_value, make_account)
+from .tuya import qr_login_poll, qr_login_start, scan_lan  # noqa: E402
 from .devices import (build_device, group_any_on, group_members, group_set,  # noqa: E402
                       kind_of, member_is_on, member_label, member_set)
 from . import theme  # noqa: E402
@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.12.0"
+VERSION = "3.12.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)

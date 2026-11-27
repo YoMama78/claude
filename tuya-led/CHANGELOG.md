@@ -3,6 +3,12 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.12.1] – 2026-11-27
+
+### Geändert
+- **Eigene Datei für Tuya:** Die Tuya-Anbindung (Cloud-Konten, Smart-Life-Anmeldung, LAN-Suche, lokale Steuerung) liegt jetzt in `tuya.py`, wie Tapo (`tapo.py`), WiZ (`wiz.py`) und Ledvance (`ledvance.py`). `backend.py` enthält nur noch den gemeinsamen Unterbau aller Hersteller. In der App ändert sich nichts. Technisch: Tuya-Lampen und -Geräte heißen jetzt `TuyaLight` und `TuyaDevice`; `Light` und `GenericDevice` sind die Basisklassen. Alte Importe wie `from tuya_led.backend import scan_lan` funktionieren weiter.
+- README: neuer Abschnitt „Programmaufbau“ mit allen Modulen.
+
 ## [3.12.0] – 2026-11-27
 
 ### Neu

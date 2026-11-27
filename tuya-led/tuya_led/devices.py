@@ -7,6 +7,7 @@ import socket
 from .backend import GenericDevice, Light, device_kind, log
 from .ledvance import LedvanceDevice, LedvanceLight
 from .tapo import TapoDevice, TapoLight
+from .tuya import TuyaDevice, TuyaLight
 from .wiz import WizLight, WizSocket
 
 
@@ -46,7 +47,7 @@ def device_class(info: dict):
         return WizLight if is_light else WizSocket
     if vendor == "ledvance":
         return LedvanceLight if is_light else LedvanceDevice
-    return Light if is_light else GenericDevice
+    return TuyaLight if is_light else TuyaDevice
 
 
 def resolve_account(info: dict, accounts: dict):
@@ -77,7 +78,7 @@ def build_device(dev_id: str, info: dict, accounts: dict, existing=None, on_erro
     dev.account = resolve_account(info, accounts)
     if info.get("vendor") == "ledvance":
         dev.account = None   # nur lokal – das „Konto“ sammelt bloß die Geräte
-    if type(dev) in (GenericDevice, LedvanceDevice):
+    if isinstance(dev, TuyaDevice):   # Tuya und Ledvance
         dev.set_meta(info.get("mapping") or {}, info.get("specs") or {})
     elif isinstance(dev, TapoDevice) and info.get("specs"):
         dev.set_tapo_meta(info["specs"], info.get("labels") or {})
