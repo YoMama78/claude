@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.11.4"
+VERSION = "3.12.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -328,6 +328,7 @@ class LightPage(Adw.NavigationPage):
         # --- Verbindung
         conn = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         self.conn_row = Adw.ExpanderRow(title="Verbindung")
+        self.conn_row.add_row(name_row(light, self.win))
         self.ip_row = Adw.EntryRow(title="IP-Adresse", show_apply_button=True)
         self.ip_row.set_text(light.ip or "")
         self.ip_row.connect("apply", self._on_conn_apply)
@@ -337,7 +338,7 @@ class LightPage(Adw.NavigationPage):
         if light.version in self.versions:
             self.ver_row.set_selected(self.versions.index(light.version))
         self.ver_row.connect("notify::selected", self._on_conn_apply)
-        self.ver_row.set_visible(light.vendor == "tuya")
+        self.ver_row.set_visible(uses_tuya_protocol(light))
         self.conn_row.add_row(self.ver_row)
         self.conn_row.add_row(Adw.ActionRow(title="Gerät", subtitle=GLib.markup_escape_text(
             device_subtitle(light)), css_classes=["property"]))
@@ -408,7 +409,7 @@ class LightPage(Adw.NavigationPage):
                    f"scale.{self._sat_class} > trough > slider {{ background: {hex_rgb(hue_rgb(st.hue, st.sat))}; }}\n"
                    f"scale.{self._temp_class} > trough > slider {{ background: {hex_rgb(white_rgb(st.temp))}; }}")
         conn = {"lokal": f"Lokal verbunden, {self.light.ip}"
-                         f"{', Protokoll ' + self.light.version if self.light.vendor == 'tuya' else ''}",
+                         f"{', Protokoll ' + self.light.version if uses_tuya_protocol(self.light) else ''}",
                 "cloud": "Über die Cloud verbunden"}.get(st.transport, "Nicht erreichbar")
         self.conn_row.set_subtitle(GLib.markup_escape_text(conn))
         self.win.update_row(self.light)
@@ -523,8 +524,30 @@ BUTTON_ENUMS = {"open", "stop", "close", "continue"}
 SKIP_TYPES = {"Raw", "Json", "String"}
 
 
+VENDOR_NAMES = {"tuya": "Tuya", "tapo": "TP-Link Tapo", "wiz": "Philips WiZ",
+                "ledvance": "Ledvance Smart+"}
+VENDOR_SHORT = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance"}   # Tuya: kein Zusatz
+
+
+def name_row(dev, win) -> Adw.EntryRow:
+    """Eingabezeile zum Umbenennen. Eigene Namen bleiben bei der Gerätesuche erhalten."""
+    row = Adw.EntryRow(title="Name", show_apply_button=True)
+    row.set_text(dev.name)
+    row.connect("apply", lambda r: win.rename_device(dev, r.get_text()))
+    return row
+
+
+def vendor_short(dev) -> str:
+    return VENDOR_SHORT.get(getattr(dev, "vendor", "tuya"), "")
+
+
+def uses_tuya_protocol(dev) -> bool:
+    """Tuya-Protokoll mit wählbarer Version (Tuya selbst und Ledvance)."""
+    return getattr(dev, "vendor", "tuya") in ("tuya", "ledvance")
+
+
 def device_subtitle(dev) -> str:
-    vendor = "TP-Link Tapo" if dev.vendor == "tapo" else "Tuya"
+    vendor = VENDOR_NAMES.get(dev.vendor, "Tuya")
     detail = getattr(dev, "model", "") or dev.category or "?"
     return f"{vendor} · {detail}"
 
@@ -621,6 +644,7 @@ class DevicePage(Adw.NavigationPage):
         g = Adw.PreferencesGroup(title="Verbindung")
         self.conn_row = Adw.ActionRow(title="Status")
         g.add(self.conn_row)
+        g.add(name_row(dev, self.win))
         self.ip_row = Adw.EntryRow(title="IP-Adresse", show_apply_button=True)
         self.ip_row.set_text(dev.ip or "")
         self.ip_row.connect("apply", self._on_conn_apply)
@@ -630,7 +654,7 @@ class DevicePage(Adw.NavigationPage):
         if dev.version in self.versions:
             self.ver_row.set_selected(self.versions.index(dev.version))
         self.ver_row.connect("notify::selected", self._on_conn_apply)
-        self.ver_row.set_visible(dev.vendor == "tuya")
+        self.ver_row.set_visible(uses_tuya_protocol(dev))
         g.add(self.ver_row)
         id_row = Adw.ActionRow(title="Geräte-ID", subtitle=dev.id, subtitle_selectable=True,
                                css_classes=["property"])
@@ -787,7 +811,7 @@ class DevicePage(Adw.NavigationPage):
                 continue
             shown.append(c)
         if shown:
-            g = Adw.PreferencesGroup(title="Messwerte & Status")
+            g = Adw.PreferencesGroup(title="Messwerte &amp; Status")
             for code in shown:
                 row = Adw.ActionRow(title=dev.label(code), css_classes=["property"])
                 g.add(row)
@@ -835,7 +859,7 @@ class DevicePage(Adw.NavigationPage):
         finally:
             self._sync = False
         self.conn_row.set_subtitle({"lokal": f"Lokal verbunden ({dev.ip}"
-                                             f"{', v' + dev.version if dev.vendor == 'tuya' else ''})",
+                                             f"{', v' + dev.version if uses_tuya_protocol(dev) else ''})",
                                     "cloud": "Über Tuya-Cloud"}.get(dev.state.transport,
                                                                     "Nicht erreichbar"))
         self.win.update_row(dev)
@@ -954,7 +978,8 @@ def state_text(dev, checked: bool) -> str:
 
 def list_subtitle(dev, checked: bool) -> str:
     text = state_text(dev, checked)
-    return f"{text}, Tapo" if dev.vendor == "tapo" else text
+    short = vendor_short(dev)
+    return f"{text}, {short}" if short else text
 
 
 def scrolled(child) -> Gtk.ScrolledWindow:
@@ -1260,7 +1285,7 @@ class GroupPage(Adw.NavigationPage):
         for dev, channel, r in self.rows:
             r.set_active(member_is_on(dev, channel))
             sub = transport_text(dev)
-            r.set_subtitle(GLib.markup_escape_text(("Tapo · " if dev.vendor == "tapo" else "") + sub))
+            r.set_subtitle(GLib.markup_escape_text((f"{vendor_short(dev)} · " if vendor_short(dev) else "") + sub))
         self._sync = False
 
     def _on_member(self, dev, channel, row):
@@ -1309,7 +1334,7 @@ class GroupEditPage(Adw.NavigationPage):
             g = Adw.PreferencesGroup(title=title)
             for dev in devs:
                 name = GLib.markup_escape_text(dev.name)
-                sub = "Tapo" if dev.vendor == "tapo" else ""
+                sub = vendor_short(dev)
                 channels = dev.main_switches() if isinstance(dev, GenericDevice) else []
                 if len(channels) > 1:
                     exp = Adw.ExpanderRow(title=name, subtitle="Ganzes Gerät oder einzelne Kanäle")
@@ -1512,6 +1537,8 @@ MODE_INFO = {
     "smartlife": ("phone-symbolic", "Smart-Life-/Tuya-App"),
     "developer": ("dialog-password-symbolic", "Tuya-Developer-Projekt"),
     "tapo": ("network-wireless-symbolic", "TP-Link Tapo"),
+    "wiz": ("display-brightness-symbolic", "Philips WiZ"),
+    "ledvance": ("preferences-other-symbolic", "Ledvance / Osram Smart+ WiFi"),
 }
 
 
@@ -1570,7 +1597,11 @@ class AccountDialog(Adw.Dialog):
              self._smartlife_page),
             ("tapo", "Tapo-Steckdosen, -Lampen und -Leisten (auch Kasa) – lokal im Heimnetz",
              self._tapo_page),
-            ("developer", "Access ID & Secret von iot.tuya.com", self._developer_page),
+            ("wiz", "WiZ-Lampen und -Steckdosen – ohne Konto, lokal im Heimnetz",
+             self._wiz_page),
+            ("ledvance", "Geräte aus der Ledvance-App – mit Geräte-ID und Local Key",
+             self._ledvance_page),
+            ("developer", "Access ID &amp; Secret von iot.tuya.com", self._developer_page),
         ):
             icon, title = MODE_INFO[mode]
             row = Adw.ActionRow(title=title, subtitle=sub, activatable=True)
@@ -1610,7 +1641,8 @@ class AccountDialog(Adw.Dialog):
         name = acc.get("label") or acc["id"]
         dlg = Adw.AlertDialog(heading=f"„{name}“ entfernen?",
                               body="Das Konto und seine Geräte werden aus der App entfernt. "
-                                   "In der Smart-Life- bzw. Tapo-App ändert sich nichts.")
+                                   "In der Hersteller-App (Smart Life, Tapo, WiZ, Ledvance) "
+                                   "ändert sich nichts.")
         dlg.add_response("cancel", "Abbrechen")
         dlg.add_response("remove", "Entfernen")
         dlg.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -1790,13 +1822,215 @@ class AccountDialog(Adw.Dialog):
         acc = config.tapo_account(user, pw, self.tapo_label.get_text())
         self._verify(acc, lambda obj: obj.discover(), self.tapo_banner, self.tapo_btn)
 
+    # ---------------- WiZ ----------------
+    def _wiz_acc(self):
+        return next((a for a in config.load_accounts() if a.get("mode") == "wiz"), None)
+
+    def _wiz_page(self):
+        existing = self._wiz_acc()
+        self._wiz_names = dict((existing or {}).get("names") or {})
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="WiZ-Lampen und -Steckdosen werden direkt im Heimnetz gesteuert – "
+                        "ohne Konto und ohne Cloud. Die App findet sie automatisch. Die Geräte "
+                        "müssen dafür einmal in der WiZ-App eingerichtet sein.")
+        exp = Adw.ExpanderRow(title="Signierschlüssel – nur bei neuerer Firmware nötig",
+                              subtitle="Wenn sich Lampen anzeigen, aber nicht schalten lassen")
+        help_rows(exp, [
+            "Neuere WiZ-Firmware nimmt Befehle nur noch signiert an. Der Schlüssel gilt für "
+            "dein ganzes Zuhause.",
+            "1. In der <b>WiZ</b>-App das Zuhause für die <b>lokale Integration exportieren</b> "
+            "(JSON-Datei).",
+            "2. Die Datei unten mit „Exportdatei wählen …“ öffnen – oder den Wert von "
+            "<tt>udp_signing_key</tt> (32 Zeichen) einfügen.",
+            "Enthält die Datei auch Gerätenamen, übernimmt die App sie.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Signierschlüssel (optional)")
+        self.wiz_key = Adw.PasswordEntryRow(title="udp_signing_key")
+        if existing:
+            self.wiz_key.set_text(existing.get("signing_key", ""))
+        g.add(self.wiz_key)
+        pick = Adw.ButtonRow(title="Exportdatei wählen …") if hasattr(Adw, "ButtonRow") else None
+        if pick is not None:
+            pick.connect("activated", lambda _r: self._wiz_pick_export())
+            g.add(pick)
+        else:
+            btn = Gtk.Button(label="Exportdatei wählen …", halign=Gtk.Align.START, margin_top=8)
+            btn.connect("clicked", lambda _b: self._wiz_pick_export())
+            g.add(btn)
+        self.wiz_names_row = Adw.ActionRow(title="Gerätenamen aus dem Export",
+                                           css_classes=["property"])
+        self._show_wiz_names()
+        g.add(self.wiz_names_row)
+        page.add(g)
+
+        self.wiz_btn = Gtk.Button(label="Speichern & suchen" if existing else "Geräte suchen",
+                                  css_classes=["suggested-action"])
+        self.wiz_btn.connect("clicked", self._on_wiz_save)
+        nav_page, self.wiz_banner = self._page("Philips WiZ", page, self.wiz_btn)
+        return nav_page
+
+    def _show_wiz_names(self):
+        n = len(self._wiz_names)
+        self.wiz_names_row.set_visible(n > 0)
+        self.wiz_names_row.set_subtitle(f"{n} Name(n) übernommen")
+
+    def _wiz_pick_export(self):
+        dlg = Gtk.FileDialog(title="WiZ-Export öffnen")
+        flt = Gtk.FileFilter(name="JSON-Dateien")
+        flt.add_pattern("*.json")
+        store = Gio.ListStore.new(Gtk.FileFilter)
+        store.append(flt)
+        dlg.set_filters(store)
+
+        def done(d, res):
+            try:
+                f = d.open_finish(res)
+            except GLib.Error:
+                return   # abgebrochen
+            self._wiz_read_export(f.get_path())
+
+        dlg.open(self.get_root() if isinstance(self.get_root(), Gtk.Window) else None, None, done)
+
+    def _wiz_read_export(self, path):
+        import json
+        from .wiz import parse_export
+        try:
+            with open(path, encoding="utf-8") as fh:
+                key, names = parse_export(json.load(fh))
+        except (OSError, ValueError) as exc:
+            self._error(self.wiz_banner, f"Datei nicht lesbar: {exc}")
+            return
+        if not key and not names:
+            self._error(self.wiz_banner, "In der Datei steht weder ein Signierschlüssel "
+                                         "(udp_signing_key) noch ein Gerätename.")
+            return
+        self.wiz_banner.set_revealed(False)
+        if key:
+            self.wiz_key.set_text(key)
+        self._wiz_names.update(names)
+        self._show_wiz_names()
+
+    def _on_wiz_save(self, _btn):
+        from .wiz import clean_signing_key
+        try:
+            key = clean_signing_key(self.wiz_key.get_text())
+        except ValueError as exc:
+            self._error(self.wiz_banner, str(exc))
+            return
+        existing = self._wiz_acc()
+        if existing:
+            # Nur Schlüssel/Namen ändern – Verbindungen mit neuem Schlüssel neu aufbauen
+            config.update_account(existing["id"], signing_key=key, names=self._wiz_names)
+            obj = self.win.accounts.get(existing["id"])
+            if obj is not None:
+                obj.close()
+                obj.signing_key, obj.names = key or None, dict(self._wiz_names)
+            self.close()
+            self.win.toast("WiZ-Einstellungen gespeichert – suche Geräte …")
+            self.win.discover()
+            return
+        self.wiz_btn.set_sensitive(False)
+        self.wiz_btn.set_label("Suche Geräte …")
+        acc = dict(config.wiz_account(key), names=self._wiz_names)
+        self._verify(acc, lambda obj: obj.discover(), self.wiz_banner, self.wiz_btn)
+
+    # ---------------- Ledvance ----------------
+    def _ledvance_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Ledvance- bzw. Osram-Smart+-WiFi-Geräte sind technisch Tuya-Geräte, "
+                        "stecken aber in der Ledvance-App. Mit Geräte-ID und Local Key steuert die "
+                        "App sie direkt im Heimnetz. IP-Adresse, Protokoll und Gerätetyp findet "
+                        "sie selbst. Für jedes Gerät einmal eintragen.")
+        exp = Adw.ExpanderRow(title="Wo finde ich Geräte-ID und Local Key?")
+        help_rows(exp, [
+            "1. Die <b>Ledvance</b>-App öffnen.",
+            "2. <b>Mehr</b> → <b>Sprachassistenten</b> → <b>Home Assistant</b> → <b>WLAN</b> "
+            "und das Gerät wählen (je nach App-Version leicht anders benannt).",
+            "3. Dort stehen <b>Geräte-ID</b> und <b>Local Key</b>.",
+            "Der Local Key ändert sich, wenn das Gerät in der Ledvance-App neu eingerichtet "
+            "wird – dann hier neu eintragen.",
+            "Zigbee-Lampen von Osram/Ledvance gehen hier nicht – die lassen sich z. B. an "
+            "eine Hue-Bridge koppeln.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Gerät")
+        self.ldv_name = Adw.EntryRow(title="Name (z. B. „Deckenlampe Küche“)")
+        self.ldv_id = Adw.EntryRow(title="Geräte-ID")
+        self.ldv_key = Adw.PasswordEntryRow(title="Local Key")
+        self.ldv_ip = Adw.EntryRow(title="IP-Adresse (optional – sonst wird gesucht)")
+        for w in (self.ldv_name, self.ldv_id, self.ldv_key, self.ldv_ip):
+            g.add(w)
+        page.add(g)
+
+        self.ldv_btn = Gtk.Button(label="Hinzufügen", css_classes=["suggested-action"])
+        self.ldv_btn.connect("clicked", self._on_ledvance_save)
+        nav_page, self.ldv_banner = self._page("Ledvance", page, self.ldv_btn)
+        return nav_page
+
+    def _on_ledvance_save(self, _btn):
+        dev_id = self.ldv_id.get_text().strip()
+        key = self.ldv_key.get_text().strip()
+        ip = self.ldv_ip.get_text().strip()
+        name = self.ldv_name.get_text().strip()
+        if not dev_id or not key:
+            self._error(self.ldv_banner, "Bitte Geräte-ID und Local Key eingeben.")
+            return
+        if ip:
+            try:
+                ipaddress.ip_address(ip)
+            except ValueError:
+                self._error(self.ldv_banner, "Bitte eine gültige IP-Adresse eingeben "
+                                             "oder das Feld leer lassen.")
+                return
+        self.ldv_banner.set_revealed(False)
+        self.ldv_btn.set_sensitive(False)
+        self.ldv_btn.set_label("Prüfe …" if ip else "Suche im Netz …")
+
+        def work():
+            from .ledvance import probe
+            try:
+                info = probe(dev_id, key, ip, name)
+                acc = next((a for a in config.load_accounts() if a.get("mode") == "ledvance"), None)
+                new_acc = acc is None
+                if new_acc:
+                    acc = config.add_account(config.ledvance_account())
+                config.update_device(dev_id, **info, account=acc["id"],
+                                     custom_name=bool(name), manual=bool(ip))
+                obj = make_account(acc) if new_acc else None
+                GLib.idle_add(self._ledvance_done, acc, obj, info, None)
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self._ledvance_done, None, None, None, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ledvance_done(self, acc, obj, info, err):
+        self.ldv_btn.set_sensitive(True)
+        self.ldv_btn.set_label("Hinzufügen")
+        if err:
+            self._error(self.ldv_banner, err)
+            return
+        self.close()
+        kind = "Lampe" if info.get("category") == "dj" else "Steckdose"
+        if obj is not None:
+            self.win.account_added(acc, obj)
+        else:
+            self.win.discover()
+        self.win.toast(f"{kind} „{info['name']}“ hinzugefügt ({info['ip']}, Protokoll {info['version']}).")
+
     # ---------------- Developer-Projekt ----------------
     def _developer_page(self):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(
             description="Offizielle Tuya-Cloud-API über ein kostenloses Developer-Projekt. "
                         "Hinweis: Das IoT-Core-Abo muss alle paar Monate verlängert werden.")
-        exp = Adw.ExpanderRow(title="So bekommst du Access ID & Secret",
+        exp = Adw.ExpanderRow(title="So bekommst du Access ID &amp; Secret",
                               subtitle="Einmalige Einrichtung, ca. 5 Minuten")
         help_rows(exp, [
             "1. Auf <a href='https://iot.tuya.com'>iot.tuya.com</a> kostenlos registrieren.",
@@ -2020,7 +2254,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_devices(devices)
         self.stack.set_visible_child_name("list" if devices else "empty")
         if devices:
-            self.refresh_states()  # lokal klappt auch ohne Cloud
+            # lokal klappt auch ohne Cloud; Tapo/WiZ folgen, sobald ihr Konto verbunden ist
+            needs_acc = ("tapo", "wiz") if config.load_accounts() else ()
+            self.refresh_states([d for d in self.lights.values() if d.vendor not in needs_acc])
         if config.load_accounts():
             self.connect_accounts(discover=not devices)
 
@@ -2045,6 +2281,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _accounts_ready(self, objs: dict, errors: list, discover: bool):
         self.accounts = objs
         self._apply_devices(config.load_devices())
+        # Tapo und WiZ brauchen ihr Konto-Objekt schon zum Lesen – die erste Abfrage beim
+        # Start lief ohne. Jetzt gleich nachholen statt bis zur nächsten Runde zu warten.
+        waiting = [d for d in self.lights.values() if d.vendor in ("tapo", "wiz")]
+        if waiting and not discover:
+            self.refresh_states(waiting)
         if errors:
             self.show_error("Anmeldung fehlgeschlagen – " + "\n".join(errors))
         if discover:
@@ -2085,7 +2326,7 @@ class MainWindow(Adw.ApplicationWindow):
                     if obj is None:
                         obj = make_account(acc)
                         self.accounts[acc["id"]] = obj
-                    if acc.get("mode") == "tapo":
+                    if acc.get("mode") in config.LOCAL_VENDORS:
                         try:
                             found = obj.discover()
                         finally:
@@ -2119,7 +2360,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_busy(False)
         saved = config.load_devices()
         account_ids = {a["id"] for a in config.load_accounts()}
-        first_tuya = next((a["id"] for a in config.load_accounts() if a.get("mode") != "tapo"), None)
+        first_tuya = next((a["id"] for a in config.load_accounts()
+                           if a.get("mode") not in config.LOCAL_VENDORS), None)
         devices = {}
         # Geräte von Konten, die gerade nicht erreichbar waren, behalten
         for dev_id, info in saved.items():
@@ -2145,16 +2387,19 @@ class MainWindow(Adw.ApplicationWindow):
                     devices.pop(old_id, None)
                     camera_only_by_ip.pop(d.get("ip"), None)
                     log.info("Kamera %s jetzt vollwertig erkannt (%s → %s)", d.get("ip"), old_id, d["id"])
-                entry.update(name=d.get("name") or d["id"], key=d.get("key", ""),
+                name = entry.get("name") if entry.get("custom_name") else None
+                entry.update(name=name or d.get("name") or d["id"], key=d.get("key", ""),
                              category=d.get("category", ""), account=acc_id, vendor=vendor)
-                for opt in ("mapping", "specs", "model", "labels"):
+                for opt in ("mapping", "specs", "model", "labels", "mac"):
                     if d.get(opt):
                         entry[opt] = d[opt]
                 if not entry.get("manual"):
                     if vendor == "tuya" and d["id"] in lan:
                         entry.update(lan[d["id"]])
-                    elif vendor == "tapo" and d.get("ip"):
+                    elif vendor in config.LOCAL_VENDORS and d.get("ip"):
                         entry["ip"] = d["ip"]
+                        if vendor == "ledvance" and d.get("version"):
+                            entry["version"] = d["version"]
                 if d.get("camera_only") and d.get("ip") not in camera_only_by_ip and \
                         any(e.get("ip") == d.get("ip") and e.get("category") == "tapo_camera"
                             and not e.get("camera_only") for e in devices.values()):
@@ -2344,6 +2589,17 @@ class MainWindow(Adw.ApplicationWindow):
         self.nav.pop_to_tag("main")
         self._build_group_rows()
         self._build_favorites()
+
+    def rename_device(self, dev, name: str):
+        name = name.strip()
+        if not name or name == dev.name:
+            return
+        config.update_device(dev.id, name=name, custom_name=True)
+        self._apply_devices(config.load_devices())
+        page = self.pages.get(dev.id)
+        if page is not None:
+            page.set_title(name)
+        self.toast(f"Umbenannt in „{name}“")
 
     def save_light_connection(self, light):
         devices = config.load_devices()

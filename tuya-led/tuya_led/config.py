@@ -51,11 +51,17 @@ def has_account(acc: dict) -> bool:
         return bool(acc.get("token_info"))
     if mode == "tapo":
         return bool(acc.get("username"))
+    if mode in ("wiz", "ledvance"):   # rein lokal, keine Zugangsdaten nötig
+        return True
     return bool(acc.get("access_id"))
 
 
+LOCAL_VENDORS = ("tapo", "wiz", "ledvance")
+
+
 def vendor_of(acc: dict) -> str:
-    return "tapo" if acc.get("mode") == "tapo" else "tuya"
+    mode = acc.get("mode")
+    return mode if mode in LOCAL_VENDORS else "tuya"
 
 
 def default_label(acc: dict) -> str:
@@ -64,6 +70,10 @@ def default_label(acc: dict) -> str:
         return acc.get("username") or "Smart-Life-Konto"
     if mode == "tapo":
         return acc.get("username") or "Tapo-Konto"
+    if mode == "wiz":
+        return "WiZ"
+    if mode == "ledvance":
+        return "Ledvance"
     return "Tuya-Developer-Projekt"
 
 
@@ -127,6 +137,24 @@ def smartlife_account(user_code: str, info: dict, label: str = "") -> dict:
 
 def tapo_account(username: str, password: str, label: str = "") -> dict:
     return {"mode": "tapo", "username": username.strip(), "password": password, "label": label.strip()}
+
+
+def wiz_account(signing_key: str = "", label: str = "") -> dict:
+    return {"mode": "wiz", "signing_key": signing_key, "label": label.strip()}
+
+
+def ledvance_account(label: str = "") -> dict:
+    return {"mode": "ledvance", "label": label.strip()}
+
+
+def update_account(acc_id: str, **fields) -> None:
+    """Einzelne Felder eines Kontos ändern (z. B. WiZ-Signierschlüssel)."""
+    with _lock:
+        accounts = load_accounts()
+        for acc in accounts:
+            if acc.get("id") == acc_id:
+                acc.update(fields)
+        save_accounts(accounts)
 
 
 def update_token(acc_id: str, token_info: dict) -> None:

@@ -3,6 +3,22 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.12.0] – 2026-11-27
+
+### Neu
+- **Philips WiZ:** WiZ-Lampen und -Steckdosen lassen sich unter Menü → Konten → „Philips WiZ“ einbinden. Die App findet sie im Heimnetz ohne Konto und steuert Ein/Aus, Helligkeit, Farbtemperatur und Farbe, bei Steckdosen auch die Leistung. Für neuere Firmware, die nur signierte Befehle annimmt, lässt sich der Signierschlüssel eintragen oder die Exportdatei der WiZ-App öffnen; enthaltene Gerätenamen übernimmt die App. Technisch: neues Modul `wiz.py` auf Basis von pywizlight (≥ 0.6.7 für Signaturen).
+- **Ledvance / Osram Smart+ WiFi:** Geräte aus der Ledvance-App lassen sich unter Menü → Konten → „Ledvance“ mit Geräte-ID und Local Key hinzufügen. IP-Adresse, Protokollversion und Gerätetyp (Lampe, Steckdose, Steckdosenleiste) erkennt die App selbst; gesteuert wird rein lokal. Technisch: neues Modul `ledvance.py`, nutzt tinytuya.
+- **Geräte umbenennen:** Auf jeder Geräteseite gibt es unter „Verbindung“ ein Namensfeld. Eigene Namen bleiben bei der nächsten Gerätesuche erhalten (`custom_name` in devices.json).
+
+### Geändert
+- Herstellerzusatz in Listen, Gruppen und Kacheln jetzt auch für „WiZ“ und „Ledvance“ (bisher nur „Tapo“).
+- `install.sh` und `requirements.txt` installieren zusätzlich `pywizlight`.
+
+### Behoben
+- **Tapo-Geräte nach dem Start „Nicht erreichbar“:** Die erste Abfrage lief, bevor das Tapo-Konto verbunden war. Sie wird jetzt direkt nach dem Verbinden nachgeholt (gilt auch für WiZ) statt erst in der nächsten Runde.
+- Die Überschrift „Messwerte & Status“ und der Hilfetext „So bekommst du Access ID & Secret“ wurden nicht angezeigt (unmaskiertes „&“ im GTK-Markup).
+- Im Konten-Dialog fehlte beim Developer-Projekt der Untertitel aus demselben Grund.
+
 ## [3.11.4] – 2026-11-26
 
 ### Geändert

@@ -5,7 +5,9 @@ from __future__ import annotations
 import socket
 
 from .backend import GenericDevice, Light, device_kind, log
+from .ledvance import LedvanceDevice, LedvanceLight
 from .tapo import TapoDevice, TapoLight
+from .wiz import WizLight, WizSocket
 
 
 class CameraOnlyDevice(GenericDevice):
@@ -40,6 +42,10 @@ def device_class(info: dict):
     is_light = device_kind(info.get("category", "")) == "light"
     if vendor == "tapo":
         return TapoLight if is_light else TapoDevice
+    if vendor == "wiz":
+        return WizLight if is_light else WizSocket
+    if vendor == "ledvance":
+        return LedvanceLight if is_light else LedvanceDevice
     return Light if is_light else GenericDevice
 
 
@@ -69,7 +75,9 @@ def build_device(dev_id: str, info: dict, accounts: dict, existing=None, on_erro
     dev.model = info.get("model", "")
     dev.account_id = info.get("account", "")
     dev.account = resolve_account(info, accounts)
-    if type(dev) is GenericDevice:
+    if info.get("vendor") == "ledvance":
+        dev.account = None   # nur lokal – das „Konto“ sammelt bloß die Geräte
+    if type(dev) in (GenericDevice, LedvanceDevice):
         dev.set_meta(info.get("mapping") or {}, info.get("specs") or {})
     elif isinstance(dev, TapoDevice) and info.get("specs"):
         dev.set_tapo_meta(info["specs"], info.get("labels") or {})

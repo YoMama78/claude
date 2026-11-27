@@ -490,11 +490,17 @@ def make_account(acc: dict):
     elif mode == "tapo":
         from .tapo import TapoAccount
         obj = TapoAccount(acc)
+    elif mode == "wiz":
+        from .wiz import WizAccount
+        obj = WizAccount(acc)
+    elif mode == "ledvance":
+        from .ledvance import LedvanceAccount
+        obj = LedvanceAccount(acc)
     else:
         obj = TuyaAccount(acc["access_id"], acc["access_secret"], acc.get("region", "eu"))
     obj.id = acc.get("id", "")
     obj.label = acc.get("label", "")
-    obj.vendor = "tapo" if mode == "tapo" else "tuya"
+    obj.vendor = mode if mode in ("tapo", "wiz", "ledvance") else "tuya"
     return obj
 
 

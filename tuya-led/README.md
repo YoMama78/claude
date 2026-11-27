@@ -1,6 +1,6 @@
-# LED-Steuerung für Tuya- und Tapo-Geräte (GTK4 / libadwaita)
+# LED-Steuerung für Tuya-, Tapo-, WiZ- und Ledvance-Geräte (GTK4 / libadwaita)
 
-Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
+Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ- und Ledvance-/Osram-Smart+-WiFi-Geräte unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
 
 - **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
 - **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.
@@ -10,7 +10,8 @@ Steuert Tuya-/Smart-Life- und TP-Link-Tapo-/Kasa-Geräte unter Linux: LED-Lampen
 - **Alle anderen Geräte**: Die Detailansicht baut sich aus den Tuya-Gerätedaten selbst auf. Schalter, Auswahlfelder, Regler und Buttons (z. B. Öffnen/Stopp/Schließen) zum Steuern, dazu alle Messwerte nur zum Ablesen.
 - **Favoriten als Startseite**: Der Reiter „Favoriten“ erscheint beim Öffnen immer zuerst. Jeder Favorit zeigt Typ-Symbol, Name, Zustand (z. B. „An · 80 % · Farbe“ oder „An · 12,3 W“) und einen Ein/Aus-Schalter. Ein Klick öffnet die Einstellungen des Geräts.
 - **Alle Geräte**: Der zweite Reiter zeigt alle Geräte, nach Typ in Rubriken mit Symbol sortiert (Gruppen, Lichter, Steckdosen & Schalter, weitere Geräte).
-- **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Tuya und Tapo hinweg.
+- **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Hersteller hinweg.
+- **Umbenennen**: Jedes Gerät lässt sich unter „Verbindung“ umbenennen. Eigene Namen bleiben bei der nächsten Gerätesuche erhalten.
 - Geräte ohne eigene IP (z. B. Zigbee-Geräte hinter einem Gateway) werden über die Cloud gesteuert.
 
 ## Design „Licht als Material“ (ab Version 3.0)
@@ -32,7 +33,7 @@ cd tuya-led
 ./install.sh
 ```
 
-Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya` und `tuya-device-sharing-sdk` per pip (nur für deinen Benutzer).
+Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya`, `tuya-device-sharing-sdk`, `python-kasa` und `pywizlight` per pip (nur für deinen Benutzer).
 Danach findest du die App im GNOME-Menü als **LED-Steuerung**, oder du startest sie mit `tuya-led`.
 
 Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
@@ -40,7 +41,7 @@ Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
 ## Konten verbinden
 
 In der App: **Menü → Konten …** Dort siehst du alle verbundenen Konten und kannst weitere hinzufügen oder entfernen.
-Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern und ein Tapo-Konto.
+Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern, ein Tapo-Konto, WiZ und Ledvance.
 Mit einer optionalen **Bezeichnung** (z. B. „Wohnung“) behältst du den Überblick.
 
 Für Tuya gibt es zwei Methoden:
@@ -74,6 +75,26 @@ Der Token wird automatisch erneuert und bleibt so dauerhaft gültig.
    Die Zugangsdaten braucht sie nur für die verschlüsselte Verbindung zu den Geräten. Sie werden an keinen Server geschickt.
 
 Unterstützt werden Tapo-Steckdosen (mit Leistung und Tagesverbrauch, z. B. P110/P115), Steckdosenleisten (z. B. P300, jede Steckdose mit ihrem Namen aus der App), Lampen und Strips (z. B. L530/L900, mit Farbe und Farbtemperatur) sowie Schalter. Kasa-Geräte funktionieren ebenso.
+
+### D) Philips WiZ
+
+WiZ braucht kein Konto: Die Geräte werden per Broadcast im Heimnetz gefunden und ausschließlich lokal gesteuert (UDP, Port 38899).
+
+1. Die Lampen müssen einmal in der WiZ-App eingerichtet sein.
+2. In der LED-Steuerung **Philips WiZ** wählen und **Geräte suchen**.
+3. **Nur bei neuerer Firmware:** Lassen sich Lampen anzeigen, aber nicht schalten, braucht die App den **Signierschlüssel** deines Zuhauses. In der WiZ-App das Zuhause für die lokale Integration exportieren (JSON-Datei) und die Datei unter **Konten → Philips WiZ → Exportdatei wählen …** öffnen, oder den Wert `udp_signing_key` (32 Zeichen) einfügen. Enthält die Datei Gerätenamen, übernimmt die App sie.
+
+Die Lampen kennen ihren Namen aus der WiZ-App lokal nicht. Ohne Export heißen sie zunächst z. B. „WiZ Farblampe 3A1F“ (die letzten Stellen der MAC-Adresse) und lassen sich in der App umbenennen. Unterstützt werden Farb- und Weißlichtlampen sowie WiZ-Steckdosen (mit Leistung, sofern sie messen). Geräte, die bei einer Suche nicht antworten (z. B. Lampe am Lichtschalter ausgeschaltet), bleiben in der Liste.
+
+### E) Ledvance / Osram Smart+ WiFi
+
+Ledvance-WLAN-Geräte sind technisch Tuya-Geräte, stecken aber in der Ledvance-App statt in Smart Life. Die App steuert sie lokal mit **Geräte-ID** und **Local Key**:
+
+1. In der Ledvance-App: **Mehr → Sprachassistenten → Home Assistant → WLAN** und das Gerät wählen (je nach App-Version leicht anders benannt). Dort stehen Geräte-ID und Local Key.
+2. In der LED-Steuerung **Ledvance** wählen, Name, Geräte-ID und Local Key eintragen und **Hinzufügen**. Die IP-Adresse ist optional, ohne sucht die App im Netz.
+3. Die App prüft das Gerät und erkennt Protokollversion (3.1–3.5) und Typ (Lampe, Steckdose oder Steckdosenleiste) selbst. Für jedes weitere Gerät die Seite erneut öffnen.
+
+Der Local Key ändert sich, wenn ein Gerät in der Ledvance-App neu eingerichtet wird. Dann das Gerät einfach erneut eintragen. **Zigbee**-Lampen von Osram/Ledvance gehen auf diesem Weg nicht. Sie lassen sich z. B. an eine Hue-Bridge koppeln.
 
 Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20 Sekunden) und steuert die Lichter lokal.
 
@@ -118,7 +139,7 @@ Lehnt ein Tapo-Gerät die Anmeldung ab, zeigt die App nach der Suche einen Hinwe
 
 ## Gespeicherte Daten
 
-`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
+`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort und WiZ-Signierschlüssel) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
 ## Fehlersuche
 

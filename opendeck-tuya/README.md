@@ -1,6 +1,6 @@
 # Tuya Schalter – Plugin für OpenDeck
 
-Schaltet Tuya-/Smart-Life- und TP-Link-Tapo-Geräte per Stream-Deck-Taste ein und aus: Lampen, Steckdosen, einzelne Steckdosen einer Leiste, Schalter – und ganze **Gruppen** aus der LED-Steuerung.
+Schaltet Tuya-/Smart-Life-, TP-Link-Tapo-, Philips-WiZ- und Ledvance-Geräte per Stream-Deck-Taste ein und aus: Lampen, Steckdosen, einzelne Steckdosen einer Leiste, Schalter – und ganze **Gruppen** aus der LED-Steuerung.
 
 - Nutzt die Geräte und **alle Konten** der App **LED-Steuerung** (mehrere Tuya-Konten und Tapo). Du musst also nichts doppelt einrichten.
 - Benötigt LED-Steuerung **ab Version 2.1** (für Gruppen).

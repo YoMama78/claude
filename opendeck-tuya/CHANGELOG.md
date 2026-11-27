@@ -3,6 +3,14 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.0] – 2026-11-27
+
+### Neu
+- **WiZ- und Ledvance-Geräte auf Tasten:** Was in der LED-Steuerung (ab 3.12.0) unter „Philips WiZ“ oder „Ledvance“ eingerichtet ist, erscheint auch in der Geräteauswahl, mit dem Zusatz „(WiZ)“ bzw. „(Ledvance)“. Das Plugin nutzt dafür die Gerätefabrik der App.
+
+### Voraussetzung
+- LED-Steuerung ab Version 3.12.0; für WiZ zusätzlich das Python-Paket `pywizlight`.
+
 ## [1.2.0] – 2026-11-21
 
 ### Neu

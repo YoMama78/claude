@@ -97,7 +97,8 @@ class TuyaSwitchPlugin:
             channels = []
             if isinstance(dev, GenericDevice) and len(dev.main_switches()) > 1:
                 channels = [{"code": c, "name": dev.label(c)} for c in dev.main_switches()]
-            name = f"{dev.name} (Tapo)" if dev.vendor == "tapo" else dev.name
+            suffix = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance"}.get(dev.vendor)
+            name = f"{dev.name} ({suffix})" if suffix else dev.name
             out.append({"id": dev.id, "name": name, "kind": kind_of(dev), "channels": channels})
         return out
 
