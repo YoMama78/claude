@@ -3,6 +3,11 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.4.1] – 2026-11-28
+
+### Behoben
+- **Ventilatoren fehlten in der Geräteauswahl:** Die Auswahl im Property Inspector kannte nur die Rubriken Gruppen, Lichter, Steckdosen und Weitere Geräte. Die mit der LED-Steuerung 3.13.0 neue Rubrik „Ventilatoren“ wurde deshalb nicht angezeigt, obwohl das Plugin die Geräte lieferte. Jetzt gibt es die Rubrik „Ventilatoren“, und Geräte aus künftigen, hier noch unbekannten Rubriken erscheinen unter „Weitere Geräte“, statt zu verschwinden.
+
 ## [1.4.0] – 2026-11-28
 
 ### Neu

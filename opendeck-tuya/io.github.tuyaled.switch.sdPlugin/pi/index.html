@@ -51,7 +51,9 @@
     Neue Geräte oder Gruppen dort anlegen und hier „Geräteliste neu laden“ klicken.</p>
 
 <script>
-  const KIND_LABEL = { group: "Gruppen", light: "Lichter", switch: "Steckdosen & Schalter", other: "Weitere Geräte" };
+  const KIND_LABEL = { group: "Gruppen", light: "Lichter", switch: "Steckdosen & Schalter",
+                       fan: "Ventilatoren", other: "Weitere Geräte" };
+  const KIND_ORDER = ["group", "light", "switch", "fan", "other"];
   let ws = null, uuid = null, actionUUID = null, settings = {}, devices = [];
   const $ = (id) => document.getElementById(id);
 
@@ -95,11 +97,14 @@
     sel.innerHTML = "";
     const ph = new Option(devices.length ? "– Gerät wählen –" : "Keine Geräte gefunden", "");
     sel.add(ph);
-    for (const kind of ["group", "light", "switch", "other"]) {
+    // Bekannte Rubriken in fester Reihenfolge, neue (aus künftigen App-Versionen) dahinter –
+    // so verschwindet kein Gerät aus der Auswahl, nur weil die Rubrik hier noch fehlt.
+    const kinds = [...KIND_ORDER, ...new Set(devices.map((d) => d.kind).filter((k) => !KIND_ORDER.includes(k)))];
+    for (const kind of kinds) {
       const list = devices.filter((d) => d.kind === kind);
       if (!list.length) continue;
       const group = document.createElement("optgroup");
-      group.label = KIND_LABEL[kind];
+      group.label = KIND_LABEL[kind] || "Weitere Geräte";
       for (const d of list) group.appendChild(new Option(d.name, d.id));
       sel.appendChild(group);
     }
