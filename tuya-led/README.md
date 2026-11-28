@@ -1,6 +1,6 @@
-# LED-Steuerung für Tuya-, Tapo-, WiZ- und Ledvance-Geräte (GTK4 / libadwaita)
+# LED-Steuerung für Tuya-, Tapo-, WiZ-, Ledvance- und Xiaomi-Geräte (GTK4 / libadwaita)
 
-Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ- und Ledvance-/Osram-Smart+-WiFi-Geräte unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
+Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Smart+-WiFi-Geräte und Xiaomi-Ventilatoren unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
 
 - **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
 - **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.
@@ -33,7 +33,7 @@ cd tuya-led
 ./install.sh
 ```
 
-Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya`, `tuya-device-sharing-sdk`, `python-kasa` und `pywizlight` per pip (nur für deinen Benutzer).
+Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya`, `tuya-device-sharing-sdk`, `python-kasa`, `pywizlight` und `python-miio` per pip (nur für deinen Benutzer). Lässt sich python-miio nicht vollständig installieren (meist wegen des alten Moduls `netifaces`), installiert das Skript es ohne diese Abhängigkeit, die App braucht sie nicht.
 Danach findest du die App im GNOME-Menü als **LED-Steuerung**, oder du startest sie mit `tuya-led`.
 
 Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
@@ -41,7 +41,7 @@ Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
 ## Konten verbinden
 
 In der App: **Menü → Konten …** Dort siehst du alle verbundenen Konten und kannst weitere hinzufügen oder entfernen.
-Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern, ein Tapo-Konto, WiZ und Ledvance.
+Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern, ein Tapo-Konto, WiZ, Ledvance und Xiaomi.
 Mit einer optionalen **Bezeichnung** (z. B. „Wohnung“) behältst du den Überblick.
 
 Für Tuya gibt es zwei Methoden:
@@ -98,6 +98,16 @@ Der Local Key ändert sich, wenn ein Gerät in der Ledvance-App neu eingerichtet
 
 Bei den Tuya-Methoden scannt die App danach das LAN nach den IP-Adressen (ca. 20 Sekunden) und steuert die Lichter lokal.
 
+### F) Xiaomi / Mi Home (Ventilatoren)
+
+Xiaomi-Ventilatoren werden lokal im Heimnetz gesteuert (miIO-Protokoll, UDP-Port 54321). Dafür braucht die App die **IP-Adresse** und das **Token** des Geräts.
+
+1. **Token holen:** Den [Xiaomi-cloud-tokens-extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) herunterladen und starten (`python3 token_extractor.py`), mit dem Mi-Home-Konto anmelden und den Server wählen (in Deutschland meist `de`). Die Liste zeigt Name, IP-Adresse, Modell und Token jedes Geräts.
+2. In der LED-Steuerung **Xiaomi / Mi Home** wählen, Name, IP-Adresse und Token eintragen und **Hinzufügen**.
+3. Die App erkennt das Modell selbst. Bei neueren Lüftern (MIoT) holt sie beim ersten Hinzufügen die Gerätebeschreibung von [miot-spec.org](https://miot-spec.org) und speichert sie; ohne Internet nutzt sie die in python-miio eingebauten Tabellen (u. a. dmaker.fan.p9/p10/p11/p15/p18/p33/1c, zhimi.fan.za5). Ältere Modelle (zhimi.fan.v2/v3/sa1/za1/za3/za4, dmaker.fan.p5, leshow.fan.ss4) laufen über die Geräteklassen von python-miio.
+
+Je nach Modell lassen sich Ein/Aus, Lüfterstufe, Geschwindigkeit in Prozent, Schwenken und Schwenkwinkel, Modus (z. B. Naturwind, Schlafmodus), Ausschalt-Timer, Kindersicherung, Signalton und Display-Licht einstellen. Ventilatoren stehen in der eigenen Rubrik „Ventilatoren“. Das Token ändert sich, wenn der Lüfter in Mi Home neu eingerichtet wird; dann das Gerät erneut eintragen.
+
 ## Favoriten
 
 - Ein Gerät öffnen und oben rechts auf den **Stern** tippen. Danach erscheint es im Reiter **Favoriten**.
@@ -152,6 +162,7 @@ Jeder Hersteller hat sein eigenes Modul in `tuya_led/`, alle bauen auf demselben
 | `tapo.py` | TP-Link Tapo / Kasa über python-kasa, inkl. Kamera schwenken |
 | `wiz.py` | Philips WiZ über pywizlight |
 | `ledvance.py` | Ledvance / Osram Smart+ WiFi (baut auf `tuya.py` auf) |
+| `xiaomi.py` | Xiaomi / Mi Home (Ventilatoren) über python-miio, Gerätebeschreibung von miot-spec.org |
 | `devices.py` | Wählt zu jedem gespeicherten Gerät die passende Klasse (auch fürs OpenDeck-Plugin) |
 | `app.py`, `widgets.py`, `theme.py` | Oberfläche |
 | `config.py` | Konten, Geräte, Gruppen, Favoriten unter `~/.config/tuya-led/` |

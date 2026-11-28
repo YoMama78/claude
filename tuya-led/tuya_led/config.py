@@ -51,12 +51,12 @@ def has_account(acc: dict) -> bool:
         return bool(acc.get("token_info"))
     if mode == "tapo":
         return bool(acc.get("username"))
-    if mode in ("wiz", "ledvance"):   # rein lokal, keine Zugangsdaten nötig
+    if mode in ("wiz", "ledvance", "xiaomi"):   # rein lokal, keine Zugangsdaten nötig
         return True
     return bool(acc.get("access_id"))
 
 
-LOCAL_VENDORS = ("tapo", "wiz", "ledvance")
+LOCAL_VENDORS = ("tapo", "wiz", "ledvance", "xiaomi")
 
 
 def vendor_of(acc: dict) -> str:
@@ -74,6 +74,8 @@ def default_label(acc: dict) -> str:
         return "WiZ"
     if mode == "ledvance":
         return "Ledvance"
+    if mode == "xiaomi":
+        return "Xiaomi"
     return "Tuya-Developer-Projekt"
 
 
@@ -145,6 +147,10 @@ def wiz_account(signing_key: str = "", label: str = "") -> dict:
 
 def ledvance_account(label: str = "") -> dict:
     return {"mode": "ledvance", "label": label.strip()}
+
+
+def xiaomi_account(label: str = "") -> dict:
+    return {"mode": "xiaomi", "label": label.strip()}
 
 
 def update_account(acc_id: str, **fields) -> None:

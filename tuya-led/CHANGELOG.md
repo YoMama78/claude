@@ -3,6 +3,16 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.13.0] – 2026-11-28
+
+### Neu
+- **Xiaomi-Ventilatoren:** Unter Menü → Konten → „Xiaomi / Mi Home“ lassen sich Xiaomi-Ventilatoren mit IP-Adresse und Token hinzufügen. Die App erkennt das Modell selbst und bietet je nach Gerät Ein/Aus, Lüfterstufe, Geschwindigkeit, Schwenken und Schwenkwinkel, Modus (z. B. Naturwind, Schlafmodus), Ausschalt-Timer, Kindersicherung, Signalton und Display-Licht. Gesteuert wird lokal. Technisch: neues Modul `xiaomi.py` auf Basis von python-miio; bei neueren Modellen (MIoT) wird die Gerätebeschreibung einmalig von miot-spec.org geholt und in devices.json gespeichert, ohne Internet greifen die Tabellen aus python-miio.
+- **Rubrik „Ventilatoren“** mit eigenem Symbol in Favoriten, Geräteliste und Gruppen-Dialog (gilt auch für Tuya-Ventilatoren, Kategorie `fs`). Auf der Kachel steht z. B. „An, 77 %“.
+- Auswahlwerte wie „Stufe 3“, „120°“, „Naturwind“ oder „Schlafmodus“ werden auf Deutsch angezeigt.
+
+### Geändert
+- `install.sh` und `requirements.txt` installieren zusätzlich `python-miio`; scheitert das am alten Modul `netifaces`, wird python-miio ohne diese (für die App unnötige) Abhängigkeit installiert.
+
 ## [3.12.1] – 2026-11-27
 
 ### Geändert

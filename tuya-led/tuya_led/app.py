@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.12.1"
+VERSION = "3.13.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -515,9 +515,12 @@ class LightPage(Adw.NavigationPage):
 # --------------------------------------------------------------------------- #
 # Steckdosen, Schalter & alle anderen Geräte
 # --------------------------------------------------------------------------- #
-KIND_ICONS = {"switch": "ac-adapter-symbolic", "other": "emblem-system-symbolic"}
-SUMMARY_CODES = ("cur_power", "va_temperature", "temp_current", "va_humidity",
-                 "humidity_value", "battery_percentage", "percent_state")
+KIND_ICONS = {"switch": "ac-adapter-symbolic", "fan": "weather-windy-symbolic",
+              "other": "emblem-system-symbolic"}
+SUMMARY_CODES = ("cur_power", "fan_speed_percent", "fan_speed_enum", "va_temperature",
+                 "temp_current", "va_humidity", "humidity_value", "battery_percentage",
+                 "percent_state")
+ONLY_WHEN_ON = {"cur_power", "fan_speed_percent", "fan_speed_enum"}
 COUNTDOWN_OPTIONS = [(0, "Aus"), (900, "15 Minuten"), (1800, "30 Minuten"), (3600, "1 Stunde"),
                      (7200, "2 Stunden"), (14400, "4 Stunden"), (28800, "8 Stunden")]
 BUTTON_ENUMS = {"open", "stop", "close", "continue"}
@@ -525,8 +528,9 @@ SKIP_TYPES = {"Raw", "Json", "String"}
 
 
 VENDOR_NAMES = {"tuya": "Tuya", "tapo": "TP-Link Tapo", "wiz": "Philips WiZ",
-                "ledvance": "Ledvance Smart+"}
-VENDOR_SHORT = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance"}   # Tuya: kein Zusatz
+                "ledvance": "Ledvance Smart+", "xiaomi": "Xiaomi"}
+VENDOR_SHORT = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance",
+                "xiaomi": "Xiaomi"}   # Tuya: kein Zusatz
 
 
 def name_row(dev, win) -> Adw.EntryRow:
@@ -926,6 +930,7 @@ class DevicePage(Adw.NavigationPage):
 KIND_SECTIONS = [
     ("light", "Lichter", "display-brightness-symbolic"),
     ("switch", "Steckdosen & Schalter", "ac-adapter-symbolic"),
+    ("fan", "Ventilatoren", "weather-windy-symbolic"),
     ("other", "Weitere Geräte", "emblem-system-symbolic"),
 ]
 SWITCH_ICON_CATEGORIES = {"kg", "tdq", "dlq", "znjdq", "szjqr"}
@@ -940,6 +945,8 @@ def device_icon(dev) -> str:
     if kind == "switch":
         return "system-shutdown-symbolic" if dev.category in SWITCH_ICON_CATEGORIES \
             else "ac-adapter-symbolic"
+    if kind == "fan":
+        return "weather-windy-symbolic"
     return "emblem-system-symbolic"
 
 
@@ -970,7 +977,7 @@ def state_text(dev, checked: bool) -> str:
         else:
             parts.append("Alle aus" if n == 0 else f"{n} von {len(main)} an")
     for code in SUMMARY_CODES:
-        if code in dev.values and (code != "cur_power" or not main or dev.any_on()):
+        if code in dev.values and (code not in ONLY_WHEN_ON or not main or dev.any_on()):
             parts.append(format_value(code, dev.values[code], dev.spec(code)))
             break
     return ", ".join(parts) or "Online"
@@ -1325,7 +1332,8 @@ class GroupEditPage(Adw.NavigationPage):
         g.add(self.name_row)
         page.add(g)
 
-        titles = {"light": "Lichter", "switch": "Steckdosen & Schalter", "other": "Weitere Geräte"}
+        titles = {"light": "Lichter", "switch": "Steckdosen & Schalter", "fan": "Ventilatoren",
+                  "other": "Weitere Geräte"}
         devices = sorted(win.lights.values(), key=lambda d: d.name.lower())
         for kind, title in titles.items():
             devs = [d for d in devices if kind_of(d) == kind]
@@ -1539,6 +1547,7 @@ MODE_INFO = {
     "tapo": ("network-wireless-symbolic", "TP-Link Tapo"),
     "wiz": ("display-brightness-symbolic", "Philips WiZ"),
     "ledvance": ("preferences-other-symbolic", "Ledvance / Osram Smart+ WiFi"),
+    "xiaomi": ("weather-windy-symbolic", "Xiaomi / Mi Home"),
 }
 
 
@@ -1601,6 +1610,8 @@ class AccountDialog(Adw.Dialog):
              self._wiz_page),
             ("ledvance", "Geräte aus der Ledvance-App – mit Geräte-ID und Local Key",
              self._ledvance_page),
+            ("xiaomi", "Xiaomi-Ventilatoren aus Mi Home – mit IP-Adresse und Token",
+             self._xiaomi_page),
             ("developer", "Access ID &amp; Secret von iot.tuya.com", self._developer_page),
         ):
             icon, title = MODE_INFO[mode]
@@ -1641,7 +1652,7 @@ class AccountDialog(Adw.Dialog):
         name = acc.get("label") or acc["id"]
         dlg = Adw.AlertDialog(heading=f"„{name}“ entfernen?",
                               body="Das Konto und seine Geräte werden aus der App entfernt. "
-                                   "In der Hersteller-App (Smart Life, Tapo, WiZ, Ledvance) "
+                                   "In der Hersteller-App (Smart Life, Tapo, WiZ, Ledvance, Mi Home) "
                                    "ändert sich nichts.")
         dlg.add_response("cancel", "Abbrechen")
         dlg.add_response("remove", "Entfernen")
@@ -2023,6 +2034,89 @@ class AccountDialog(Adw.Dialog):
         else:
             self.win.discover()
         self.win.toast(f"{kind} „{info['name']}“ hinzugefügt ({info['ip']}, Protokoll {info['version']}).")
+
+    # ---------------- Xiaomi ----------------
+    def _xiaomi_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Xiaomi-Ventilatoren werden direkt im Heimnetz gesteuert. Dafür braucht "
+                        "die App die IP-Adresse und das Token des Geräts. Das Modell erkennt sie "
+                        "selbst. Für jedes Gerät einmal eintragen.")
+        exp = Adw.ExpanderRow(title="Wo bekomme ich das Token?")
+        help_rows(exp, [
+            "Das Token (32 Zeichen) steckt in deinem Xiaomi-Konto, nicht im Gerät.",
+            "1. Den <b>Xiaomi-cloud-tokens-extractor</b> von PiotrMachowski (GitHub) "
+            "herunterladen und unter Linux starten: <tt>python3 token_extractor.py</tt>",
+            "2. Mit dem Mi-Home-Konto anmelden und den Server wählen, auf dem die Geräte "
+            "liegen (in Deutschland meist <tt>de</tt>).",
+            "3. Die Liste zeigt Name, IP-Adresse, Modell und <b>Token</b> jedes Geräts.",
+            "Das Token ändert sich, wenn der Lüfter in Mi Home neu eingerichtet wird.",
+            "Beim ersten Hinzufügen holt die App die Gerätebeschreibung von miot-spec.org "
+            "(braucht einmal Internet). Danach läuft alles lokal.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Gerät")
+        self.xi_name = Adw.EntryRow(title="Name (z. B. „Ventilator Büro“)")
+        self.xi_ip = Adw.EntryRow(title="IP-Adresse")
+        self.xi_token = Adw.PasswordEntryRow(title="Token")
+        for w in (self.xi_name, self.xi_ip, self.xi_token):
+            g.add(w)
+        page.add(g)
+
+        self.xi_btn = Gtk.Button(label="Hinzufügen", css_classes=["suggested-action"])
+        self.xi_btn.connect("clicked", self._on_xiaomi_save)
+        nav_page, self.xi_banner = self._page("Xiaomi", page, self.xi_btn)
+        return nav_page
+
+    def _on_xiaomi_save(self, _btn):
+        from .xiaomi import clean_token
+        ip, name = self.xi_ip.get_text().strip(), self.xi_name.get_text().strip()
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            self._error(self.xi_banner, "Bitte die IP-Adresse des Lüfters eingeben "
+                                        "(steht im Router bzw. in der Fritz!Box).")
+            return
+        try:
+            token = clean_token(self.xi_token.get_text())
+        except ValueError as exc:
+            self._error(self.xi_banner, str(exc))
+            return
+        self.xi_banner.set_revealed(False)
+        self.xi_btn.set_sensitive(False)
+        self.xi_btn.set_label("Prüfe …")
+
+        def work():
+            from .xiaomi import probe
+            try:
+                info = probe(ip, token, name)
+                acc = next((a for a in config.load_accounts() if a.get("mode") == "xiaomi"), None)
+                new_acc = acc is None
+                if new_acc:
+                    acc = config.add_account(config.xiaomi_account())
+                dev_id = f"xiaomi-{info.get('mac') or ip}"
+                config.update_device(dev_id, **info, account=acc["id"], custom_name=bool(name))
+                obj = make_account(acc) if new_acc else None
+                GLib.idle_add(self._xiaomi_done, acc, obj, info, None)
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self._xiaomi_done, None, None, None, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _xiaomi_done(self, acc, obj, info, err):
+        self.xi_btn.set_sensitive(True)
+        self.xi_btn.set_label("Hinzufügen")
+        if err:
+            self._error(self.xi_banner, err)
+            return
+        self.close()
+        if obj is not None:
+            self.win.account_added(acc, obj)
+        else:
+            self.win.discover()
+        self.win.toast(f"„{info['name']}“ hinzugefügt ({info['model']}).")
 
     # ---------------- Developer-Projekt ----------------
     def _developer_page(self):

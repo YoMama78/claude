@@ -9,6 +9,7 @@ Die Anbindung der Hersteller steckt in eigenen Modulen:
   * tapo.py      – TP-Link Tapo/Kasa (python-kasa)
   * wiz.py       – Philips WiZ (pywizlight)
   * ledvance.py  – Ledvance/Osram Smart+ WiFi (lokales Tuya)
+  * xiaomi.py    – Xiaomi/Mi Home, bisher Ventilatoren (python-miio)
 """
 
 from __future__ import annotations
@@ -89,11 +90,14 @@ def make_account(acc: dict):
     elif mode == "ledvance":
         from .ledvance import LedvanceAccount
         obj = LedvanceAccount(acc)
+    elif mode == "xiaomi":
+        from .xiaomi import XiaomiAccount
+        obj = XiaomiAccount(acc)
     else:
         obj = TuyaAccount(acc["access_id"], acc["access_secret"], acc.get("region", "eu"))
     obj.id = acc.get("id", "")
     obj.label = acc.get("label", "")
-    obj.vendor = mode if mode in ("tapo", "wiz", "ledvance") else "tuya"
+    obj.vendor = mode if mode in ("tapo", "wiz", "ledvance", "xiaomi") else "tuya"
     return obj
 
 
@@ -223,11 +227,16 @@ SWITCH_CATEGORIES = {
 MAIN_SWITCH_RE = re.compile(r"^switch(_\d+|_usb\d+)?$")
 
 
+FAN_CATEGORIES = {"fs", "fsd"}   # Ventilatoren (Tuya-Kategorie, auch für Xiaomi genutzt)
+
+
 def device_kind(category: str) -> str:
     if category in LIGHT_CATEGORIES:
         return "light"
     if category in SWITCH_CATEGORIES:
         return "switch"
+    if category in FAN_CATEGORIES:
+        return "fan"
     return "other"
 
 
@@ -341,9 +350,6 @@ class GenericDevice:
 # --------------------------------------------------------------------------- #
 # Anzeige-Texte
 # --------------------------------------------------------------------------- #
-# --------------------------------------------------------------------------- #
-# Anzeige-Texte
-# --------------------------------------------------------------------------- #
 CODE_NAMES = {
     "switch": "Schalter", "switch_usb1": "USB", "switch_usb2": "USB 2",
     "child_lock": "Kindersicherung", "relay_status": "Nach Stromausfall",
@@ -356,6 +362,8 @@ CODE_NAMES = {
     "percent_state": "Aktuelle Position", "work_state": "Status", "fault": "Störung",
     "temp_set": "Solltemperatur", "mode": "Modus", "fan_speed": "Lüfterstufe",
     "fan_speed_enum": "Lüfterstufe", "watersensor_state": "Wassermelder",
+    "fan_speed_percent": "Geschwindigkeit", "switch_horizontal": "Schwenken",
+    "horizontal_angle": "Schwenkwinkel", "beep": "Signalton", "indicator_light": "Display-Licht",
     "smoke_sensor_status": "Rauchmelder", "co2_value": "CO₂", "pm25_value": "Feinstaub PM2,5",
 }
 
@@ -367,7 +375,22 @@ ENUM_NAMES = {
     "auto": "Automatisch", "manual": "Manuell", "low": "Niedrig", "middle": "Mittel",
     "high": "Hoch", "alarm": "Alarm", "normal": "Normal", "opening": "Öffnet",
     "closing": "Schließt", "closed": "Geschlossen", "opened": "Offen",
+    # Ventilator-Modi (Beschreibungen aus miot-spec, kleingeschrieben)
+    "straight_wind": "Normaler Wind", "natural_wind": "Naturwind", "nature": "Naturwind",
+    "natural": "Naturwind", "sleep": "Schlafmodus", "sleep_wind": "Schlafmodus",
+    "strong": "Stark", "smart": "Smart", "favorite": "Favorit", "baby_wind": "Babywind",
+    "direct_breeze": "Normaler Wind", "natural_breeze": "Naturwind", "sleep_mode": "Schlafmodus",
 }
+
+
+def _enum_pattern(value: str) -> str | None:
+    m = re.fullmatch(r"level_?(\d+)", value)
+    if m:
+        return f"Stufe {m.group(1)}"
+    m = re.fullmatch(r"angle_(\d+)", value)
+    if m:
+        return f"{m.group(1)}°"
+    return None
 
 
 def code_name(code: str, category: str = "") -> str:
@@ -380,7 +403,8 @@ def code_name(code: str, category: str = "") -> str:
 
 
 def enum_name(value) -> str:
-    return ENUM_NAMES.get(str(value), str(value).replace("_", " ").capitalize())
+    value = str(value)
+    return ENUM_NAMES.get(value) or _enum_pattern(value) or value.replace("_", " ").capitalize()
 
 
 def format_value(code: str, raw, spec: dict) -> str:

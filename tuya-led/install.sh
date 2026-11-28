@@ -12,6 +12,17 @@ sudo dnf install -y gstreamer1-plugin-gtk4 || echo "   (nicht verfügbar – die
 echo "==> tinytuya, Smart-Life-SDK, python-kasa (Tapo) und pywizlight (WiZ)"
 python3 -m pip install --user --upgrade tinytuya tuya-device-sharing-sdk "python-kasa>=0.8" "pywizlight>=0.6.7"
 
+echo "==> python-miio (Xiaomi-Ventilatoren)"
+# python-miio zieht das alte C-Modul netifaces mit, das sich unter neuem Python oft nicht
+# bauen lässt. Die App braucht es nicht – dann ohne Abhängigkeiten installieren und nur
+# die tatsächlich benötigten Pakete nachholen.
+if ! python3 -m pip install --user --upgrade python-miio 2>/dev/null; then
+    echo "    (vollständige Installation fehlgeschlagen – installiere ohne netifaces)"
+    python3 -m pip install --user --upgrade --no-deps python-miio
+    python3 -m pip install --user --upgrade appdirs attrs click construct croniter \
+        cryptography defusedxml pytz PyYAML zeroconf
+fi
+
 echo "==> Programmdateien"
 DEST="$HOME/.local/share/tuya-led"
 rm -rf "$DEST"

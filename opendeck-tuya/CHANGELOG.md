@@ -3,6 +3,11 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.4.0] – 2026-11-28
+
+### Neu
+- **Xiaomi-Ventilatoren auf Tasten:** In der LED-Steuerung (ab 3.13.0) eingerichtete Xiaomi-Ventilatoren erscheinen in der Geräteauswahl mit dem Zusatz „(Xiaomi)“ und lassen sich per Taste ein- und ausschalten.
+
 ## [1.3.0] – 2026-11-27
 
 ### Neu
