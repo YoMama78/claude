@@ -10,8 +10,15 @@ if [ ! -d "$HOME/.local/share/tuya-led/tuya_led" ]; then
   exit 1
 fi
 
-echo "==> python3-websocket-client"
-sudo dnf install -y python3-websocket-client
+SUDO=""
+[ "$(id -u)" -ne 0 ] && SUDO="sudo"
+. /etc/os-release 2>/dev/null || true
+echo "==> websocket-client"
+case " ${ID:-} ${ID_LIKE:-} " in
+  *" fedora "*|*" rhel "*|*" centos "*) $SUDO dnf install -y python3-websocket-client ;;
+  *" debian "*|*" ubuntu "*)            $SUDO apt-get install -y python3-websocket ;;
+  *) echo "    Bitte das Python-Paket „websocket-client“ selbst installieren." ;;
+esac
 
 if [ -d "$HOME/.var/app/me.amankhanna.opendeck" ]; then
   echo "HINWEIS: OpenDeck-Flatpak gefunden. Das Plugin braucht das System-Python mit tinytuya"

@@ -3,6 +3,21 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.14.0] – 2026-11-29
+
+### Neu
+- **Diagnose in der App:** Unter Menü → Konten → „Diagnose ausführen“ läuft das Diagnoseskript in einem eigenen Fenster. Die Ausgabe erscheint live, Fehler sind rot, erreichbare Geräte grün markiert. Mit „Kopieren“ lässt sie sich weitergeben (ohne Passwörter, Keys oder Tokens), mit „Erneut ausführen“ neu starten. Ein bereits offenes Diagnosefenster wird nach vorne geholt statt doppelt gestartet.
+- **Installation unter Ubuntu und Debian:** `install.sh` erkennt Fedora sowie Debian/Ubuntu und Ableger (Linux Mint, Pop!_OS, Zorin …) und installiert die Systempakete per dnf bzw. apt. Unter Debian/Ubuntu wird pip trotz PEP-668-Sperre nur in `~/.local` installiert. Vor den Python-Paketen prüft das Skript GTK 4 und libadwaita (mindestens 1.5) und bricht bei zu alten Systemen mit klarer Meldung ab.
+
+### Geändert
+- **Diagnoseskript für alle Hersteller:** Zeigt jetzt App-, Python-, GTK- und libadwaita-Version, alle Bibliotheken samt Zweck (auch pywizlight und python-miio), sucht WiZ-Geräte, listet Ledvance- und Xiaomi-Geräte und prüft deren Erreichbarkeit. Bisher kannte es nur Tuya und Tapo und brach bei einem WiZ-Konto ab.
+- **Passendes Python wählen:** Ist `python3` auf ein nachinstalliertes Python umgestellt (deadsnakes, pyenv, update-alternatives), nimmt `install.sh` das System-Python, zu dem die GTK-Anbindung gehört, und merkt es sich in `~/.local/share/tuya-led/python` (nutzt auch das OpenDeck-Plugin).
+- Der Starter im Anwendungsmenü verweist mit vollem Pfad auf `~/.local/bin/tuya-led`. Sonst fand das Menü die App nach der ersten Installation unter Ubuntu erst nach einer neuen Anmeldung.
+- Startseite ohne Konto nennt jetzt alle Hersteller.
+
+### Behoben
+- **WiZ-Suche bei belegtem Port 38899** (z. B. wenn Home Assistant auf demselben PC läuft): verständliche Meldung statt „Address already in use“; bekannte Geräte funktionieren weiter.
+
 ## [3.13.0] – 2026-11-28
 
 ### Neu

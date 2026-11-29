@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Diagnose für die LED-Steuerung: prüft alle Konten und den LAN-Scan Schritt für Schritt.
 
-Aufruf:  python3 diagnose.py
-Die Ausgabe enthält keine Passwörter, Secrets oder Local Keys.
+Aufruf:  python3 diagnose.py   (oder in der App: Menü → Konten → Diagnose ausführen)
+Die Ausgabe enthält keine Passwörter, Secrets, Local Keys oder Tokens.
 """
 
+import platform
 import sys
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)   # python-miio u. a.
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.append(str(Path.home() / ".local/share/tuya-led"))
@@ -15,7 +19,9 @@ from tuya_led import config  # noqa: E402
 from tuya_led.backend import make_account  # noqa: E402
 from tuya_led.tuya import scan_lan  # noqa: E402
 
-MODES = {"smartlife": "Smart-Life-App", "developer": "Tuya-Developer-Projekt", "tapo": "TP-Link Tapo"}
+MODES = {"smartlife": "Smart-Life-App", "developer": "Tuya-Developer-Projekt", "tapo": "TP-Link Tapo",
+         "wiz": "Philips WiZ", "ledvance": "Ledvance", "xiaomi": "Xiaomi"}
+LOCAL = ("tapo", "wiz", "ledvance", "xiaomi")   # Suche über discover() statt Cloud-Geräteliste
 
 
 def step(title):
@@ -23,13 +29,36 @@ def step(title):
 
 
 def versions():
-    for mod, name in (("tinytuya", "tinytuya"), ("tuya_sharing", "tuya-device-sharing-sdk"),
-                      ("kasa", "python-kasa")):
+    from importlib import metadata
+    import re
+    import tuya_led
+    app_py = Path(tuya_led.__file__).with_name("app.py")
+    m = re.search(r'^VERSION = "([^"]+)"', app_py.read_text(encoding="utf-8"), re.M)
+    VERSION = m.group(1) if m else "?"
+    print(f"{'LED-Steuerung':25} {VERSION}")
+    print(f"{'Python':25} {platform.python_version()}  ({sys.executable})")
+    try:
+        import gi
+        gi.require_version("Gtk", "4.0")
+        gi.require_version("Adw", "1")
+        from gi.repository import Adw, Gtk
+        print(f"{'GTK / libadwaita':25} {Gtk.get_major_version()}.{Gtk.get_minor_version()}"
+              f" / {Adw.get_major_version()}.{Adw.get_minor_version()}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"{'GTK / libadwaita':25} FEHLT ({exc})")
+    for mod, dist, use in (("tinytuya", "tinytuya", "Tuya, Ledvance"),
+                           ("tuya_sharing", "tuya-device-sharing-sdk", "Smart-Life-Anmeldung"),
+                           ("kasa", "python-kasa", "Tapo"), ("pywizlight", "pywizlight", "WiZ"),
+                           ("miio", "python-miio", "Xiaomi")):
         try:
-            m = __import__(mod)
-            print(f"{name:25} {getattr(m, '__version__', 'installiert')}")
-        except ImportError:
-            print(f"{name:25} FEHLT")
+            __import__(mod)
+            try:
+                ver = metadata.version(dist)
+            except metadata.PackageNotFoundError:
+                ver = "installiert"
+            print(f"{dist:25} {ver}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"{dist:25} FEHLT – nötig für {use} ({type(exc).__name__})")
 
 
 def print_music_settings(account, ip):
@@ -47,6 +76,18 @@ def print_music_settings(account, ip):
     print(f"      Musik-Einstellungen: {music or 'keine'}")
 
 
+def print_reachable(info, acc, obj):
+    """Von Hand eingetragene Geräte (Ledvance, Xiaomi) einmal lokal abfragen."""
+    from tuya_led.devices import build_device
+    dev = build_device(info["id"], dict(info, account=acc["id"]), {acc["id"]: obj})
+    try:
+        dev.refresh()
+    except Exception as exc:  # noqa: BLE001
+        print(f"      erreichbar: NEIN ({exc})")
+        return
+    print(f"      erreichbar: {'ja' if dev.state.online else 'NEIN – IP, Key/Token und Netz prüfen'}")
+
+
 def main():
     step("Pakete")
     versions()
@@ -61,11 +102,12 @@ def main():
     tuya_ok = False
     for acc in accounts:
         obj = None
+        found = []
         name = acc.get("label") or acc["id"]
         print(f"\n--- {name}  [{MODES.get(acc.get('mode'), acc.get('mode'))}, id={acc['id']}]")
         try:
             obj = make_account(acc)
-            found = obj.discover() if acc.get("mode") == "tapo" else obj.list_devices()
+            found = obj.discover() if acc.get("mode") in LOCAL else obj.list_devices()
             for r in getattr(obj, "last_rejected", []) or []:
                 print(f"ABGELEHNT: {r['ip']} ({r.get('type')}) – {r.get('error')}")
                 print("  → In der Tapo-App „Drittanbieter-Kompatibilität“ (aus- und wieder) einschalten.")
@@ -73,19 +115,28 @@ def main():
             print("FEHLER:", exc)
             continue
         finally:
-            # offene Tapo-Verbindungen schließen (sonst „Unclosed client session“)
-            if acc.get("mode") == "tapo" and "obj" in locals() and hasattr(obj, "close"):
+            # offene Tapo-/WiZ-Verbindungen schließen (sonst „Unclosed client session“)
+            if acc.get("mode") in ("tapo", "wiz") and obj is not None and hasattr(obj, "close"):
                 obj.close()
-        if acc.get("mode") != "tapo":
+        if acc.get("mode") not in LOCAL or acc.get("mode") == "ledvance":
             tuya_ok = True
         print(f"{len(found)} Gerät(e):")
         for d in found:
             all_ids[d["id"]] = d.get("name")
-            extra = f"IP={d.get('ip')}  Modell={d.get('model')}" if acc.get("mode") == "tapo" else \
-                f"Local Key={'ja' if d.get('key') else 'NEIN'}"
+            mode = acc.get("mode")
+            if mode in ("tapo", "wiz"):
+                extra = f"IP={d.get('ip')}  Modell={d.get('model')}"
+            elif mode == "xiaomi":
+                extra = f"IP={d.get('ip')}  Modell={d.get('model')}  Token={'ja' if d.get('key') else 'NEIN'}"
+            elif mode == "ledvance":
+                extra = f"IP={d.get('ip')}  v{d.get('version')}  Local Key={'ja' if d.get('key') else 'NEIN'}"
+            else:
+                extra = f"Local Key={'ja' if d.get('key') else 'NEIN'}"
             print(f"  - {d.get('name')!s:30} Kategorie={d.get('category')!s:8} {extra}")
-            if acc.get("mode") == "tapo" and d.get("category") in ("dd", "dj"):
+            if mode == "tapo" and d.get("category") in ("dd", "dj"):
                 print_music_settings(obj, d.get("ip"))
+            if mode in ("ledvance", "xiaomi"):
+                print_reachable(d, acc, obj)
         if acc.get("mode") == "tapo":
             obj.close()   # Verbindungen der Musik-Abfrage wieder schließen
 

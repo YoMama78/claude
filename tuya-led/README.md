@@ -26,15 +26,20 @@ Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Ger
 - **Steckdosen und Leisten**: Jede Steckdose ist als Schuko-Dose gezeichnet und schaltet per Klick. Dazu kommen „Alle ein-/ausschalten“ und große Verbrauchswerte.
 - **Alle Geräte**: Lampen haben einen kleinen Farbpunkt, der in ihrer Lichtfarbe leuchtet. Der Untertitel zeigt den Zustand, z. B. „An, 70 %, warmweiß“.
 
-## Installation (Fedora)
+## Installation (Fedora, Ubuntu, Debian)
 
 ```bash
 cd tuya-led
 ./install.sh
 ```
 
-Das Skript installiert `python3-gobject`, `gtk4`, `libadwaita` und `python3-qrcode` per dnf sowie `tinytuya`, `tuya-device-sharing-sdk`, `python-kasa`, `pywizlight` und `python-miio` per pip (nur für deinen Benutzer). Lässt sich python-miio nicht vollständig installieren (meist wegen des alten Moduls `netifaces`), installiert das Skript es ohne diese Abhängigkeit, die App braucht sie nicht.
-Danach findest du die App im GNOME-Menü als **LED-Steuerung**, oder du startest sie mit `tuya-led`.
+Unterstützt werden **Fedora** (ab 40) sowie **Ubuntu** (ab 24.04) und **Debian** (ab 13 „Trixie“) samt Ablegern wie Linux Mint, Pop!_OS oder Zorin. Nötig ist libadwaita ab 1.5; Debian 12 ist dafür zu alt, das Skript bricht dann mit einem klaren Hinweis ab.
+
+Das Skript erkennt das System und installiert GTK 4, libadwaita, PyGObject, GStreamer und weitere Systempakete per **dnf** bzw. **apt**. Dazu kommen `tinytuya`, `tuya-device-sharing-sdk`, `python-kasa`, `pywizlight` und `python-miio` per pip, nur für deinen Benutzer (`~/.local`). Unter Debian/Ubuntu sperrt das System pip für das System-Python (PEP 668); das Skript installiert dort mit `--break-system-packages`, aber ausschließlich in `~/.local`, die Systempakete bleiben unangetastet. Lässt sich python-miio nicht vollständig installieren (meist wegen des alten Moduls `netifaces`), installiert das Skript es ohne diese Abhängigkeit, die App braucht sie nicht.
+
+Ist `python3` auf ein nachinstalliertes Python umgestellt (z. B. deadsnakes-PPA oder pyenv), passt die GTK-Anbindung des Systems nicht dazu. Das Skript nimmt dann automatisch das System-Python, für das GTK installiert ist, und merkt es sich auch fürs OpenDeck-Plugin.
+
+Danach findest du die App im Anwendungsmenü als **LED-Steuerung**, oder du startest sie mit `~/.local/bin/tuya-led` (nach einer neuen Anmeldung auch einfach mit `tuya-led`).
 
 Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
 
@@ -168,6 +173,9 @@ Jeder Hersteller hat sein eigenes Modul in `tuya_led/`, alle bauen auf demselben
 | `config.py` | Konten, Geräte, Gruppen, Favoriten unter `~/.config/tuya-led/` |
 
 ## Fehlersuche
+
+Unter **Menü → Konten → Diagnose ausführen** prüft die App in einem eigenen Fenster installierte Pakete, alle Konten, die Erreichbarkeit von Ledvance- und Xiaomi-Geräten und die Tuya-LAN-Suche. Mit dem Kopieren-Knopf lässt sich die Ausgabe weitergeben; sie enthält keine Passwörter, Keys oder Tokens. Im Terminal geht dasselbe mit `python3 ~/.local/share/tuya-led/diagnose.py`.
+
 
 - **„Über Tuya-Cloud“ statt „Lokal“**: Der LAN-Scan hat das Gerät nicht gefunden. Häufige Gründe: anderes Subnetz/VLAN, Gast-WLAN oder eine Firewall, die UDP 6666/6667 blockiert.
   Dann in der Detailansicht unter *Verbindung* die IP von Hand eintragen. Die IP findest du z. B. in der FRITZ!Box oder in der Tuya-App unter Geräteinformationen.

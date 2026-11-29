@@ -19,7 +19,7 @@ cd opendeck-tuya
 ./install.sh
 ```
 
-Danach OpenDeck neu starten.
+Funktioniert unter Fedora sowie Ubuntu/Debian (websocket-client kommt per dnf bzw. apt). Danach OpenDeck neu starten.
 
 ## Benutzung
 

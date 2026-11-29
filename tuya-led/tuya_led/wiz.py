@@ -151,8 +151,17 @@ class WizAccount:
         return _Loop.run(self._discover(timeout), timeout=timeout + 60)
 
     async def _discover(self, timeout):
+        import errno
         from pywizlight import discovery
-        found = await discovery.find_wizlights(wait_time=timeout, broadcast_address=self.broadcast)
+        try:
+            found = await discovery.find_wizlights(wait_time=timeout,
+                                                   broadcast_address=self.broadcast)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+            raise RuntimeError("Die WiZ-Suche braucht UDP-Port 38899, der ist belegt. Läuft auf "
+                               "diesem PC ein anderes Programm mit WiZ-Suche (z. B. Home "
+                               "Assistant)? Bekannte Geräte funktionieren trotzdem.") from exc
         out = []
         for item in found or []:
             ip, mac = item.ip_address, (item.mac_address or "").lower()

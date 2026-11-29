@@ -3,6 +3,14 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.4.2] – 2026-11-29
+
+### Neu
+- **Ubuntu/Debian:** `install.sh` installiert websocket-client je nach System per dnf (`python3-websocket-client`) oder apt (`python3-websocket`).
+
+### Geändert
+- Das Plugin startet mit demselben Python wie die LED-Steuerung (aus `~/.local/share/tuya-led/python`, angelegt von deren `install.sh` ab 3.14.0), sonst wie bisher mit `python3`.
+
 ## [1.4.1] – 2026-11-28
 
 ### Behoben

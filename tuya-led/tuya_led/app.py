@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.13.0"
+VERSION = "3.14.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -1551,6 +1551,118 @@ MODE_INFO = {
 }
 
 
+class DiagnoseWindow(Adw.Window):
+    """Führt diagnose.py in einem eigenen Fenster aus und zeigt die Ausgabe live an."""
+
+    SCRIPT = Path(__file__).resolve().parent.parent / "diagnose.py"
+
+    def __init__(self, parent: Gtk.Window | None = None):
+        super().__init__(title="Diagnose", default_width=760, default_height=640,
+                         transient_for=parent)
+        self._proc = None
+        self._gen = 0              # verwirft Ausgaben eines abgebrochenen Laufs
+
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        self.title = Adw.WindowTitle(title="Diagnose", subtitle="")
+        header.set_title_widget(self.title)
+        self.copy_btn = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text="Ausgabe kopieren")
+        self.copy_btn.connect("clicked", self._copy)
+        self.rerun_btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Erneut ausführen")
+        self.rerun_btn.connect("clicked", lambda _b: self.start())
+        header.pack_start(self.rerun_btn)
+        header.pack_end(self.copy_btn)
+        view.add_top_bar(header)
+
+        self.text = Gtk.TextView(editable=False, monospace=True, cursor_visible=False,
+                                 wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=12, bottom_margin=12,
+                                 left_margin=14, right_margin=14)
+        self.buf = self.text.get_buffer()
+        self.buf.create_tag("head", weight=Pango.Weight.BOLD)
+        self.buf.create_tag("bad", foreground="#fb4934")
+        self.buf.create_tag("good", foreground="#b8bb26")
+        self.scroller = Gtk.ScrolledWindow(child=self.text, vexpand=True)
+        view.set_content(self.scroller)
+
+        self.toast = Adw.ToastOverlay(child=view)
+        self.set_content(self.toast)
+        self.connect("close-request", self._on_close)
+        self.start()
+
+    # ---------------- Lauf ----------------
+    def start(self):
+        self._stop()
+        self._gen += 1
+        gen = self._gen
+        self.buf.set_text("")
+        self.rerun_btn.set_sensitive(False)
+        self.title.set_subtitle("Läuft … (der LAN-Scan dauert ca. 20 Sekunden)")
+        if not self.SCRIPT.exists():
+            self._append(f"diagnose.py nicht gefunden ({self.SCRIPT}).\n"
+                         "Bitte die App mit install.sh neu installieren.\n", gen)
+            self._finished(1, gen)
+            return
+        env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONWARNINGS="ignore")
+        try:
+            self._proc = subprocess.Popen(
+                [sys.executable, "-u", str(self.SCRIPT)], cwd=str(self.SCRIPT.parent),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                text=True, encoding="utf-8", errors="replace", env=env)
+        except OSError as exc:
+            self._append(f"Konnte die Diagnose nicht starten: {exc}\n", gen)
+            self._finished(1, gen)
+            return
+        threading.Thread(target=self._reader, args=(self._proc, gen), daemon=True).start()
+
+    def _reader(self, proc, gen):
+        for line in proc.stdout:
+            GLib.idle_add(self._append, line, gen)
+        code = proc.wait()
+        GLib.idle_add(self._finished, code, gen)
+
+    NOISE = ("libEGL warning", "MESA:", "Gtk-WARNING", "Gdk-WARNING", "Unable to acquire session bus")
+
+    def _append(self, line: str, gen: int):
+        if gen != self._gen or line.startswith(self.NOISE):
+            return False
+        end = self.buf.get_end_iter()
+        tags = []
+        if line.startswith("==="):
+            tags = ["head"]
+        elif any(w in line for w in ("FEHLER", "FEHLT", "NEIN", "ABGELEHNT")):
+            tags = ["bad"]
+        elif "erreichbar: ja" in line:
+            tags = ["good"]
+        self.buf.insert_with_tags_by_name(end, line, *tags) if tags else self.buf.insert(end, line)
+        adj = self.scroller.get_vadjustment()
+        GLib.idle_add(lambda: adj.set_value(adj.get_upper()) and False)
+        return False
+
+    def _finished(self, code: int, gen: int):
+        if gen != self._gen:
+            return False
+        self._proc = None
+        self.rerun_btn.set_sensitive(True)
+        self.title.set_subtitle("Fertig" if code == 0 else f"Beendet mit Fehler (Code {code})")
+        return False
+
+    def _stop(self):
+        proc, self._proc = self._proc, None
+        if proc and proc.poll() is None:
+            proc.terminate()
+
+    def _on_close(self, *_):
+        self._gen += 1
+        self._stop()
+        return False
+
+    def _copy(self, _btn):
+        text = self.buf.get_text(self.buf.get_start_iter(), self.buf.get_end_iter(), False)
+        self.get_clipboard().set(text)
+        self.toast.add_toast(Adw.Toast(title="Ausgabe kopiert – sie enthält keine Passwörter oder Keys",
+                                       timeout=3))
+
+
 class AccountDialog(Adw.Dialog):
     POLL_SECONDS = 2
     POLL_MAX = 150  # 5 Minuten
@@ -1621,8 +1733,26 @@ class AccountDialog(Adw.Dialog):
             row.connect("activated", lambda _r, b=builder: self.nav.push(b()))
             g.add(row)
         page.add(g)
+
+        g = Adw.PreferencesGroup(title="Fehlersuche")
+        row = Adw.ActionRow(title="Diagnose ausführen",
+                            subtitle="Prüft Pakete, Konten und Erreichbarkeit der Geräte – "
+                                     "in einem eigenen Fenster", activatable=True)
+        row.add_prefix(Gtk.Image(icon_name="utilities-terminal-symbolic"))
+        row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        row.connect("activated", lambda _r: self._open_diagnose())
+        g.add(row)
+        page.add(g)
         nav_page, _ = self._page("Konten", page)
         return nav_page
+
+    def _open_diagnose(self):
+        win = getattr(self.win, "_diagnose_win", None)
+        if win is not None and win.get_visible():
+            win.present()     # schon offen – nach vorne holen statt zweimal laufen lassen
+            return
+        self.win._diagnose_win = DiagnoseWindow(self.win)
+        self.win._diagnose_win.present()
 
     def _fill_accounts(self):
         for row in self._account_rows:
@@ -2243,7 +2373,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         empty = Adw.StatusPage(icon_name="display-brightness-symbolic",
                                title="Konto verbinden",
-                               description="Verbinde dein Smart-Life-/Tuya- oder Tapo-Konto, "
+                               description="Verbinde ein Konto (Smart Life/Tuya, Tapo, WiZ, Ledvance oder Xiaomi), "
                                            "um deine Geräte zu finden.")
         btn = Gtk.Button(label="Konto einrichten", halign=Gtk.Align.CENTER,
                          css_classes=["pill", "suggested-action"], action_name="app.account")

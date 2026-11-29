@@ -1,3 +1,6 @@
 #!/bin/sh
-# Startet das Plugin mit dem System-Python (OpenDeck übergibt -port, -pluginUUID, …)
-cd "$(dirname "$0")" && exec python3 plugin.py "$@"
+# Startet das Plugin mit demselben Python wie die LED-Steuerung (merkt sich deren install.sh),
+# sonst mit python3. OpenDeck übergibt -port, -pluginUUID, …
+PY=$(cat "$HOME/.local/share/tuya-led/python" 2>/dev/null || true)
+[ -x "${PY:-}" ] || PY=python3
+cd "$(dirname "$0")" && exec "$PY" plugin.py "$@"
