@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.14.0"
+VERSION = "3.14.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)

@@ -9,6 +9,10 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
 
+## Markenliste aktuell halten (Wunsch von Andy)
+
+`tuya-led/MARKEN.md` listet alle unterstützten Marken und Plattformen. Bei **jeder** Änderung, die neue Hersteller, Marken, Gerätetypen oder Einschränkungen betrifft, die Liste im selben Commit anpassen und die Zeile „Stand: LED-Steuerung **x.y.z**“ auf die neue Version setzen. Marken nur aufnehmen, wenn belegt ist, dass sie auf einer unterstützten Plattform laufen (Quelle prüfen, nicht raten).
+
 ## Weitere Regeln
 
 - Commit-Nachrichten auf Deutsch; vor dem Commit `__pycache__`-Ordner entfernen.

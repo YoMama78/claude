@@ -26,6 +26,10 @@ Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Ger
 - **Steckdosen und Leisten**: Jede Steckdose ist als Schuko-Dose gezeichnet und schaltet per Klick. Dazu kommen „Alle ein-/ausschalten“ und große Verbrauchswerte.
 - **Alle Geräte**: Lampen haben einen kleinen Farbpunkt, der in ihrer Lichtfarbe leuchtet. Der Untertitel zeigt den Zustand, z. B. „An, 70 %, warmweiß“.
 
+## Unterstützte Marken
+
+Tuya/Smart Life (mit vielen Marken wie Lidl Home, LSC Smart Connect, Nedis), TP-Link Tapo und Kasa, Philips WiZ (auch Philips Smart LED „Connected by WiZ“, Trio, SLV Play), Ledvance/Osram Smart+ WiFi und Xiaomi-Ventilatoren. Die vollständige Liste mit Gerätetypen und Ausnahmen steht in **[MARKEN.md](MARKEN.md)**.
+
 ## Installation (Fedora, Ubuntu, Debian)
 
 ```bash

@@ -3,6 +3,14 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.14.1] – 2026-12-01
+
+### Neu
+- **Markenliste `MARKEN.md`:** Übersicht aller unterstützten Plattformen und Marken mit Gerätetypen, Verbindungsart und Version, ab der sie unterstützt werden – auch Marken, die auf Tuya oder WiZ aufbauen (z. B. Lidl Home, LSC Smart Connect, Nedis SmartLife, Philips Smart LED „Connected by WiZ“, Trio), sowie eine Liste, was nicht unterstützt wird (z. B. Philips Hue, IKEA). In der README verlinkt; wird mit jeder Erweiterung aktualisiert.
+
+### Geändert
+- `backend.py`: doppelten Abschnittskopf entfernt (Überbleibsel der Aufteilung in 3.12.1). Keine Änderung in der App.
+
 ## [3.14.0] – 2026-11-29
 
 ### Neu
