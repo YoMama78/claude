@@ -51,12 +51,12 @@ def has_account(acc: dict) -> bool:
         return bool(acc.get("token_info"))
     if mode == "tapo":
         return bool(acc.get("username"))
-    if mode in ("wiz", "ledvance", "xiaomi"):   # rein lokal, keine Zugangsdaten nötig
+    if mode in ("wiz", "ledvance", "xiaomi", "govee", "nanoleaf"):   # rein lokal
         return True
     return bool(acc.get("access_id"))
 
 
-LOCAL_VENDORS = ("tapo", "wiz", "ledvance", "xiaomi")
+LOCAL_VENDORS = ("tapo", "wiz", "ledvance", "xiaomi", "govee", "nanoleaf")
 
 
 def vendor_of(acc: dict) -> str:
@@ -76,6 +76,10 @@ def default_label(acc: dict) -> str:
         return "Ledvance"
     if mode == "xiaomi":
         return "Xiaomi"
+    if mode == "govee":
+        return "Govee"
+    if mode == "nanoleaf":
+        return "Nanoleaf"
     return "Tuya-Developer-Projekt"
 
 
@@ -151,6 +155,14 @@ def ledvance_account(label: str = "") -> dict:
 
 def xiaomi_account(label: str = "") -> dict:
     return {"mode": "xiaomi", "label": label.strip()}
+
+
+def govee_account(hosts: list | None = None, label: str = "") -> dict:
+    return {"mode": "govee", "hosts": list(hosts or []), "label": label.strip()}
+
+
+def nanoleaf_account(label: str = "") -> dict:
+    return {"mode": "nanoleaf", "label": label.strip()}
 
 
 def update_account(acc_id: str, **fields) -> None:

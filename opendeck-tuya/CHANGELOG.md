@@ -3,6 +3,11 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.0] – 2026-12-01
+
+### Neu
+- **Govee und Nanoleaf auf Tasten:** In der LED-Steuerung (ab 3.15.0) eingerichtete Govee-Lampen und Nanoleaf-Panels erscheinen unter „Lichter“ mit dem Zusatz „(Govee)“ bzw. „(Nanoleaf)“ und lassen sich per Taste schalten. Laufen App und Plugin gleichzeitig, teilen sie sich den für Govee nötigen UDP-Port 4002 (jeder belegt ihn nur kurz).
+
 ## [1.4.2] – 2026-11-29
 
 ### Neu

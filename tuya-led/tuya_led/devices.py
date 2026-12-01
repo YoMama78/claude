@@ -10,6 +10,8 @@ from .tapo import TapoDevice, TapoLight
 from .tuya import TuyaDevice, TuyaLight
 from .wiz import WizLight, WizSocket
 from .xiaomi import XiaomiFan
+from .govee import GoveeLight
+from .nanoleaf import NanoleafLight
 
 
 class CameraOnlyDevice(GenericDevice):
@@ -50,6 +52,10 @@ def device_class(info: dict):
         return LedvanceLight if is_light else LedvanceDevice
     if vendor == "xiaomi":
         return XiaomiFan
+    if vendor == "govee":
+        return GoveeLight
+    if vendor == "nanoleaf":
+        return NanoleafLight
     return TuyaLight if is_light else TuyaDevice
 
 

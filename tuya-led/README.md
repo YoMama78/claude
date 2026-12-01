@@ -1,4 +1,4 @@
-# LED-Steuerung für Tuya-, Tapo-, WiZ-, Ledvance- und Xiaomi-Geräte (GTK4 / libadwaita)
+# LED-Steuerung für Tuya-, Tapo-, WiZ-, Ledvance-, Xiaomi-, Govee- und Nanoleaf-Geräte (GTK4 / libadwaita)
 
 Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Smart+-WiFi-Geräte und Xiaomi-Ventilatoren unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
 
@@ -28,7 +28,7 @@ Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Ger
 
 ## Unterstützte Marken
 
-Tuya/Smart Life (mit vielen Marken wie Lidl Home, LSC Smart Connect, Nedis), TP-Link Tapo und Kasa, Philips WiZ (auch Philips Smart LED „Connected by WiZ“, Trio, SLV Play), Ledvance/Osram Smart+ WiFi und Xiaomi-Ventilatoren. Die vollständige Liste mit Gerätetypen und Ausnahmen steht in **[MARKEN.md](MARKEN.md)**.
+Tuya/Smart Life (mit vielen Marken wie Lidl Home, LSC Smart Connect, Nedis), TP-Link Tapo und Kasa, Philips WiZ (auch Philips Smart LED „Connected by WiZ“, Trio, SLV Play), Ledvance/Osram Smart+ WiFi, Xiaomi-Ventilatoren, Govee (mit „LAN Control“) und Nanoleaf-Panels. Die vollständige Liste mit Gerätetypen und Ausnahmen steht in **[MARKEN.md](MARKEN.md)**.
 
 ## Installation (Fedora, Ubuntu, Debian)
 
@@ -50,7 +50,7 @@ Ohne Installation testen: `python3 -m tuya_led` im Ordner `tuya-led`.
 ## Konten verbinden
 
 In der App: **Menü → Konten …** Dort siehst du alle verbundenen Konten und kannst weitere hinzufügen oder entfernen.
-Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern, ein Tapo-Konto, WiZ, Ledvance und Xiaomi.
+Du kannst beliebig viele Konten parallel nutzen, z. B. dein eigenes Smart-Life-Konto, das Konto der Eltern, ein Tapo-Konto, WiZ, Ledvance, Xiaomi, Govee und Nanoleaf.
 Mit einer optionalen **Bezeichnung** (z. B. „Wohnung“) behältst du den Überblick.
 
 Für Tuya gibt es zwei Methoden:
@@ -117,6 +117,24 @@ Xiaomi-Ventilatoren werden lokal im Heimnetz gesteuert (miIO-Protokoll, UDP-Port
 
 Je nach Modell lassen sich Ein/Aus, Lüfterstufe, Geschwindigkeit in Prozent, Schwenken und Schwenkwinkel, Modus (z. B. Naturwind, Schlafmodus), Ausschalt-Timer, Kindersicherung, Signalton und Display-Licht einstellen. Ventilatoren stehen in der eigenen Rubrik „Ventilatoren“. Das Token ändert sich, wenn der Lüfter in Mi Home neu eingerichtet wird; dann das Gerät erneut eintragen.
 
+### G) Govee
+
+Govee-Lampen und -Strips werden über Govees offizielle LAN-Schnittstelle gesteuert (UDP, ohne Konto und Cloud).
+
+1. In der **Govee Home**-App das Gerät öffnen → Zahnrad → **LAN Control** einschalten. Fehlt der Schalter, kann das Modell nicht lokal gesteuert werden.
+2. In der LED-Steuerung **Govee** wählen und **Geräte suchen**. Findet die Suche nichts (z. B. Geräte in einem anderen Netzsegment), die IP-Adressen eintragen.
+
+Unterstützt: Ein/Aus, Helligkeit, Farbe, Farbtemperatur. Szenen und Segmente bietet die LAN-Schnittstelle nicht. Die Antworten der Geräte kommen immer an UDP-Port 4002 des PCs; App und OpenDeck-Plugin belegen ihn jeweils nur kurz und teilen ihn sich. Dauerhaft belegt (z. B. durch Home Assistant mit Govee-Integration auf demselben PC) lassen sich Govee-Geräte noch schalten, aber ihr Zustand nicht lesen.
+
+### H) Nanoleaf
+
+Light Panels, Canvas, Shapes, Elements und Lines werden über die lokale Nanoleaf-OpenAPI gesteuert – inklusive der **Effekte** aus der Nanoleaf-App.
+
+1. In der LED-Steuerung **Nanoleaf** wählen, die IP-Adresse eintragen oder **Suchen** antippen (findet Geräte per mDNS, wenn das Python-Paket `zeroconf` installiert ist).
+2. Am Controller den **Einschaltknopf 5–7 Sekunden** halten, bis die LEDs blinken, und innerhalb von 30 Sekunden **Koppeln** drücken. Bei Geräten ohne Knopf das Koppeln in der Nanoleaf-App starten.
+
+Auf der Lampenseite gibt es dann die Auswahl **Effekt**; Helligkeit lässt sich auch bei laufendem Effekt ändern. Nicht unterstützt: Essentials nur mit Thread, Skylight, Remote.
+
 ## Favoriten
 
 - Ein Gerät öffnen und oben rechts auf den **Stern** tippen. Danach erscheint es im Reiter **Favoriten**.
@@ -172,13 +190,15 @@ Jeder Hersteller hat sein eigenes Modul in `tuya_led/`, alle bauen auf demselben
 | `wiz.py` | Philips WiZ über pywizlight |
 | `ledvance.py` | Ledvance / Osram Smart+ WiFi (baut auf `tuya.py` auf) |
 | `xiaomi.py` | Xiaomi / Mi Home (Ventilatoren) über python-miio, Gerätebeschreibung von miot-spec.org |
+| `govee.py` | Govee über die LAN-API (JSON über UDP, nur Standardbibliothek) |
+| `nanoleaf.py` | Nanoleaf über die OpenAPI (HTTP, nur Standardbibliothek) |
 | `devices.py` | Wählt zu jedem gespeicherten Gerät die passende Klasse (auch fürs OpenDeck-Plugin) |
 | `app.py`, `widgets.py`, `theme.py` | Oberfläche |
 | `config.py` | Konten, Geräte, Gruppen, Favoriten unter `~/.config/tuya-led/` |
 
 ## Fehlersuche
 
-Unter **Menü → Konten → Diagnose ausführen** prüft die App in einem eigenen Fenster installierte Pakete, alle Konten, die Erreichbarkeit von Ledvance- und Xiaomi-Geräten und die Tuya-LAN-Suche. Mit dem Kopieren-Knopf lässt sich die Ausgabe weitergeben; sie enthält keine Passwörter, Keys oder Tokens. Im Terminal geht dasselbe mit `python3 ~/.local/share/tuya-led/diagnose.py`.
+Unter **Menü → Konten → Diagnose ausführen** prüft die App in einem eigenen Fenster installierte Pakete, alle Konten, die Erreichbarkeit von Ledvance-, Xiaomi-, Govee- und Nanoleaf-Geräten und die Tuya-LAN-Suche. Mit dem Kopieren-Knopf lässt sich die Ausgabe weitergeben; sie enthält keine Passwörter, Keys oder Tokens. Im Terminal geht dasselbe mit `python3 ~/.local/share/tuya-led/diagnose.py`.
 
 
 - **„Über Tuya-Cloud“ statt „Lokal“**: Der LAN-Scan hat das Gerät nicht gefunden. Häufige Gründe: anderes Subnetz/VLAN, Gast-WLAN oder eine Firewall, die UDP 6666/6667 blockiert.

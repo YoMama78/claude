@@ -1,8 +1,8 @@
 # Unterstützte Marken
 
-Stand: LED-Steuerung **3.14.1** (2026-12-01). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
+Stand: LED-Steuerung **3.15.0** (2026-12-01). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
 
-Die App spricht fünf **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
+Die App spricht sieben **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
 
 ## Auf einen Blick
 
@@ -14,6 +14,8 @@ Die App spricht fünf **Plattformen** an. Viele Marken bauen auf einer davon auf
 | **Philips WiZ** | WiZ | Lampen (Farbe, Weiß), Steckdosen | lokal | 3.12.0 |
 | **Ledvance / Osram Smart+ WiFi** | Ledvance | Lampen, Steckdosen, Leisten | lokal | 3.12.0 |
 | **Xiaomi / Mi Home** | Mi Home (Xiaomi Home) | Ventilatoren | lokal | 3.13.0 |
+| **Govee** | Govee Home („LAN Control“ einschalten) | Lampen, LED-Strips, Lichtleisten | lokal | 3.15.0 |
+| **Nanoleaf** | Nanoleaf | Light Panels, Canvas, Shapes, Elements, Lines (mit Effekten) | lokal | 3.15.0 |
 
 „Lokal“ heißt: gesteuert wird direkt im Heimnetz, ohne Umweg über die Hersteller-Cloud.
 
@@ -79,11 +81,36 @@ Bisher nur **Ventilatoren**, eingetragen mit IP-Adresse und Token:
 
 Neuere Modelle, die nicht in der Liste stehen, funktionieren meist trotzdem: Die App holt ihre Gerätebeschreibung beim Hinzufügen von miot-spec.org.
 
+## 6. Govee
+
+Gesteuert wird über Govees offizielle **LAN-Schnittstelle** – nur bei Modellen, die in der Govee-Home-App beim Gerät den Schalter **„LAN Control“** anbieten (vor allem LED-Strips, Lichtleisten, Stehlampen und neuere Lampen). Dieser Schalter muss einmal eingeschaltet werden.
+
+- Ein/Aus, Helligkeit, Farbe, Farbtemperatur (2000–9000 K)
+- **Nicht** über die LAN-Schnittstelle: Szenen/DIY-Effekte und Segmentsteuerung; Geräte ohne „LAN Control“ (z. B. viele Bluetooth-only-Modelle, Sensoren, Luftbefeuchter)
+- UDP-Port 4002 darf auf dem PC nicht dauerhaft von einem anderen Programm belegt sein (z. B. Home Assistant mit Govee-Integration).
+
+## 7. Nanoleaf
+
+Über die lokale **Nanoleaf OpenAPI**, einmal per Knopfdruck koppeln:
+
+| Produktlinie | Modell |
+|---|---|
+| **Light Panels** (früher Aurora) | NL22 |
+| **Canvas** | NL29 |
+| **Shapes** (Hexagons, Triangles, Mini Triangles) | NL42, NL47, NL48 |
+| **Elements** | NL52 |
+| **Lines** | NL59 |
+| **Essentials mit Matter über WLAN** (Bulbs, Lightstrips) | ab Firmware 3.0.10 |
+
+- Ein/Aus, Helligkeit, Farbe, Farbtemperatur und **Effekte** (die Liste kommt aus der Nanoleaf-App)
+- **Nicht unterstützt:** Essentials nur mit **Thread**, **Skylight**, die **Remote**
+
 ## Nicht unterstützt (Stand jetzt)
 
 - Philips **Hue**, IKEA **Trådfri / Dirigera**, Osram/Ledvance **Zigbee**, andere reine Zigbee- oder Z-Wave-Systeme ohne Tuya-Gateway
 - **Matter**-only-Geräte ohne Hersteller-App einer der Plattformen oben
-- **Govee**, **Nanoleaf**, **Yeelight**, **Shelly**, **AVM FRITZ!DECT**, **Homematic**
+- **Yeelight**, **Shelly**, **AVM FRITZ!DECT**, **Homematic**
+- Govee-Geräte ohne „LAN Control“, Nanoleaf Essentials nur mit Thread, Nanoleaf Skylight
 - Andere Xiaomi-Geräte als Ventilatoren (z. B. Luftreiniger, Saugroboter, Lampen)
 
 Wünsche für weitere Marken gerne als Issue oder direkt im Chat.

@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.14.1"
+VERSION = "3.15.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -235,6 +235,12 @@ class LightPage(Adw.NavigationPage):
         seg.append(self.btn_colour)
         self.mode_row.add_suffix(seg)
         lst.append(self.mode_row)
+        # Effekte (z. B. Nanoleaf) – nur sichtbar, wenn das Gerät welche meldet
+        self._effects_shown: tuple = ()
+        self.effect_model = Gtk.StringList()
+        self.effect_row = Adw.ComboRow(title="Effekt", model=self.effect_model, visible=False)
+        self.effect_row.connect("notify::selected", self._on_effect)
+        lst.append(self.effect_row)
         body.append(lst)
 
         # --- Weißlicht
@@ -361,9 +367,19 @@ class LightPage(Adw.NavigationPage):
             self.btn_colour.set_active(colour_mode)
             self.btn_white.set_active(not colour_mode)
             self.mode_row.set_visible(st.has_colour and (st.has_white or st.has_temp))
+            effects = tuple(getattr(self.light, "effects", ()) or ())
+            if effects != self._effects_shown:
+                self._effects_shown = effects
+                self.effect_model.splice(0, self.effect_model.get_n_items(),
+                                         ["Kein Effekt"] + list(effects))
+            self.effect_row.set_visible(bool(effects))
+            if effects:
+                active = st.effect if st.mode == "scene" else ""
+                self.effect_row.set_selected(effects.index(active) + 1 if active in effects else 0)
             self.bright_box.set_visible(st.has_white or st.has_colour)
             self.bright.set_value(max(1, level))
-            self.white_box.set_visible(st.has_temp and not colour_mode)
+            in_effect = st.mode == "scene" and bool(getattr(self.light, "effects", None))
+            self.white_box.set_visible(st.has_temp and not colour_mode and not in_effect)
             self.colour_box.set_visible(colour_mode)
             self.temp.set_value(st.temp)
             self.hue.set_value(st.hue)
@@ -380,8 +396,11 @@ class LightPage(Adw.NavigationPage):
             self.disc_label.set_label("Nicht erreichbar")
         elif st.on:
             self.disc_value.set_label(f"{level} %")
-            self.disc_label.set_label(colour_name(st.hue, st.sat).capitalize() if colour_mode
-                                      else temp_name(st.temp) if st.has_temp else "eingeschaltet")
+            if st.mode == "scene" and st.effect:
+                self.disc_label.set_label(st.effect)
+            else:
+                self.disc_label.set_label(colour_name(st.hue, st.sat).capitalize() if colour_mode
+                                          else temp_name(st.temp) if st.has_temp else "eingeschaltet")
         else:
             self.disc_value.set_label("Aus")
             self.disc_label.set_label("Zum Einschalten den Schalter antippen")
@@ -447,6 +466,17 @@ class LightPage(Adw.NavigationPage):
         if not self._sync:
             self.light.set_power(row.get_active())
             self.sync()
+
+    def _on_effect(self, row, _p):
+        if self._sync:
+            return
+        idx = row.get_selected()
+        effects = self._effects_shown
+        if 0 < idx <= len(effects):
+            self.light.set_effect(effects[idx - 1])
+        elif idx == 0 and self.light.state.mode == "scene":
+            self.light.set_mode("colour" if self.light.state.has_colour else "white")
+        self.sync()
 
     def _on_mode(self, _btn):
         if not self._sync:
@@ -528,9 +558,10 @@ SKIP_TYPES = {"Raw", "Json", "String"}
 
 
 VENDOR_NAMES = {"tuya": "Tuya", "tapo": "TP-Link Tapo", "wiz": "Philips WiZ",
-                "ledvance": "Ledvance Smart+", "xiaomi": "Xiaomi"}
-VENDOR_SHORT = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance",
-                "xiaomi": "Xiaomi"}   # Tuya: kein Zusatz
+                "ledvance": "Ledvance Smart+", "xiaomi": "Xiaomi", "govee": "Govee",
+                "nanoleaf": "Nanoleaf"}
+VENDOR_SHORT = {"tapo": "Tapo", "wiz": "WiZ", "ledvance": "Ledvance", "xiaomi": "Xiaomi",
+                "govee": "Govee", "nanoleaf": "Nanoleaf"}   # Tuya: kein Zusatz
 
 
 def name_row(dev, win) -> Adw.EntryRow:
@@ -963,6 +994,8 @@ def state_text(dev, checked: bool) -> str:
             parts.append(f"{light_level(st)} %")
         if getattr(dev, "music_on", False):
             parts.append("Sync-to-Sound")
+        elif st.mode == "scene" and st.effect:
+            parts.append(f"Effekt „{st.effect}“")
         elif st.mode == "colour" and st.has_colour:
             parts.append(colour_name(st.hue, st.sat))
         elif st.has_temp:
@@ -1548,6 +1581,8 @@ MODE_INFO = {
     "wiz": ("display-brightness-symbolic", "Philips WiZ"),
     "ledvance": ("preferences-other-symbolic", "Ledvance / Osram Smart+ WiFi"),
     "xiaomi": ("weather-windy-symbolic", "Xiaomi / Mi Home"),
+    "govee": ("network-workgroup-symbolic", "Govee"),
+    "nanoleaf": ("view-grid-symbolic", "Nanoleaf"),
 }
 
 
@@ -1724,6 +1759,10 @@ class AccountDialog(Adw.Dialog):
              self._ledvance_page),
             ("xiaomi", "Xiaomi-Ventilatoren aus Mi Home – mit IP-Adresse und Token",
              self._xiaomi_page),
+            ("govee", "Govee-Lampen und -Strips – lokal, „LAN Control“ in der Govee-App",
+             self._govee_page),
+            ("nanoleaf", "Panels und Lines – lokal, per Knopfdruck koppeln",
+             self._nanoleaf_page),
             ("developer", "Access ID &amp; Secret von iot.tuya.com", self._developer_page),
         ):
             icon, title = MODE_INFO[mode]
@@ -1782,7 +1821,8 @@ class AccountDialog(Adw.Dialog):
         name = acc.get("label") or acc["id"]
         dlg = Adw.AlertDialog(heading=f"„{name}“ entfernen?",
                               body="Das Konto und seine Geräte werden aus der App entfernt. "
-                                   "In der Hersteller-App (Smart Life, Tapo, WiZ, Ledvance, Mi Home) "
+                                   "In der Hersteller-App (Smart Life, Tapo, WiZ, Ledvance, Mi Home, "
+                                   "Govee, Nanoleaf) "
                                    "ändert sich nichts.")
         dlg.add_response("cancel", "Abbrechen")
         dlg.add_response("remove", "Entfernen")
@@ -2248,6 +2288,178 @@ class AccountDialog(Adw.Dialog):
             self.win.discover()
         self.win.toast(f"„{info['name']}“ hinzugefügt ({info['model']}).")
 
+    # ---------------- Govee ----------------
+    def _govee_acc(self):
+        return next((a for a in config.load_accounts() if a.get("mode") == "govee"), None)
+
+    def _govee_page(self):
+        existing = self._govee_acc()
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Govee-Lampen und -Strips werden über Govees offizielle LAN-Schnittstelle "
+                        "direkt im Heimnetz gesteuert – ohne Konto und ohne Cloud.")
+        exp = Adw.ExpanderRow(title="Vorher in der Govee-App: „LAN Control“ einschalten",
+                              subtitle="Einmal pro Gerät – sonst findet die App es nicht")
+        help_rows(exp, [
+            "1. In der <b>Govee Home</b>-App das Gerät öffnen.",
+            "2. Oben rechts auf das <b>Zahnrad</b> (Einstellungen) tippen.",
+            "3. <b>LAN Control</b> einschalten. Fehlt der Schalter, unterstützt das Modell die "
+            "lokale Steuerung nicht.",
+            "Der PC muss im selben Netz sein. Die App braucht UDP-Port 4002 – läuft Home "
+            "Assistant mit Govee-Integration auf demselben PC, kann es Konflikte geben.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(
+            title="IP-Adressen (optional)",
+            description="Nur nötig, wenn die automatische Suche nichts findet (z. B. Geräte in "
+                        "einem anderen Netzsegment). Mehrere durch Komma trennen.")
+        self.gv_hosts = Adw.EntryRow(title="z. B. 192.168.178.40, 192.168.178.41")
+        if existing:
+            self.gv_hosts.set_text(", ".join(existing.get("hosts") or []))
+        g.add(self.gv_hosts)
+        page.add(g)
+
+        self.gv_btn = Gtk.Button(label="Speichern & suchen" if existing else "Geräte suchen",
+                                 css_classes=["suggested-action"])
+        self.gv_btn.connect("clicked", self._on_govee_save)
+        nav_page, self.gv_banner = self._page("Govee", page, self.gv_btn)
+        return nav_page
+
+    def _on_govee_save(self, _btn):
+        hosts = [h.strip() for h in self.gv_hosts.get_text().replace(";", ",").split(",") if h.strip()]
+        for h in hosts:
+            try:
+                ipaddress.ip_address(h)
+            except ValueError:
+                self._error(self.gv_banner, f"„{h}“ ist keine gültige IP-Adresse.")
+                return
+        existing = self._govee_acc()
+        if existing:
+            config.update_account(existing["id"], hosts=hosts)
+            obj = self.win.accounts.get(existing["id"])
+            if obj is not None:
+                obj.hosts = hosts
+            self.close()
+            self.win.toast("Govee gespeichert – suche Geräte …")
+            self.win.discover()
+            return
+        self.gv_btn.set_sensitive(False)
+        self.gv_btn.set_label("Suche Geräte …")
+        self._verify(config.govee_account(hosts), lambda obj: obj.discover(), self.gv_banner,
+                     self.gv_btn)
+
+    # ---------------- Nanoleaf ----------------
+    def _nanoleaf_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(
+            description="Nanoleaf Light Panels, Canvas, Shapes, Elements und Lines werden über die "
+                        "lokale Schnittstelle gesteuert – samt den Effekten aus der Nanoleaf-App. "
+                        "Für jedes Gerät einmal koppeln.")
+        exp = Adw.ExpanderRow(title="So wird gekoppelt")
+        help_rows(exp, [
+            "1. IP-Adresse eintragen oder mit <b>Suchen</b> im Netz finden lassen.",
+            "2. Am Controller den <b>Einschaltknopf 5–7 Sekunden</b> halten, bis die LEDs blinken.",
+            "3. Innerhalb von <b>30 Sekunden</b> auf <b>Koppeln</b> drücken.",
+            "Geräte ohne Knopf (z. B. Essentials mit Matter über WLAN, ab Firmware 3.0.10): das "
+            "Koppeln in der Nanoleaf-App in den Geräteeinstellungen starten.",
+            "Nicht unterstützt: Essentials nur mit Thread, Skylight und die Remote.",
+        ])
+        g.add(exp)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Gerät")
+        self.nl_ip = Adw.EntryRow(title="IP-Adresse")
+        find_btn = Gtk.Button(label="Suchen", valign=Gtk.Align.CENTER, css_classes=["flat"])
+        find_btn.connect("clicked", self._on_nanoleaf_find)
+        self.nl_ip.add_suffix(find_btn)
+        self.nl_name = Adw.EntryRow(title="Name (optional – sonst der aus der Nanoleaf-App)")
+        g.add(self.nl_ip)
+        g.add(self.nl_name)
+        page.add(g)
+
+        self.nl_btn = Gtk.Button(label="Koppeln", css_classes=["suggested-action"])
+        self.nl_btn.connect("clicked", self._on_nanoleaf_pair)
+        nav_page, self.nl_banner = self._page("Nanoleaf", page, self.nl_btn)
+        return nav_page
+
+    def _on_nanoleaf_find(self, btn):
+        btn.set_sensitive(False)
+        btn.set_label("Suche …")
+
+        def work():
+            from .nanoleaf import find
+            try:
+                found = find()
+            except Exception as exc:  # noqa: BLE001
+                found, err = [], str(exc)
+            else:
+                err = None
+            GLib.idle_add(done, found, err)
+
+        def done(found, err):
+            btn.set_sensitive(True)
+            btn.set_label("Suchen")
+            known = {d.get("ip") for d in config.load_devices().values() if d.get("vendor") == "nanoleaf"}
+            new = [f for f in found if f["ip"] not in known]
+            if err or not found:
+                self._error(self.nl_banner, err or "Kein Nanoleaf-Gerät gefunden. Bitte die IP-Adresse "
+                                                   "eintragen (steht im Router bzw. in der Fritz!Box).")
+                return
+            pick = (new or found)[0]
+            self.nl_ip.set_text(pick["ip"])
+            if not self.nl_name.get_text():
+                self.nl_name.set_text(pick["name"])
+            more = f" – außerdem: {', '.join(f['name'] for f in (new or found)[1:])}" \
+                if len(new or found) > 1 else ""
+            self.nl_banner.set_title(f"Gefunden: {pick['name']} ({pick['ip']}){more}")
+            self.nl_banner.set_revealed(True)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_nanoleaf_pair(self, _btn):
+        ip, name = self.nl_ip.get_text().strip(), self.nl_name.get_text().strip()
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            self._error(self.nl_banner, "Bitte die IP-Adresse des Nanoleaf-Controllers eingeben "
+                                        "oder „Suchen“ antippen.")
+            return
+        self.nl_banner.set_revealed(False)
+        self.nl_btn.set_sensitive(False)
+        self.nl_btn.set_label("Kopple …")
+
+        def work():
+            from .nanoleaf import pair, probe
+            try:
+                info = probe(ip, pair(ip), name)
+                acc = next((a for a in config.load_accounts() if a.get("mode") == "nanoleaf"), None)
+                new_acc = acc is None
+                if new_acc:
+                    acc = config.add_account(config.nanoleaf_account())
+                dev_id = info.pop("id")
+                config.update_device(dev_id, **info, account=acc["id"], custom_name=bool(name))
+                obj = make_account(acc) if new_acc else None
+                GLib.idle_add(self._nanoleaf_done, acc, obj, info, None)
+            except Exception as exc:  # noqa: BLE001
+                GLib.idle_add(self._nanoleaf_done, None, None, None, str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _nanoleaf_done(self, acc, obj, info, err):
+        self.nl_btn.set_sensitive(True)
+        self.nl_btn.set_label("Koppeln")
+        if err:
+            self._error(self.nl_banner, err)
+            return
+        self.close()
+        if obj is not None:
+            self.win.account_added(acc, obj)
+        else:
+            self.win.discover()
+        self.win.toast(f"„{info['name']}“ gekoppelt ({info['model']}).")
+
     # ---------------- Developer-Projekt ----------------
     def _developer_page(self):
         page = Adw.PreferencesPage()
@@ -2373,7 +2585,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         empty = Adw.StatusPage(icon_name="display-brightness-symbolic",
                                title="Konto verbinden",
-                               description="Verbinde ein Konto (Smart Life/Tuya, Tapo, WiZ, Ledvance oder Xiaomi), "
+                               description="Verbinde ein Konto (Smart Life/Tuya, Tapo, WiZ, Ledvance, Xiaomi, Govee "
+                                           "oder Nanoleaf), "
                                            "um deine Geräte zu finden.")
         btn = Gtk.Button(label="Konto einrichten", halign=Gtk.Align.CENTER,
                          css_classes=["pill", "suggested-action"], action_name="app.account")

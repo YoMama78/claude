@@ -20,8 +20,9 @@ from tuya_led.backend import make_account  # noqa: E402
 from tuya_led.tuya import scan_lan  # noqa: E402
 
 MODES = {"smartlife": "Smart-Life-App", "developer": "Tuya-Developer-Projekt", "tapo": "TP-Link Tapo",
-         "wiz": "Philips WiZ", "ledvance": "Ledvance", "xiaomi": "Xiaomi"}
-LOCAL = ("tapo", "wiz", "ledvance", "xiaomi")   # Suche über discover() statt Cloud-Geräteliste
+         "wiz": "Philips WiZ", "ledvance": "Ledvance", "xiaomi": "Xiaomi", "govee": "Govee",
+         "nanoleaf": "Nanoleaf"}
+LOCAL = ("tapo", "wiz", "ledvance", "xiaomi", "govee", "nanoleaf")   # Suche über discover() statt Cloud-Geräteliste
 
 
 def step(title):
@@ -77,7 +78,7 @@ def print_music_settings(account, ip):
 
 
 def print_reachable(info, acc, obj):
-    """Von Hand eingetragene Geräte (Ledvance, Xiaomi) einmal lokal abfragen."""
+    """Geräte einmal lokal abfragen (Ledvance, Xiaomi, Govee, Nanoleaf)."""
     from tuya_led.devices import build_device
     dev = build_device(info["id"], dict(info, account=acc["id"]), {acc["id"]: obj})
     try:
@@ -124,8 +125,10 @@ def main():
         for d in found:
             all_ids[d["id"]] = d.get("name")
             mode = acc.get("mode")
-            if mode in ("tapo", "wiz"):
+            if mode in ("tapo", "wiz", "govee"):
                 extra = f"IP={d.get('ip')}  Modell={d.get('model')}"
+            elif mode == "nanoleaf":
+                extra = f"IP={d.get('ip')}  Modell={d.get('model')}  Token={'ja' if d.get('key') else 'NEIN'}"
             elif mode == "xiaomi":
                 extra = f"IP={d.get('ip')}  Modell={d.get('model')}  Token={'ja' if d.get('key') else 'NEIN'}"
             elif mode == "ledvance":
@@ -135,7 +138,7 @@ def main():
             print(f"  - {d.get('name')!s:30} Kategorie={d.get('category')!s:8} {extra}")
             if mode == "tapo" and d.get("category") in ("dd", "dj"):
                 print_music_settings(obj, d.get("ip"))
-            if mode in ("ledvance", "xiaomi"):
+            if mode in ("ledvance", "xiaomi", "govee", "nanoleaf"):
                 print_reachable(d, acc, obj)
         if acc.get("mode") == "tapo":
             obj.close()   # Verbindungen der Musik-Abfrage wieder schließen

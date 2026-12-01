@@ -10,6 +10,8 @@ Die Anbindung der Hersteller steckt in eigenen Modulen:
   * wiz.py       – Philips WiZ (pywizlight)
   * ledvance.py  – Ledvance/Osram Smart+ WiFi (lokales Tuya)
   * xiaomi.py    – Xiaomi/Mi Home, bisher Ventilatoren (python-miio)
+  * govee.py     – Govee über die LAN-API (UDP)
+  * nanoleaf.py  – Nanoleaf über die OpenAPI (HTTP)
 """
 
 from __future__ import annotations
@@ -58,6 +60,7 @@ class LightState:
     has_temp: bool = True
     has_colour: bool = True
     transport: str = ""          # "lokal" / "cloud" / ""
+    effect: str = ""             # aktiver Effekt (bei mode == "scene"), z. B. Nanoleaf
 
     def rgb(self) -> tuple[float, float, float]:
         """Ungefähre Anzeigefarbe für die Vorschau (0–1)."""
@@ -93,11 +96,18 @@ def make_account(acc: dict):
     elif mode == "xiaomi":
         from .xiaomi import XiaomiAccount
         obj = XiaomiAccount(acc)
+    elif mode == "govee":
+        from .govee import GoveeAccount
+        obj = GoveeAccount(acc)
+    elif mode == "nanoleaf":
+        from .nanoleaf import NanoleafAccount
+        obj = NanoleafAccount(acc)
     else:
         obj = TuyaAccount(acc["access_id"], acc["access_secret"], acc.get("region", "eu"))
     obj.id = acc.get("id", "")
     obj.label = acc.get("label", "")
-    obj.vendor = mode if mode in ("tapo", "wiz", "ledvance", "xiaomi") else "tuya"
+    obj.vendor = mode if mode in ("tapo", "wiz", "ledvance", "xiaomi", "govee", "nanoleaf") \
+        else "tuya"
     return obj
 
 
@@ -129,6 +139,7 @@ class Light:
         self._wake = threading.Event()
         self.on_error = None      # callback(light, message)
         self.on_changed = None    # callback(light)
+        self.effects: list[str] = []   # wählbare Effekte (leer = keine Effektauswahl)
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ---------------- Transport (je Hersteller überschreiben) ----------------
@@ -159,7 +170,14 @@ class Light:
             st.temp = cmd["temp"]
         if "colour" in cmd:
             st.hue, st.sat, st.val = cmd["colour"]
+        if "effect" in cmd:
+            st.effect = cmd["effect"]
         with self._pending_lock:
+            if "effect" in cmd:      # Effekt ersetzt Farbe/Weiß und umgekehrt
+                for k in ("colour", "temp"):
+                    self._pending.pop(k, None)
+            elif "colour" in cmd or "temp" in cmd:
+                self._pending.pop("effect", None)
             self._pending.update(cmd)
         self._wake.set()
 
@@ -168,7 +186,9 @@ class Light:
 
     def set_brightness(self, pct: int):
         pct = max(1, pct)
-        if self.state.mode == "colour" and self.state.has_colour:
+        if self.state.mode == "scene" and self.effects:   # Effekt läuft weiter, nur heller/dunkler
+            self.apply({"brightness": pct, "on": True})
+        elif self.state.mode == "colour" and self.state.has_colour:
             self.apply({"colour": (self.state.hue, self.state.sat, pct), "on": True})
         else:
             self.apply({"brightness": pct, "mode": "white", "on": True})
@@ -179,6 +199,9 @@ class Light:
     def set_colour(self, hue: int, sat: int, val: int | None = None):
         val = self.state.val if val is None else val
         self.apply({"colour": (hue, sat, max(1, val)), "mode": "colour", "on": True})
+
+    def set_effect(self, name: str):
+        self.apply({"effect": name, "mode": "scene", "on": True})
 
     def set_mode(self, mode: str):
         if mode == "colour":

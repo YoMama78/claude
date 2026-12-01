@@ -3,6 +3,17 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.15.0] – 2026-12-01
+
+### Neu
+- **Govee:** Unter Menü → Konten → „Govee“ findet die App Govee-Lampen und -Strips im Heimnetz und steuert Ein/Aus, Helligkeit, Farbe und Farbtemperatur – lokal über Govees offizielle LAN-Schnittstelle, ohne Konto. Voraussetzung: „LAN Control“ ist in der Govee-Home-App eingeschaltet. Für Netze ohne Multicast lassen sich IP-Adressen eintragen. Geräte, die bei einer Suche nicht antworten, bleiben in der Liste. Technisch: neues Modul `govee.py` (nur Standardbibliothek); Port 4002 wird je Abfrage nur kurz belegt, damit App und OpenDeck-Plugin nebeneinander laufen.
+- **Nanoleaf:** Unter Menü → Konten → „Nanoleaf“ lassen sich Light Panels, Canvas, Shapes, Elements und Lines per Knopfdruck koppeln (IP eintragen oder „Suchen“ per mDNS). Gesteuert werden Ein/Aus, Helligkeit, Farbe, Farbtemperatur und Effekte. Technisch: neues Modul `nanoleaf.py` (OpenAPI, nur Standardbibliothek).
+- **Effekte auf der Lampenseite:** Meldet eine Lampe Effekte (bisher Nanoleaf), gibt es die Auswahl „Effekt“. Die Scheibe und die Kacheln zeigen den laufenden Effekt (z. B. „An, 90 %, Effekt „Nemo““), die Helligkeit lässt sich ändern, ohne den Effekt zu beenden, und „Weiß“/„Farbe“ oder „Kein Effekt“ beendet ihn.
+
+### Geändert
+- Diagnose kennt Govee und Nanoleaf und prüft deren Erreichbarkeit.
+- `MARKEN.md`: Govee und Nanoleaf mit unterstützten Modellen und Einschränkungen ergänzt.
+
 ## [3.14.1] – 2026-12-01
 
 ### Neu
