@@ -2,9 +2,35 @@
 
 | Ordner | Inhalt |
 |---|---|
-| [`tuya-led/`](tuya-led/) | **LED-Steuerung**: GTK4/libadwaita-App für Linux zum Steuern von Tuya-/Smart-Life- und TP-Link-Tapo-Geräten (Lichter, Steckdosen, Schalter, Gruppen, mehrere Konten). Steuert lokal im Heimnetz, mit Cloud-Fallback. |
+| [`tuya-led/`](tuya-led/) | **LED-Steuerung**: GTK4/libadwaita-App für Linux zum Steuern von Tuya/Smart Life, TP-Link Tapo und Kasa, Philips WiZ, Ledvance, Xiaomi-Ventilatoren, Govee und Nanoleaf (Lichter, Steckdosen, Schalter, Ventilatoren, Kameras, Gruppen, mehrere Konten). Steuert lokal im Heimnetz, bei Tuya mit Cloud-Fallback. Alle Marken: [MARKEN.md](tuya-led/MARKEN.md). |
 | [`opendeck-tuya/`](opendeck-tuya/) | **Tuya Schalter**: OpenDeck-Plugin für das Elgato Stream Deck. Schaltet Geräte und Gruppen der LED-Steuerung per Tastendruck. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
+
+## Projektstruktur
+
+```
+claude/
+├── README.md            diese Übersicht
+├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Markenliste, keine Zugangsdaten)
+├── .gitignore           hält Zugangsdaten, Logs und __pycache__ aus dem Repository
+│
+├── tuya-led/            LED-Steuerung (App)
+│   ├── README.md, CHANGELOG.md, MARKEN.md
+│   ├── install.sh, requirements.txt, diagnose.py
+│   ├── data/            Eintrag im Anwendungsmenü
+│   └── tuya_led/        Programm: Oberfläche, Unterbau, ein Modul je Hersteller
+│
+├── opendeck-tuya/       Stream-Deck-Plugin „Tuya Schalter“
+│   ├── README.md, CHANGELOG.md, install.sh
+│   └── io.github.tuyaled.switch.sdPlugin/   Plugin für OpenDeck
+│
+└── Mailnag/             Mailnag für GNOME 51
+    ├── README.md, INSTALLATION.md
+    ├── mailnag/, mailnag-gnome-shell/       gepatchte Quellen
+    └── patches/
+```
+
+Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur).
 
 Installation und Bedienung stehen jeweils im README des Ordners. Alle Änderungen stehen in den Changelogs: [LED-Steuerung](tuya-led/CHANGELOG.md) und [OpenDeck-Plugin](opendeck-tuya/CHANGELOG.md).
 

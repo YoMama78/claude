@@ -3,6 +3,11 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.1] – 2026-12-03
+
+### Geändert
+- **README:** neuer Abschnitt „Projektstruktur“ mit allen Plugin-Dateien und wie das Plugin die LED-Steuerung nutzt; Liste der Konten und Rubriken auf den aktuellen Stand gebracht (WiZ, Ledvance, Xiaomi, Govee, Nanoleaf, Ventilatoren). Keine Änderung am Plugin.
+
 ## [1.5.0] – 2026-12-01
 
 ### Neu

@@ -178,23 +178,71 @@ Lehnt ein Tapo-Gerät die Anmeldung ab, zeigt die App nach der Suche einen Hinwe
 
 `~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort und WiZ-Signierschlüssel) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
 
-## Programmaufbau
+## Projektstruktur
 
-Jeder Hersteller hat sein eigenes Modul in `tuya_led/`, alle bauen auf demselben Unterbau auf:
+```
+tuya-led/
+├── README.md               diese Anleitung
+├── CHANGELOG.md            alle Änderungen, neueste oben
+├── MARKEN.md               unterstützte Marken, Gerätetypen und Grenzen
+├── install.sh              Installation für Fedora, Ubuntu und Debian
+├── requirements.txt        Python-Pakete (für pip)
+├── diagnose.py             Fehlersuche im Terminal oder über Menü → Konten
+├── data/
+│   └── io.github.TuyaLED.desktop   Eintrag im Anwendungsmenü
+└── tuya_led/               das Programm (Python-Paket)
+    ├── __init__.py         macht den Ordner zum Python-Paket
+    ├── __main__.py         Start mit „python3 -m tuya_led“
+    │
+    │   Oberfläche
+    ├── app.py              Hauptfenster, Geräte-, Lampen- und Gruppenseiten, Konten-Dialog,
+    │                       Diagnosefenster
+    ├── widgets.py          gezeichnete Bausteine des Designs (Kacheln, Helligkeitsring, Schuko-Dosen)
+    ├── theme.py            Gruvbox-Farben und CSS „Licht als Material“
+    ├── camera_viewer.py    Live-Bild einer Kamera – läuft als eigener Prozess
+    ├── camera_sources.py   woher das Kamerabild kommt (Tuya-Cloud-Link, Tapo-RTSP)
+    │
+    │   Unterbau
+    ├── backend.py          gemeinsame Basis aller Hersteller: Lampenzustand, Basisklassen für Lampen
+    │                       und Geräte (Befehle sammeln, im Hintergrund senden), Gerätetypen,
+    │                       Anzeigetexte, Fabrik für Konten
+    ├── devices.py          wählt zu jedem gespeicherten Gerät die passende Klasse
+    │                       (auch fürs OpenDeck-Plugin)
+    ├── config.py           liest und schreibt die Dateien unter ~/.config/tuya-led/
+    │
+    │   ein Modul je Hersteller
+    ├── tuya.py             Tuya / Smart Life: Cloud-Konten, QR-Anmeldung, LAN-Suche,
+    │                       lokale Steuerung (tinytuya) mit Cloud-Rückfall
+    ├── ledvance.py         Ledvance / Osram Smart+ WiFi – baut auf tuya.py auf
+    ├── tapo.py             TP-Link Tapo und Kasa (python-kasa), inkl. Kamera schwenken
+    ├── wiz.py              Philips WiZ (pywizlight)
+    ├── xiaomi.py           Xiaomi-Ventilatoren (python-miio, miot-spec.org)
+    ├── govee.py            Govee über die LAN-API (UDP, nur Standardbibliothek)
+    └── nanoleaf.py         Nanoleaf über die OpenAPI (HTTP, nur Standardbibliothek)
+```
 
-| Datei | Inhalt |
-|---|---|
-| `backend.py` | Gemeinsamer Unterbau: Lampenzustand, Basisklassen für Lampen und Geräte (Befehle sammeln und im Hintergrund senden), Gerätetypen, Anzeigetexte, Fabrik für Konten |
-| `tuya.py` | Tuya / Smart Life: Cloud-Konten, QR-Anmeldung, LAN-Suche, lokale Steuerung über tinytuya mit Cloud-Rückfall |
-| `tapo.py` | TP-Link Tapo / Kasa über python-kasa, inkl. Kamera schwenken |
-| `wiz.py` | Philips WiZ über pywizlight |
-| `ledvance.py` | Ledvance / Osram Smart+ WiFi (baut auf `tuya.py` auf) |
-| `xiaomi.py` | Xiaomi / Mi Home (Ventilatoren) über python-miio, Gerätebeschreibung von miot-spec.org |
-| `govee.py` | Govee über die LAN-API (JSON über UDP, nur Standardbibliothek) |
-| `nanoleaf.py` | Nanoleaf über die OpenAPI (HTTP, nur Standardbibliothek) |
-| `devices.py` | Wählt zu jedem gespeicherten Gerät die passende Klasse (auch fürs OpenDeck-Plugin) |
-| `app.py`, `widgets.py`, `theme.py` | Oberfläche |
-| `config.py` | Konten, Geräte, Gruppen, Favoriten unter `~/.config/tuya-led/` |
+**So hängt es zusammen:** Die Oberfläche (`app.py`) kennt nur die Basisklassen aus `backend.py`. Welche Klasse ein Gerät bekommt, entscheidet `devices.py` anhand des Herstellers in `devices.json`. Ein neuer Hersteller braucht deshalb nur ein eigenes Modul, einen Eintrag in `devices.py` und eine Seite im Konten-Dialog.
+
+### Nach der Installation
+
+`install.sh` legt die Dateien nur für deinen Benutzer ab, ohne Root-Rechte:
+
+```
+~/.local/
+├── bin/tuya-led                              Startbefehl
+├── share/applications/io.github.TuyaLED.desktop   Eintrag im Anwendungsmenü
+└── share/tuya-led/                           Kopie von tuya_led/ und diagnose.py
+    └── python                                gewähltes Python (nutzt auch das OpenDeck-Plugin)
+
+~/.config/tuya-led/                           deine Daten – nie ins Repository
+├── account.json                              Konten (inkl. Tapo-Passwort, WiZ-Schlüssel)
+├── devices.json                              Geräte, IPs, Local Keys, Tokens, Kamerakonten
+├── groups.json                               Gruppen
+├── favorites.json                            Favoriten
+└── colours.json                              gemerkte Farben
+```
+
+Python-Pakete, die pip installiert, landen in `~/.local/lib/python3.x/site-packages/`.
 
 ## Fehlersuche
 

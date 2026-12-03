@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.15.1] – 2026-12-03
+
+### Geändert
+- **README: Abschnitt „Projektstruktur“** mit Dateibaum aller Dateien und ihrer Aufgabe, gruppiert nach Oberfläche, Unterbau und Herstellermodulen, plus „Nach der Installation“: wohin `install.sh` die Dateien legt und welche Dateien unter `~/.config/tuya-led/` deine Daten enthalten. Ersetzt den bisherigen Abschnitt „Programmaufbau“. Keine Änderung in der App.
+
 ## [3.15.0] – 2026-12-01
 
 ### Neu
