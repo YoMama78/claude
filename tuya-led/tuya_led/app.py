@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.15.1"
+VERSION = "3.16.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -241,6 +241,19 @@ class LightPage(Adw.NavigationPage):
         self.effect_row = Adw.ComboRow(title="Effekt", model=self.effect_model, visible=False)
         self.effect_row.connect("notify::selected", self._on_effect)
         lst.append(self.effect_row)
+        # Laufende Szene aus der Hersteller-App unter einem Namen merken (z. B. Tuya/LSC)
+        self.capture_row = Adw.ActionRow(title="Laufende Szene merken",
+                                         subtitle="Szene aus der App unter einem Namen speichern",
+                                         visible=False)
+        cap_btn = Gtk.Button(label="Merken …", valign=Gtk.Align.CENTER)
+        cap_btn.connect("clicked", self._on_capture)
+        self.capture_row.add_suffix(cap_btn)
+        lst.append(self.capture_row)
+        # Gemerkte Effekte verwalten
+        self._saved_shown: tuple = ()
+        self.saved_row = Adw.ExpanderRow(title="Gemerkte Effekte", visible=False)
+        self._saved_children: list = []
+        lst.append(self.saved_row)
         body.append(lst)
 
         # --- Weißlicht
@@ -368,14 +381,18 @@ class LightPage(Adw.NavigationPage):
             self.btn_white.set_active(not colour_mode)
             self.mode_row.set_visible(st.has_colour and (st.has_white or st.has_temp))
             effects = tuple(getattr(self.light, "effects", ()) or ())
-            if effects != self._effects_shown:
-                self._effects_shown = effects
-                self.effect_model.splice(0, self.effect_model.get_n_items(),
-                                         ["Kein Effekt"] + list(effects))
-            self.effect_row.set_visible(bool(effects))
-            if effects:
+            unknown_scene = st.mode == "scene" and not st.effect
+            first = "Szene aus der App" if unknown_scene else "Kein Effekt"
+            shown = (first,) + effects
+            if shown != self._effects_shown:
+                self._effects_shown = shown
+                self.effect_model.splice(0, self.effect_model.get_n_items(), list(shown))
+            self.effect_row.set_visible(bool(effects) or unknown_scene)
+            if effects or unknown_scene:
                 active = st.effect if st.mode == "scene" else ""
                 self.effect_row.set_selected(effects.index(active) + 1 if active in effects else 0)
+            self.capture_row.set_visible(self.light.can_capture_effect())
+            self._sync_saved()
             self.bright_box.set_visible(st.has_white or st.has_colour)
             self.bright.set_value(max(1, level))
             in_effect = st.mode == "scene" and bool(getattr(self.light, "effects", None))
@@ -396,8 +413,8 @@ class LightPage(Adw.NavigationPage):
             self.disc_label.set_label("Nicht erreichbar")
         elif st.on:
             self.disc_value.set_label(f"{level} %")
-            if st.mode == "scene" and st.effect:
-                self.disc_label.set_label(st.effect)
+            if st.mode == "scene" and (st.effect or self.light.effects or self.light.can_capture_effect()):
+                self.disc_label.set_label(st.effect or "Szene")
             else:
                 self.disc_label.set_label(colour_name(st.hue, st.sat).capitalize() if colour_mode
                                           else temp_name(st.temp) if st.has_temp else "eingeschaltet")
@@ -471,12 +488,70 @@ class LightPage(Adw.NavigationPage):
         if self._sync:
             return
         idx = row.get_selected()
-        effects = self._effects_shown
+        effects = self._effects_shown[1:]
+        st = self.light.state
         if 0 < idx <= len(effects):
             self.light.set_effect(effects[idx - 1])
-        elif idx == 0 and self.light.state.mode == "scene":
-            self.light.set_mode("colour" if self.light.state.has_colour else "white")
+        elif idx == 0 and st.mode == "scene" and st.effect:
+            self.light.set_mode("colour" if st.has_colour else "white")
         self.sync()
+
+    def _on_capture(self, _btn):
+        entry = Gtk.Entry(placeholder_text="z. B. Weihnachten, Kamin, Disco", activates_default=True)
+        dlg = Adw.AlertDialog(heading="Szene merken",
+                              body="Unter welchem Namen soll die gerade laufende Szene erscheinen?",
+                              extra_child=entry)
+        dlg.add_response("cancel", "Abbrechen")
+        dlg.add_response("save", "Merken")
+        dlg.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("save")
+        dlg.set_response_enabled("save", False)       # erst mit Namen
+        entry.connect("changed", lambda e: dlg.set_response_enabled("save", bool(e.get_text().strip())))
+
+        def done(_d, resp):
+            name = entry.get_text().strip()
+            if resp != "save" or not name:
+                return
+            if name in self.light.effects and name not in self.light.saved_effects:
+                self.win.toast(f"„{name}“ ist schon ein eingebauter Effekt – bitte anderen Namen wählen")
+                return
+            try:
+                self.light.capture_effect(name)
+            except Exception as exc:  # noqa: BLE001
+                self.win.toast(str(exc))
+                return
+            self.win.toast(f"Szene als „{name}“ gemerkt")
+            self.sync()
+
+        dlg.connect("response", done)
+        dlg.present(self.get_root())
+        GLib.idle_add(lambda: entry.grab_focus() and False)   # Cursor gleich ins Namensfeld
+
+    def _on_forget(self, name: str):
+        self.light.forget_effect(name)
+        if name in self.light.effects and name not in getattr(self.light, "_builtin", {}):
+            self.light.effects = [e for e in self.light.effects if e != name]
+        self.win.toast(f"„{name}“ gelöscht")
+        self.sync()
+
+    def _sync_saved(self):
+        names = tuple(self.light.saved_effects)
+        if names == self._saved_shown:
+            return
+        self._saved_shown = names
+        for child in self._saved_children:
+            self.saved_row.remove(child)
+        self._saved_children = []
+        for name in names:
+            r = Adw.ActionRow(title=GLib.markup_escape_text(name))
+            b = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER,
+                           tooltip_text="Löschen", css_classes=["flat"])
+            b.connect("clicked", lambda _b, n=name: self._on_forget(n))
+            r.add_suffix(b)
+            self.saved_row.add_row(r)
+            self._saved_children.append(r)
+        self.saved_row.set_subtitle(f"{len(names)} gespeichert")
+        self.saved_row.set_visible(bool(names))
 
     def _on_mode(self, _btn):
         if not self._sync:
@@ -996,6 +1071,8 @@ def state_text(dev, checked: bool) -> str:
             parts.append("Sync-to-Sound")
         elif st.mode == "scene" and st.effect:
             parts.append(f"Effekt „{st.effect}“")
+        elif st.mode == "scene" and getattr(dev, "effects", None):
+            parts.append("Szene")
         elif st.mode == "colour" and st.has_colour:
             parts.append(colour_name(st.hue, st.sat))
         elif st.has_temp:

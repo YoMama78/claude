@@ -20,6 +20,7 @@ import threading
 import tinytuya
 
 from .backend import GenericDevice, Light, LightState, log
+from . import tuya_scenes as scenes
 
 def _scale(pct: float, lo: int, hi: int) -> int:
     return int(round(lo + (hi - lo) * max(0.0, min(100.0, pct)) / 100))
@@ -458,6 +459,9 @@ class TuyaLight(Light):
     def __post_init__(self):
         self._local_schema: LocalSchema | None = None
         self._cloud_schema: CloudSchema | None = None
+        self._dps: dict = {}            # zuletzt lokal gelesene Datenpunkte
+        self._cloud_vals: dict = {}     # zuletzt aus der Cloud gelesene Werte
+        self._builtin: dict = {}        # Effektname -> ("value", Hex) | ("mode", "scene_N")
         super().__post_init__()
 
     # ---------------- Transport ----------------
@@ -492,6 +496,8 @@ class TuyaLight(Light):
                         if schema:
                             self._local_schema = schema
                             schema.parse(res["dps"], self.state)
+                            self._dps = dict(res["dps"])
+                            self._update_effects()
                             self.state.online, self.state.transport = True, "lokal"
                             return self.state
                     errors.append(str(res.get("Error") if isinstance(res, dict) else res))
@@ -500,7 +506,10 @@ class TuyaLight(Light):
             if self.account:
                 try:
                     schema = self._cloud()
-                    schema.parse(self.account.status(self.id), self.state)
+                    status = self.account.status(self.id)
+                    schema.parse(status, self.state)
+                    self._cloud_vals = {x["code"]: x.get("value") for x in status if "code" in x}
+                    self._update_effects()
                     self.state.online, self.state.transport = True, "cloud"
                     return self.state
                 except Exception as exc:  # noqa: BLE001
@@ -518,7 +527,7 @@ class TuyaLight(Light):
                         res = self._local_device().status()
                         self._local_schema = LocalSchema.detect((res or {}).get("dps", {}))
                     if self._local_schema:
-                        payload = self._local_schema.encode(cmd)
+                        payload = self._local_payload(cmd)
                         res = self._local_device().set_multiple_values(payload)
                         if not (isinstance(res, dict) and "Error" in res):
                             self.state.transport = "lokal"
@@ -528,13 +537,138 @@ class TuyaLight(Light):
                 except Exception as exc:  # noqa: BLE001
                     local_err = str(exc)
             if self.account:
-                commands = self._cloud().encode(cmd)
+                commands = self._cloud_commands(cmd)
                 if commands:
                     self.account.send(self.id, commands)
                     self.state.transport = "cloud"
                     self.state.online = True
                 return
             raise RuntimeError(f"{self.name}: lokal nicht erreichbar ({local_err})")
+
+
+    # ---------------- Szenen / Effekte ----------------
+    def _slot(self):
+        codes = self._cloud_schema.ranges if self._cloud_schema else ()
+        version = self._local_schema.version if self._local_schema else None
+        return scenes.detect_slot(version, self._dps, codes)
+
+    def _slot_value(self, slot):
+        """Aktueller Wert des Szenen-Datenpunkts – (lokal, Cloud)."""
+        return self._dps.get(slot.dp), self._cloud_vals.get(slot.code)
+
+    def _v1_modes(self) -> bool:
+        if self._local_schema and self._local_schema.version == "v1":
+            return True
+        mode_rng = (self._cloud_schema.ranges.get("work_mode") or {}) if self._cloud_schema else {}
+        return "scene_1" in (mode_rng.get("range") or [])
+
+    @staticmethod
+    def _norm(slot, value):
+        """Werte vergleichbar machen (scene_data_v2: Cloud-JSON -> Hex)."""
+        if value is None:
+            return None
+        is_json = not isinstance(value, str) or value.lstrip().startswith("{")
+        if slot is not None and slot.name == "scene_v2" and is_json:
+            try:
+                return scenes.cloud_to_v2(value)
+            except (ValueError, TypeError, AttributeError):
+                return None
+        return str(value).lower()
+
+    def _update_effects(self):
+        slot, st = self._slot(), self.state
+        builtin = {}
+        if slot is not None and slot.name == "scene_v2":
+            builtin.update({n: ("value", v) for n, v in scenes.GENERATED.items()})
+        if self._v1_modes():
+            builtin.update({n: ("mode", m) for m, n in scenes.V1_BUILTIN.items()})
+        self._builtin = builtin
+        if slot is None and not builtin:
+            self.effects, st.effect = [], ""
+            return
+        self.effects = list(builtin) + [n for n in self.saved_effects if n not in builtin]
+        if st.mode in scenes.V1_BUILTIN:
+            st.effect, st.mode = scenes.V1_BUILTIN[st.mode], "scene"
+            return
+        if st.mode != "scene" or slot is None:
+            st.effect = ""
+            return
+        local, cloud = self._slot_value(slot)
+        current = self._norm(slot, local if local is not None else cloud)
+        st.effect = ""
+        for name, (kind, val) in builtin.items():
+            if kind == "value" and current and current == val.lower():
+                st.effect = name
+                return
+        for name, data in self.saved_effects.items():
+            for key in ("value", "cvalue"):
+                if current and self._norm(slot, data.get(key)) == current:
+                    st.effect = name
+                    return
+
+    def can_capture_effect(self) -> bool:
+        slot = self._slot()
+        if self.state.mode != "scene" or slot is None or self.state.effect:
+            return False
+        return any(v is not None for v in self._slot_value(slot))
+
+    def capture_effect(self, name: str) -> dict:
+        slot = self._slot()
+        if slot is None:
+            raise RuntimeError("Diese Lampe meldet keine Szene")
+        local, cloud = self._slot_value(slot)
+        if local is None and cloud is None:
+            raise RuntimeError("Gerade läuft keine Szene – bitte zuerst in der App eine wählen")
+        if slot.name == "scene_v2":            # beide Formate ergänzen
+            if local is None:
+                local = scenes.cloud_to_v2(cloud)
+            if cloud is None:
+                cloud = scenes.v2_to_cloud(local)
+        data = {"slot": slot.name, "dp": slot.dp, "code": slot.code, "value": local, "cvalue": cloud}
+        self.remember_effect(name, data)
+        self.effects = list(self._builtin) + [n for n in self.saved_effects if n not in self._builtin]
+        self.state.effect = name
+        return data
+
+    def _effect_target(self, name: str) -> tuple[dict, list]:
+        """Effekt in (lokale Datenpunkte, Cloud-Befehle) übersetzen."""
+        mode_dp = self._local_schema.dp["mode"] if self._local_schema else "21"
+        if name in self._builtin and self._builtin[name][0] == "mode":
+            m = self._builtin[name][1]
+            return {mode_dp: m}, [{"code": "work_mode", "value": m}]
+        slot = self._slot()
+        if name in self._builtin and slot is not None:
+            hexval = self._builtin[name][1]
+            return ({mode_dp: "scene", slot.dp: hexval},
+                    [{"code": "work_mode", "value": "scene"},
+                     {"code": slot.code, "value": scenes.v2_to_cloud(hexval)}])
+        data = self.saved_effects.get(name)
+        if not data:
+            raise RuntimeError(f"Unbekannter Effekt „{name}“")
+        local = {mode_dp: "scene", data["dp"]: data["value"]} if data.get("value") is not None else {}
+        cloud = ([{"code": "work_mode", "value": "scene"}, {"code": data["code"], "value": data["cvalue"]}]
+                 if data.get("cvalue") is not None else [])
+        return local, cloud
+
+    def _local_payload(self, cmd: dict) -> dict:
+        payload = self._local_schema.encode({k: v for k, v in cmd.items() if k != "effect"})
+        if "effect" in cmd:
+            local, _cloud = self._effect_target(cmd["effect"])
+            if not local:
+                raise RuntimeError("Diese Szene wurde über die Cloud gemerkt")
+            payload.update(local)
+        return payload
+
+    def _cloud_commands(self, cmd: dict) -> list:
+        schema = self._cloud()
+        commands = schema.encode({k: v for k, v in cmd.items() if k not in ("effect",)})
+        if "effect" in cmd:
+            _local, cloud = self._effect_target(cmd["effect"])
+            if not cloud:
+                raise RuntimeError("Diese Szene wurde nur lokal gemerkt – das Gerät ist lokal "
+                                   "gerade nicht erreichbar")
+            commands = [c for c in commands if c["code"] != schema.mode] + cloud
+        return commands
 
 
 # --------------------------------------------------------------------------- #

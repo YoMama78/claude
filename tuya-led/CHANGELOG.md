@@ -3,6 +3,16 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.16.0] – 2026-12-05
+
+### Neu
+- **Effekte für Tapo-Lampen und -Strips:** Auf der Lampenseite erscheinen alle Effekte, die das Gerät meldet – bei L900/L920/L930 z. B. Aurora, Christmas, Flicker, Ocean, Rainbow, bei Lampen wie der L530 Party und Relax. Helligkeit ändert sich im laufenden Effekt, Farbe oder Weiß beendet ihn. Eigene Effekte aus der Tapo-App werden automatisch gemerkt, sobald sie einmal laufen, und lassen sich danach wieder starten. Technisch: Modul `LightEffect` von python-kasa, daher kommen neue Modelle ohne Anpassung mit.
+- **Effekte für Tuya, LSC Smart Connect, Lidl Home und Ledvance:** acht mitgelieferte Effekte (Regenbogen fließend/springend, Party, Ozean, Sonnenuntergang, Wald, Kerzenlicht, Atmen) für alle Lampen und Strips mit Szenen-Datenpunkt `scene_data_v2`; ältere Lampen zeigen ihre vier festen Szenen. Lokal und über die Cloud. Technisch: neues Modul `tuya_scenes.py`, das den Szenen-Datenpunkt am Gerät erkennt, statt Modelle aufzulisten.
+- **„Laufende Szene merken“:** Läuft eine Szene aus der Smart-Life- oder LSC-App (z. B. ein Lauflicht auf einem RGBIC-Strip), zeigt die App „Szene aus der App“ und bietet „Merken …“ an. Nach Eingabe eines Namens steht die Szene in der Effektliste; unter „Gemerkte Effekte“ lässt sie sich wieder löschen. Gespeichert in `devices.json` beim Gerät.
+
+### Geändert
+- `MARKEN.md`: Effekte und Szenen bei Tuya-Marken, Tapo und Ledvance ergänzt.
+
 ## [3.15.1] – 2026-12-03
 
 ### Geändert

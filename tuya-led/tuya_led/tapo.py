@@ -328,6 +328,53 @@ class TapoLight(Light):
         st.mode = "colour" if st.has_colour and not (st.has_temp and kelvin) else "white"
         info = device_info(dev)
         self.music_on = bool(info.get(MUSIC_KEY, False))
+        self._read_effects(dev)
+
+    # ---------------- Effekte ----------------
+    def _read_effects(self, dev):
+        """Effektliste kommt vom Gerät (Strips: Aurora, Ocean …; Birnen: Party, Relax …).
+
+        Eigene Effekte aus der Tapo-App kennt python-kasa nur, während sie laufen –
+        dann merkt sich die App ihre Daten automatisch unter ihrem Namen.
+        """
+        eff = _module(dev, "LightEffect")
+        if eff is None:
+            self.effects = []
+            return
+        off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off")
+        builtin = [e for e in (eff.effect_list or []) if e != off]
+        current = eff.effect or off
+        if current != off:
+            self.state.mode, self.state.effect = "scene", current
+            if current not in builtin and getattr(eff, "has_custom_effects", False):
+                data = dict((getattr(eff, "data", None) or {}).get("lighting_effect") or {})
+                if data and self.saved_effects.get(current) != data:
+                    try:
+                        self.remember_effect(current, data)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("Eigenen Effekt nicht gespeichert: %s", exc)
+        else:
+            self.state.effect = ""
+        extra = [n for n in self.saved_effects if n not in builtin]
+        if current != off and current not in builtin and current not in extra:
+            extra.append(current)
+        self.effects = builtin + extra
+
+    def can_capture_effect(self) -> bool:
+        return False      # eigene Tapo-Effekte werden automatisch gemerkt
+
+    async def _write_effect(self, dev, name: str):
+        eff = _module(dev, "LightEffect")
+        if eff is None:
+            raise RuntimeError(f"{self.name}: kann keine Effekte")
+        if name in (eff.effect_list or []):
+            await eff.set_effect(name)
+        elif name in self.saved_effects and getattr(eff, "has_custom_effects", False):
+            data = {**self.saved_effects[name], "enable": 1}
+            await eff.set_custom_effect(data)
+        else:
+            raise RuntimeError(f"Effekt „{name}“ ist auf {self.name} nicht verfügbar. Eigene "
+                               "Effekte einmal in der Tapo-App starten, dann merkt die App sie sich.")
 
     def _send(self, cmd: dict):
         with self._io_lock:
@@ -338,6 +385,25 @@ class TapoLight(Light):
         if "on" in cmd and not cmd["on"]:
             await dev.turn_off()
             return
+        if "effect" in cmd:
+            if cmd.get("on"):
+                await dev.turn_on()
+            await self._write_effect(dev, cmd["effect"])
+            if "brightness" in cmd:
+                eff = _module(dev, "LightEffect")
+                await eff.set_brightness(int(max(1, cmd["brightness"])))
+            return
+        eff = _module(dev, "LightEffect")
+        off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off") if eff is not None else "Off"
+        effect_running = eff is not None and (eff.effect or off) != off
+        if effect_running and "brightness" in cmd and not ({"colour", "temp"} & set(cmd)) \
+                and cmd.get("mode") in (None, "scene"):
+            await eff.set_brightness(int(max(1, cmd["brightness"])))   # Effekt läuft weiter
+            if cmd.get("on"):
+                await dev.turn_on()
+            return
+        if effect_running and ({"colour", "temp"} & set(cmd) or cmd.get("mode") in ("colour", "white")):
+            await eff.set_effect(off)                                # Farbe/Weiß beendet Effekt
         light = _module(dev, "Light")
         if light is not None:
             if "colour" in cmd:

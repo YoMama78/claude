@@ -166,6 +166,17 @@ Auf der Lampenseite gibt es dann die Auswahl **Effekt**; Helligkeit lässt sich 
 - Der Schalter in der Liste schaltet die ganze Gruppe: Er steht auf „an“, sobald mindestens ein Gerät der Gruppe an ist. Ausschalten schaltet dann alle aus.
 - Auf der Gruppenseite schaltest du alle gemeinsam oder jedes Gerät einzeln. Über das Stift-Symbol bearbeitest oder löschst du die Gruppe.
 
+## Effekte und Szenen
+
+Auf der Lampenseite gibt es die Auswahl **Effekt**, sobald ein Gerät Effekte kann. Helligkeit lässt sich bei laufendem Effekt ändern; „Weiß“, „Farbe“ oder „Kein Effekt“ beendet ihn.
+
+- **Tapo (L900, L920, L930, L530 …) und Kasa:** die Effekte, die das Gerät meldet (z. B. Aurora, Christmas, Ocean, Rainbow). Eigene Effekte aus der Tapo-App merkt sich die App automatisch, sobald sie einmal laufen.
+- **Tuya, Smart Life, LSC Smart Connect, Lidl Home, Ledvance:** acht mitgelieferte Effekte für Lampen und Strips mit Szenen-Unterstützung, bei älteren Lampen die vier festen Szenen.
+- **Szenen aus der Hersteller-App übernehmen:** In der Smart-Life- oder LSC-App eine Szene starten (z. B. ein Lauflicht auf dem Strip). Die LED-Steuerung zeigt dann „Szene aus der App“ und den Knopf **„Merken …“**. Nach Eingabe eines Namens steht die Szene in der Effektliste. Unter **„Gemerkte Effekte“** lassen sich gemerkte Szenen wieder löschen.
+- **Nanoleaf:** die Effekte aus der Nanoleaf-App.
+
+Gemerkte Szenen stehen in `devices.json` beim jeweiligen Gerät.
+
 ## Sync-to-Sound (Tapo-LED-Strips)
 
 Sync-to-Sound startest du in der Tapo-App: Das Handy nimmt den Ton auf und schickt ihn laufend über das WLAN an den Strip. Ohne diesen Datenstrom schaltet der Strip die Funktion nach wenigen Sekunden wieder ab, deshalb hat die LED-Steuerung dafür keinen Schalter. Läuft Sync-to-Sound, zeigen Kachel und Geräteliste das an. Welche Musik-Einstellungen dein Strip meldet, zeigt `diagnose.py`.
@@ -213,8 +224,10 @@ tuya-led/
     │   ein Modul je Hersteller
     ├── tuya.py             Tuya / Smart Life: Cloud-Konten, QR-Anmeldung, LAN-Suche,
     │                       lokale Steuerung (tinytuya) mit Cloud-Rückfall
+    ├── tuya_scenes.py      Tuya-Szenen: Datenpunkt erkennen, Szenendaten lesen/schreiben,
+    │                       mitgelieferte Effekte
     ├── ledvance.py         Ledvance / Osram Smart+ WiFi – baut auf tuya.py auf
-    ├── tapo.py             TP-Link Tapo und Kasa (python-kasa), inkl. Kamera schwenken
+    ├── tapo.py             TP-Link Tapo und Kasa (python-kasa), inkl. Lichteffekte und Kamera schwenken
     ├── wiz.py              Philips WiZ (pywizlight)
     ├── xiaomi.py           Xiaomi-Ventilatoren (python-miio, miot-spec.org)
     ├── govee.py            Govee über die LAN-API (UDP, nur Standardbibliothek)

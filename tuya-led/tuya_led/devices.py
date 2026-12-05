@@ -89,7 +89,9 @@ def build_device(dev_id: str, info: dict, accounts: dict, existing=None, on_erro
         dev.account = None   # nur lokal – das „Konto“ sammelt bloß die Geräte
     if isinstance(dev, TuyaDevice):   # Tuya und Ledvance
         dev.set_meta(info.get("mapping") or {}, info.get("specs") or {})
-    elif isinstance(dev, XiaomiFan):
+    if isinstance(dev, Light):
+        dev.load_saved_effects(info.get("scenes") or {})
+    if isinstance(dev, XiaomiFan):
         dev.configure(info)
     elif isinstance(dev, TapoDevice) and info.get("specs"):
         dev.set_tapo_meta(info["specs"], info.get("labels") or {})

@@ -140,6 +140,7 @@ class Light:
         self.on_error = None      # callback(light, message)
         self.on_changed = None    # callback(light)
         self.effects: list[str] = []   # wählbare Effekte (leer = keine Effektauswahl)
+        self.saved_effects: dict = {}  # gemerkte Effekte {Name: Gerätedaten}, aus devices.json
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ---------------- Transport (je Hersteller überschreiben) ----------------
@@ -202,6 +203,30 @@ class Light:
 
     def set_effect(self, name: str):
         self.apply({"effect": name, "mode": "scene", "on": True})
+
+    # ---------------- Gemerkte Effekte (je Hersteller überschreiben) ----------------
+    def load_saved_effects(self, saved: dict):
+        """Gemerkte Effekte aus devices.json übernehmen (ruft build_device auf)."""
+        self.saved_effects = dict(saved or {})
+
+    def can_capture_effect(self) -> bool:
+        """Läuft gerade ein Effekt/eine Szene, die sich unter einem Namen merken lässt?"""
+        return False
+
+    def capture_effect(self, name: str) -> dict:
+        """Laufenden Effekt unter *name* merken; liefert die zu speichernden Daten."""
+        raise RuntimeError("Dieses Gerät kann laufende Effekte nicht übernehmen")
+
+    def remember_effect(self, name: str, data: dict):
+        """Gemerkten Effekt speichern (Gerät und devices.json)."""
+        from . import config
+        self.saved_effects[name] = data
+        config.update_device(self.id, scenes=dict(self.saved_effects))
+
+    def forget_effect(self, name: str):
+        from . import config
+        self.saved_effects.pop(name, None)
+        config.update_device(self.id, scenes=dict(self.saved_effects))
 
     def set_mode(self, mode: str):
         if mode == "colour":
