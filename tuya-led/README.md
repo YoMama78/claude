@@ -170,7 +170,7 @@ Auf der Lampenseite gibt es dann die Auswahl **Effekt**; Helligkeit lässt sich 
 
 Auf der Lampenseite gibt es die Auswahl **Effekt**, sobald ein Gerät Effekte kann. Helligkeit lässt sich bei laufendem Effekt ändern; „Weiß“, „Farbe“ oder „Kein Effekt“ beendet ihn.
 
-- **Tapo (L900, L920, L930, L530 …) und Kasa:** die Effekte, die das Gerät meldet (z. B. Aurora, Christmas, Ocean, Rainbow). Eigene Effekte aus der Tapo-App merkt sich die App automatisch, sobald sie einmal laufen.
+- **Tapo (L900, L920, L930, L530 …) und Kasa:** die Effekte, die das Gerät meldet (z. B. Aurora, Christmas, Ocean, Rainbow). Eigene Effekte aus der Tapo-App: Effekt in der Tapo-App starten, dann zeigt die LED-Steuerung „Szene aus der App“ und **„Merken …“** (der Name aus der Tapo-App ist vorausgefüllt).
 - **Tuya, Smart Life, LSC Smart Connect, Lidl Home, Ledvance:** acht mitgelieferte Effekte für Lampen und Strips mit Szenen-Unterstützung, bei älteren Lampen die vier festen Szenen.
 - **Szenen aus der Hersteller-App übernehmen:** In der Smart-Life- oder LSC-App eine Szene starten (z. B. ein Lauflicht auf dem Strip). Die LED-Steuerung zeigt dann „Szene aus der App“ und den Knopf **„Merken …“**. Nach Eingabe eines Namens steht die Szene in der Effektliste. Unter **„Gemerkte Effekte“** lassen sich gemerkte Szenen wieder löschen.
 - **Nanoleaf:** die Effekte aus der Nanoleaf-App.

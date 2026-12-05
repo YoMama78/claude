@@ -9,6 +9,7 @@ Event-Loop in einem Hintergrund-Thread.
 from __future__ import annotations
 
 import asyncio
+import base64
 import re
 import threading
 
@@ -278,8 +279,51 @@ def device_info(dev) -> dict:
     return {}
 
 
+def _effect_raw(dev, eff) -> dict | None:
+    """Rohdaten des laufenden Lichteffekts oder None, wenn keiner läuft."""
+    raw = None
+    try:
+        raw = (getattr(eff, "data", None) or {}).get("lighting_effect")
+    except Exception:  # noqa: BLE001
+        raw = None
+    if not isinstance(raw, dict):
+        raw = device_info(dev).get("lighting_effect")
+    if isinstance(raw, dict):           # Strips (L900/L920/L930)
+        if not raw.get("enable") or raw.get("name") == "softAP" or raw.get("brightness") == 0:
+            return None
+        return dict(raw)
+    try:                                # Birnen mit Party/Relax: nur der Name
+        name = eff.effect
+    except Exception:  # noqa: BLE001
+        return None
+    off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off")
+    return {"name": name} if name and name != off else None
+
+
+def _effect_name(raw: dict) -> str:
+    """Anzeigename eines Effekts; Tapo liefert eigene Namen teils base64-kodiert."""
+    name = str(raw.get("name") or "").strip()
+    if name and len(name) % 4 == 0 and " " not in name:
+        try:
+            dec = base64.b64decode(name, validate=True).decode("utf-8")
+            if dec.isprintable() and dec.strip():
+                name = dec.strip()
+        except Exception:  # noqa: BLE001
+            pass
+    return name
+
+
+def _saved_data(entry) -> dict:
+    """Gemerkter Tapo-Effekt: {"tapo": Daten} (ab 3.16.1) oder alte Rohdaten (3.16.0)."""
+    if isinstance(entry, dict):
+        return dict(entry.get("tapo", entry))
+    return {}
+
+
 class TapoLight(Light):
     vendor = "tapo"
+    _fx_raw: dict | None = None   # Rohdaten des laufenden Effekts
+    _fx_builtin: list = []        # eingebaute Effekte laut Gerät
     music_on = False          # Sync-to-Sound läuft gerade (aus der Tapo-App gestartet)
 
     @property
@@ -334,34 +378,78 @@ class TapoLight(Light):
     def _read_effects(self, dev):
         """Effektliste kommt vom Gerät (Strips: Aurora, Ocean …; Birnen: Party, Relax …).
 
-        Eigene Effekte aus der Tapo-App kennt python-kasa nur, während sie laufen –
-        dann merkt sich die App ihre Daten automatisch unter ihrem Namen.
+        Ob ein Effekt läuft, liest die App aus den Rohdaten („lighting_effect“), nicht aus
+        python-kasa: Eigene Effekte aus der Tapo-App erkennt python-kasa nicht immer. Läuft ein
+        unbekannter Effekt, zeigt die Lampenseite „Effekt aus der App“ und „Merken …“.
         """
         eff = _module(dev, "LightEffect")
+        self._fx_raw = None
         if eff is None:
             self.effects = []
             return
         off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off")
         builtin = [e for e in (eff.effect_list or []) if e != off]
-        current = eff.effect or off
-        if current != off:
-            self.state.mode, self.state.effect = "scene", current
-            if current not in builtin and getattr(eff, "has_custom_effects", False):
-                data = dict((getattr(eff, "data", None) or {}).get("lighting_effect") or {})
-                if data and self.saved_effects.get(current) != data:
-                    try:
-                        self.remember_effect(current, data)
-                    except Exception as exc:  # noqa: BLE001
-                        log.info("Eigenen Effekt nicht gespeichert: %s", exc)
+        self._fx_builtin = builtin
+        raw = _effect_raw(dev, eff)
+        if raw is not None:
+            self._fx_raw = raw
+            self.state.mode = "scene"
+            name = _effect_name(raw)
+            if name in builtin:
+                self.state.effect = name
+            else:
+                self.state.effect = self._saved_match(raw)   # "" = unbekannt → merkbar
         else:
             self.state.effect = ""
-        extra = [n for n in self.saved_effects if n not in builtin]
-        if current != off and current not in builtin and current not in extra:
-            extra.append(current)
-        self.effects = builtin + extra
+        self.effects = builtin + [n for n in self.saved_effects if n not in builtin]
+
+    def _saved_match(self, raw: dict) -> str:
+        """Gemerkten Effekt zu laufenden Rohdaten finden (über die Effekt-ID, sonst den Namen)."""
+        rid, rname = raw.get("id"), _effect_name(raw)
+        for name, entry in self.saved_effects.items():
+            data = _saved_data(entry)
+            if rid and data.get("id") == rid:
+                return name
+        for name, entry in self.saved_effects.items():
+            if rname and _effect_name(_saved_data(entry)) == rname:
+                return name
+        return ""
 
     def can_capture_effect(self) -> bool:
-        return False      # eigene Tapo-Effekte werden automatisch gemerkt
+        return bool(self._fx_raw) and self.state.mode == "scene" and not self.state.effect
+
+    def suggested_effect_name(self) -> str:
+        return _effect_name(self._fx_raw or {})
+
+    def capture_effect(self, name: str) -> dict:
+        if not self._fx_raw:
+            raise RuntimeError("Gerade läuft kein Effekt – bitte zuerst in der Tapo-App einen starten")
+        data = dict(self._fx_raw)
+
+        async def full(dev):            # vollständige Effektdaten (Farben, Abfolge) holen
+            for call in (lambda: dev._query_helper("get_lighting_effect"),
+                         lambda: dev.protocol.query({"get_lighting_effect": None})):
+                try:
+                    res = await call()
+                except Exception as exc:  # noqa: BLE001
+                    log.info("get_lighting_effect: %s", exc)
+                    continue
+                if isinstance(res, dict):
+                    res = res.get("get_lighting_effect", res)
+                    if isinstance(res, dict) and res:
+                        return res
+            return {}
+        try:
+            extra = self._acc().run(full, self.ip, timeout=8)
+        except Exception as exc:  # noqa: BLE001
+            log.info("Effektdaten nicht lesbar: %s", exc)
+            extra = {}
+        if extra and (not data.get("id") or extra.get("id") in (None, data.get("id"))):
+            data = {**data, **extra}
+        self.remember_effect(name, {"tapo": data})
+        self.effects = list(self._fx_builtin) + [n for n in self.saved_effects if n not in self._fx_builtin]
+        self.state.effect = name
+        return data
 
     async def _write_effect(self, dev, name: str):
         eff = _module(dev, "LightEffect")
@@ -369,12 +457,13 @@ class TapoLight(Light):
             raise RuntimeError(f"{self.name}: kann keine Effekte")
         if name in (eff.effect_list or []):
             await eff.set_effect(name)
-        elif name in self.saved_effects and getattr(eff, "has_custom_effects", False):
-            data = {**self.saved_effects[name], "enable": 1}
+        elif name in self.saved_effects:
+            data = {**_saved_data(self.saved_effects[name]), "enable": 1}
+            data.pop("bAdjusted", None)
             await eff.set_custom_effect(data)
         else:
             raise RuntimeError(f"Effekt „{name}“ ist auf {self.name} nicht verfügbar. Eigene "
-                               "Effekte einmal in der Tapo-App starten, dann merkt die App sie sich.")
+                               "Effekte in der Tapo-App starten und hier mit „Merken …“ speichern.")
 
     def _send(self, cmd: dict):
         with self._io_lock:
@@ -395,7 +484,7 @@ class TapoLight(Light):
             return
         eff = _module(dev, "LightEffect")
         off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off") if eff is not None else "Off"
-        effect_running = eff is not None and (eff.effect or off) != off
+        effect_running = eff is not None and _effect_raw(dev, eff) is not None
         if effect_running and "brightness" in cmd and not ({"colour", "temp"} & set(cmd)) \
                 and cmd.get("mode") in (None, "scene"):
             await eff.set_brightness(int(max(1, cmd["brightness"])))   # Effekt läuft weiter

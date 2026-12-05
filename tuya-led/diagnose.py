@@ -63,7 +63,7 @@ def versions():
 
 
 def print_music_settings(account, ip):
-    """Musik-/Sound-Einstellungen eines Tapo-Lichts zeigen (für Sync-to-Sound)."""
+    """Musik- und Effektdaten eines Tapo-Lichts zeigen (für Sync-to-Sound und eigene Effekte)."""
     from tuya_led.tapo import device_info
     try:
         async def read(dev):
@@ -75,6 +75,13 @@ def print_music_settings(account, ip):
         return
     music = {k: v for k, v in info.items() if any(w in k.lower() for w in ("music", "rhythm", "sound"))}
     print(f"      Musik-Einstellungen: {music or 'keine'}")
+    print(f"      Lichteffekt (Geräteinfo): {info.get('lighting_effect', 'keiner gemeldet')}")
+    try:
+        async def fx(dev):
+            return await dev._query_helper("get_lighting_effect")
+        print(f"      Lichteffekt (get_lighting_effect): {account.run(fx, ip)}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"      Lichteffekt (get_lighting_effect): nicht abrufbar ({exc})")
 
 
 def print_reachable(info, acc, obj):

@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.16.0"
+VERSION = "3.16.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -507,6 +507,9 @@ class LightPage(Adw.NavigationPage):
         dlg.set_default_response("save")
         dlg.set_response_enabled("save", False)       # erst mit Namen
         entry.connect("changed", lambda e: dlg.set_response_enabled("save", bool(e.get_text().strip())))
+        suggestion = getattr(self.light, "suggested_effect_name", lambda: "")()
+        if suggestion and suggestion not in self.light.effects:
+            entry.set_text(suggestion)                # Name aus der Hersteller-App vorschlagen
 
         def done(_d, resp):
             name = entry.get_text().strip()
@@ -515,13 +518,21 @@ class LightPage(Adw.NavigationPage):
             if name in self.light.effects and name not in self.light.saved_effects:
                 self.win.toast(f"„{name}“ ist schon ein eingebauter Effekt – bitte anderen Namen wählen")
                 return
-            try:
-                self.light.capture_effect(name)
-            except Exception as exc:  # noqa: BLE001
-                self.win.toast(str(exc))
-                return
-            self.win.toast(f"Szene als „{name}“ gemerkt")
-            self.sync()
+            light = self.light
+
+            def work():             # kann das Gerät fragen (Tapo) – nicht im UI-Thread
+                try:
+                    light.capture_effect(name)
+                    msg = f"Szene als „{name}“ gemerkt"
+                except Exception as exc:  # noqa: BLE001
+                    msg = str(exc)
+
+                def finish():
+                    self.win.toast(msg)
+                    self.sync()
+                    return False
+                GLib.idle_add(finish)
+            threading.Thread(target=work, daemon=True).start()
 
         dlg.connect("response", done)
         dlg.present(self.get_root())

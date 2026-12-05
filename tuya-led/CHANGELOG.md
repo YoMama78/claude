@@ -3,6 +3,16 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.16.1] – 2026-12-05
+
+### Behoben
+- **Eigene Tapo-Effekte ließen sich nicht übernehmen:** Läuft ein in der Tapo-App gespeicherter Effekt auf einem Strip (z. B. L920/L930), zeigt die Lampenseite jetzt „Szene aus der App“ und den Knopf „Merken …“; der Name aus der Tapo-App ist vorausgefüllt. Danach steht der Effekt in der Effektliste und wird auch erkannt, wenn er aus der Tapo-App gestartet wird. Ursache: python-kasa meldet solche Effekte als „aus“, weil die Tapo-App sie nicht als „custom“ kennzeichnet. Die App liest den laufenden Effekt jetzt direkt aus den Gerätedaten und holt beim Merken die vollständige Effektbeschreibung (Farben, Abfolge) vom Gerät.
+
+### Geändert
+- Eigene Tapo-Effekte werden nicht mehr automatisch gemerkt, sondern wie bei Tuya über „Merken …“ – so landen keine ungewollten Einträge in der Liste. Bereits gemerkte Effekte bleiben erhalten.
+- Merken läuft im Hintergrund, die Oberfläche hängt dabei nicht.
+- `diagnose.py` zeigt bei Tapo-Strips die Rohdaten des laufenden Lichteffekts.
+
 ## [3.16.0] – 2026-12-05
 
 ### Neu

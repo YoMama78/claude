@@ -1,6 +1,6 @@
 # Unterstützte Marken
 
-Stand: LED-Steuerung **3.16.0** (2026-12-05). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
+Stand: LED-Steuerung **3.16.1** (2026-12-05). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
 
 Die App spricht sieben **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
 
@@ -55,7 +55,7 @@ Beide Marken von TP-Link laufen über dasselbe Konto (Menü → Konten → „TP
 - **Tapo:** Steckdosen (z. B. P100, P110, P115), Leisten (z. B. P300), Lampen und Strips (z. B. L530, L900), Schalter, Kameras (z. B. C220, inkl. Schwenken/Neigen)
 - **Kasa:** Steckdosen, Leisten, Wandschalter, Lampen und Strips, die lokal mit der Kasa-App steuerbar sind
 
-**Lichteffekte (ab 3.16.0):** Alle Effekte, die das Gerät selbst meldet, erscheinen auf der Lampenseite – bei Strips wie **L900, L920, L930** z. B. Aurora, Christmas, Flicker, Ocean, Rainbow; bei Lampen mit Effekten (z. B. L530) Party und Relax. Eigene Effekte aus der Tapo-App werden gemerkt, sobald sie einmal laufen, und lassen sich danach wieder auswählen. Neue Modelle bekommen ihre Effekte automatisch, sofern python-kasa sie kennt.
+**Lichteffekte (ab 3.16.0):** Alle Effekte, die das Gerät selbst meldet, erscheinen auf der Lampenseite – bei Strips wie **L900, L920, L930** z. B. Aurora, Christmas, Flicker, Ocean, Rainbow; bei Lampen mit Effekten (z. B. L530) Party und Relax. Eigene Effekte aus der Tapo-App: in der Tapo-App starten, dann in der LED-Steuerung mit „Merken …“ speichern (ab 3.16.1). Neue Modelle bekommen ihre Effekte automatisch, sofern python-kasa sie kennt.
 
 Neuere Tapo-Geräte brauchen in der Tapo-App „Drittanbieter-Kompatibilität“ (Ich → Drittanbieter-Dienste).
 
