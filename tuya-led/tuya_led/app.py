@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.16.1"
+VERSION = "3.16.2"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -395,7 +395,7 @@ class LightPage(Adw.NavigationPage):
             self._sync_saved()
             self.bright_box.set_visible(st.has_white or st.has_colour)
             self.bright.set_value(max(1, level))
-            in_effect = st.mode == "scene" and bool(getattr(self.light, "effects", None))
+            in_effect = st.mode == "scene"
             self.white_box.set_visible(st.has_temp and not colour_mode and not in_effect)
             self.colour_box.set_visible(colour_mode)
             self.temp.set_value(st.temp)
@@ -413,7 +413,7 @@ class LightPage(Adw.NavigationPage):
             self.disc_label.set_label("Nicht erreichbar")
         elif st.on:
             self.disc_value.set_label(f"{level} %")
-            if st.mode == "scene" and (st.effect or self.light.effects or self.light.can_capture_effect()):
+            if st.mode == "scene":
                 self.disc_label.set_label(st.effect or "Szene")
             else:
                 self.disc_label.set_label(colour_name(st.hue, st.sat).capitalize() if colour_mode

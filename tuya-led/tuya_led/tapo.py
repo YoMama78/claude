@@ -280,24 +280,34 @@ def device_info(dev) -> dict:
 
 
 def _effect_raw(dev, eff) -> dict | None:
-    """Rohdaten des laufenden Lichteffekts oder None, wenn keiner läuft."""
-    raw = None
+    """Rohdaten des laufenden Lichteffekts oder None, wenn keiner läuft.
+
+    Strips melden Effekte in mehreren Feldern der Geräteinfo: „lighting_effect“ (Effekte)
+    und „segment_effect“ (Segment-Effekte, z. B. „Warm Aurora“ bei L920/L930). Geprüft
+    werden alle Felder, die auf „_effect“ enden – so kommen künftige Felder mit. Das Feld
+    steht im Ergebnis unter „_key“.
+    """
+    info = dict(device_info(dev))
     try:
-        raw = (getattr(eff, "data", None) or {}).get("lighting_effect")
+        le = (getattr(eff, "data", None) or {}).get("lighting_effect")
+        if isinstance(le, dict):
+            info["lighting_effect"] = le
     except Exception:  # noqa: BLE001
-        raw = None
-    if not isinstance(raw, dict):
-        raw = device_info(dev).get("lighting_effect")
-    if isinstance(raw, dict):           # Strips (L900/L920/L930)
-        if not raw.get("enable") or raw.get("name") == "softAP" or raw.get("brightness") == 0:
-            return None
-        return dict(raw)
+        pass
+    keys = sorted((k for k, v in info.items() if k.endswith("_effect") and isinstance(v, dict)),
+                  key=lambda k: (k != "lighting_effect", k))
+    for key in keys:
+        raw = info[key]
+        if raw.get("enable") and raw.get("name") != "softAP":
+            return {**raw, "_key": key}
+    if keys:
+        return None
     try:                                # Birnen mit Party/Relax: nur der Name
         name = eff.effect
     except Exception:  # noqa: BLE001
         return None
     off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off")
-    return {"name": name} if name and name != off else None
+    return {"name": name, "_key": "lighting_effect"} if name and name != off else None
 
 
 def _effect_name(raw: dict) -> str:
@@ -405,10 +415,10 @@ class TapoLight(Light):
 
     def _saved_match(self, raw: dict) -> str:
         """Gemerkten Effekt zu laufenden Rohdaten finden (über die Effekt-ID, sonst den Namen)."""
-        rid, rname = raw.get("id"), _effect_name(raw)
+        rid, rname, rkey = raw.get("id"), _effect_name(raw), raw.get("_key")
         for name, entry in self.saved_effects.items():
             data = _saved_data(entry)
-            if rid and data.get("id") == rid:
+            if rid and data.get("id") == rid and data.get("_key", "lighting_effect") == rkey:
                 return name
         for name, entry in self.saved_effects.items():
             if rname and _effect_name(_saved_data(entry)) == rname:
@@ -426,16 +436,20 @@ class TapoLight(Light):
             raise RuntimeError("Gerade läuft kein Effekt – bitte zuerst in der Tapo-App einen starten")
         data = dict(self._fx_raw)
 
+        key = data.get("_key", "lighting_effect")
+        getter = {"lighting_effect": "get_lighting_effect",
+                  "segment_effect": "get_segment_effect_rule"}.get(key, f"get_{key}")
+
         async def full(dev):            # vollständige Effektdaten (Farben, Abfolge) holen
-            for call in (lambda: dev._query_helper("get_lighting_effect"),
-                         lambda: dev.protocol.query({"get_lighting_effect": None})):
+            for call in (lambda: dev._query_helper(getter),
+                         lambda: dev.protocol.query({getter: None})):
                 try:
                     res = await call()
                 except Exception as exc:  # noqa: BLE001
                     log.info("get_lighting_effect: %s", exc)
                     continue
                 if isinstance(res, dict):
-                    res = res.get("get_lighting_effect", res)
+                    res = res.get(getter, res)
                     if isinstance(res, dict) and res:
                         return res
             return {}
@@ -445,7 +459,7 @@ class TapoLight(Light):
             log.info("Effektdaten nicht lesbar: %s", exc)
             extra = {}
         if extra and (not data.get("id") or extra.get("id") in (None, data.get("id"))):
-            data = {**data, **extra}
+            data = {**data, **extra, "_key": key}
         self.remember_effect(name, {"tapo": data})
         self.effects = list(self._fx_builtin) + [n for n in self.saved_effects if n not in self._fx_builtin]
         self.state.effect = name
@@ -460,7 +474,19 @@ class TapoLight(Light):
         elif name in self.saved_effects:
             data = {**_saved_data(self.saved_effects[name]), "enable": 1}
             data.pop("bAdjusted", None)
-            await eff.set_custom_effect(data)
+            key = data.pop("_key", "lighting_effect")
+            if key == "lighting_effect":
+                await eff.set_custom_effect(data)
+                return
+            last = None
+            for method in (f"set_{key}_rule", f"set_{key}"):   # z. B. set_segment_effect_rule
+                try:
+                    await dev._query_helper(method, data)
+                    return
+                except Exception as exc:  # noqa: BLE001
+                    last = exc
+                    log.info("%s: %s abgelehnt: %s", self.name, method, exc)
+            raise RuntimeError(f"{self.name} nimmt den Effekt „{name}“ nicht an ({last})")
         else:
             raise RuntimeError(f"Effekt „{name}“ ist auf {self.name} nicht verfügbar. Eigene "
                                "Effekte in der Tapo-App starten und hier mit „Merken …“ speichern.")
@@ -484,10 +510,15 @@ class TapoLight(Light):
             return
         eff = _module(dev, "LightEffect")
         off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off") if eff is not None else "Off"
-        effect_running = eff is not None and _effect_raw(dev, eff) is not None
+        raw = _effect_raw(dev, eff) if eff is not None else None
+        effect_running = raw is not None
         if effect_running and "brightness" in cmd and not ({"colour", "temp"} & set(cmd)) \
                 and cmd.get("mode") in (None, "scene"):
-            await eff.set_brightness(int(max(1, cmd["brightness"])))   # Effekt läuft weiter
+            level = int(max(1, cmd["brightness"]))
+            if raw.get("_key", "lighting_effect") == "lighting_effect":
+                await eff.set_brightness(level)                         # Effekt läuft weiter
+            elif _module(dev, "Light") is not None:
+                await _module(dev, "Light").set_brightness(level)       # Segment-Effekt
             if cmd.get("on"):
                 await dev.turn_on()
             return

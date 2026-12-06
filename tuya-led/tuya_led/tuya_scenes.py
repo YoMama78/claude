@@ -37,6 +37,36 @@ SLOTS = (Slot("dreamlight", "51", "dreamlight_scene_mode", "v2"),
          Slot("scene_v1", "6", "scene_data", "v1"))
 
 
+# Rückfall für Geräte mit herstellereigenem Szenen-Datenpunkt (z. B. manche LSC-Strips):
+# alle Text-Datenpunkte außer den Standardwerten werden zusammen gemerkt.
+RAW = Slot("raw", "", "", "")
+_SKIP_DPS = {"v2": {"20", "21", "22", "23", "24", "26", "27", "28"},
+             "v1": {"1", "2", "3", "4", "5"}}
+_SKIP_CODES = {"switch_led", "work_mode", "bright_value", "bright_value_v2", "temp_value",
+               "temp_value_v2", "colour_data", "colour_data_v2", "countdown", "countdown_1",
+               "music_data", "control_data"}
+# Datenpunkte, die manche Geräte erst auf Nachfrage melden (tinytuya updatedps)
+PROBE_DPS = [6, 7, 8, 9, 10, 25, 51, 52, 53, 101, 102, 103, 104, 105, 106]
+
+
+def raw_local(local_version: str | None, dps: dict | None) -> dict:
+    skip = _SKIP_DPS.get(local_version or "", set())
+    return {str(k): v for k, v in (dps or {}).items()
+            if str(k) not in skip and isinstance(v, str) and v.strip()}
+
+
+def raw_cloud(vals: dict | None) -> dict:
+    return {k: v for k, v in (vals or {}).items()
+            if k not in _SKIP_CODES and isinstance(v, (str, dict)) and v not in ("", {})}
+
+
+def raw_matches(saved: dict | None, current: dict | None) -> bool:
+    """Gemerkte Rohwerte laufen gerade (alle gemerkten Datenpunkte haben denselben Wert)."""
+    if not saved or not current:
+        return False
+    return all(str(current.get(k, "")).lower() == str(v).lower() for k, v in saved.items())
+
+
 def detect_slot(local_version: str | None, dps: dict | None, cloud_codes) -> Slot | None:
     """Den Szenen-Datenpunkt dieses Geräts finden (lokal oder laut Cloud)."""
     dps, cloud_codes = dps or {}, set(cloud_codes or ())

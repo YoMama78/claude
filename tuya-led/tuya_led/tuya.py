@@ -462,6 +462,7 @@ class TuyaLight(Light):
         self._dps: dict = {}            # zuletzt lokal gelesene Datenpunkte
         self._cloud_vals: dict = {}     # zuletzt aus der Cloud gelesene Werte
         self._builtin: dict = {}        # Effektname -> ("value", Hex) | ("mode", "scene_N")
+        self._probed: bool | None = False   # Szenen-Datenpunkte nachgefragt (None: geht nicht)
         super().__post_init__()
 
     # ---------------- Transport ----------------
@@ -497,6 +498,7 @@ class TuyaLight(Light):
                             self._local_schema = schema
                             schema.parse(res["dps"], self.state)
                             self._dps = dict(res["dps"])
+                            self._probe_scene_dps(schema)
                             self._update_effects()
                             self.state.online, self.state.transport = True, "lokal"
                             return self.state
@@ -547,13 +549,46 @@ class TuyaLight(Light):
 
 
     # ---------------- Szenen / Effekte ----------------
+    def _probe_scene_dps(self, schema):
+        """Läuft eine Szene, deren Daten das Gerät nicht von sich aus meldet: nachfragen.
+
+        Manche Strips (z. B. LSC Smart Connect) melden ihre Szenendaten nur auf ausdrückliche
+        Nachfrage (UPDATEDPS). Das passiert bei jeder Abfrage, solange eine Szene läuft.
+        """
+        if self.state.mode != "scene":
+            self._probed = False
+            return
+        if scenes.detect_slot(schema.version, self._dps, ()) or scenes.raw_local(schema.version, self._dps):
+            return
+        if self._probed is None:         # Gerät kennt keine Nachfrage – nicht ständig wiederholen
+            return
+        try:
+            dev = self._local_device()
+            dev.updatedps(scenes.PROBE_DPS)
+            res = dev.status()
+            if isinstance(res, dict) and isinstance(res.get("dps"), dict):
+                self._dps.update(res["dps"])
+                if not self._probed:
+                    log.info("%s: Szenen-Datenpunkte nachgefragt: %s", self.name, sorted(res["dps"]))
+            self._probed = True
+        except Exception as exc:  # noqa: BLE001
+            log.info("%s: updatedps nicht möglich: %s", self.name, exc)
+            self._probed = None
+
     def _slot(self):
         codes = self._cloud_schema.ranges if self._cloud_schema else ()
         version = self._local_schema.version if self._local_schema else None
-        return scenes.detect_slot(version, self._dps, codes)
+        slot = scenes.detect_slot(version, self._dps, codes)
+        if slot is None and (self._local_schema or self._cloud_schema):
+            slot = scenes.RAW          # herstellereigene Szene: Rohwerte merken
+        return slot
 
     def _slot_value(self, slot):
         """Aktueller Wert des Szenen-Datenpunkts – (lokal, Cloud)."""
+        if slot.name == "raw":
+            version = self._local_schema.version if self._local_schema else None
+            return (scenes.raw_local(version, self._dps) or None,
+                    scenes.raw_cloud(self._cloud_vals) or None)
         return self._dps.get(slot.dp), self._cloud_vals.get(slot.code)
 
     def _v1_modes(self) -> bool:
@@ -594,8 +629,15 @@ class TuyaLight(Light):
             st.effect = ""
             return
         local, cloud = self._slot_value(slot)
-        current = self._norm(slot, local if local is not None else cloud)
         st.effect = ""
+        if slot.name == "raw":
+            for name, data in self.saved_effects.items():
+                if data.get("slot") == "raw" and (scenes.raw_matches(data.get("value"), local)
+                                                  or scenes.raw_matches(data.get("cvalue"), cloud)):
+                    st.effect = name
+                    return
+            return
+        current = self._norm(slot, local if local is not None else cloud)
         for name, (kind, val) in builtin.items():
             if kind == "value" and current and current == val.lower():
                 st.effect = name
@@ -645,6 +687,12 @@ class TuyaLight(Light):
         data = self.saved_effects.get(name)
         if not data:
             raise RuntimeError(f"Unbekannter Effekt „{name}“")
+        if data.get("slot") == "raw":
+            local = {mode_dp: "scene", **data["value"]} if data.get("value") else {}
+            cloud = ([{"code": "work_mode", "value": "scene"}]
+                     + [{"code": c, "value": v} for c, v in data["cvalue"].items()]
+                     if data.get("cvalue") else [])
+            return local, cloud
         local = {mode_dp: "scene", data["dp"]: data["value"]} if data.get("value") is not None else {}
         cloud = ([{"code": "work_mode", "value": "scene"}, {"code": data["code"], "value": data["cvalue"]}]
                  if data.get("cvalue") is not None else [])

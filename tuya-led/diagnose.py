@@ -75,13 +75,38 @@ def print_music_settings(account, ip):
         return
     music = {k: v for k, v in info.items() if any(w in k.lower() for w in ("music", "rhythm", "sound"))}
     print(f"      Musik-Einstellungen: {music or 'keine'}")
-    print(f"      Lichteffekt (Geräteinfo): {info.get('lighting_effect', 'keiner gemeldet')}")
+    fx_keys = [k for k in info if k.endswith("_effect")]
+    for key in fx_keys:
+        print(f"      {key}: {info[key]}")
+    if not fx_keys:
+        print("      Lichteffekte: keine in der Geräteinfo")
+    for method in ("get_lighting_effect", "get_segment_effect_rule"):
+        try:
+            async def fx(dev, m=method):
+                return await dev._query_helper(m)
+            print(f"      {method}: {account.run(fx, ip)}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"      {method}: nicht abrufbar ({exc})")
+
+
+def print_tuya_dps(d):
+    """Alle Datenpunkte einer lokalen Tuya-Lampe zeigen (für Szenen aus der App)."""
+    if not (d.get("ip") and d.get("key")):
+        return
     try:
-        async def fx(dev):
-            return await dev._query_helper("get_lighting_effect")
-        print(f"      Lichteffekt (get_lighting_effect): {account.run(fx, ip)}")
+        import tinytuya
+        from tuya_led.tuya_scenes import PROBE_DPS
+        dev = tinytuya.Device(d["id"], address=d["ip"], local_key=d["key"],
+                              version=float(d.get("version") or 3.3))
+        dev.set_socketTimeout(4)
+        res = dev.status()
+        print(f"      Datenpunkte: {res.get('dps') if isinstance(res, dict) else res}")
+        dev.updatedps(PROBE_DPS)
+        res = dev.status()
+        print(f"      nach Nachfrage: {res.get('dps') if isinstance(res, dict) else res}")
+        print(f"      gemerkte Szenen: {list((d.get('scenes') or {}))}")
     except Exception as exc:  # noqa: BLE001
-        print(f"      Lichteffekt (get_lighting_effect): nicht abrufbar ({exc})")
+        print(f"      Datenpunkte nicht lesbar: {exc}")
 
 
 def print_reachable(info, acc, obj):
@@ -160,6 +185,12 @@ def main():
     step("Gespeicherte Geräte der App")
     saved = config.load_devices()
     print(f"{len(saved)} Gerät(e) in {config.DEVICES_FILE}")
+    from tuya_led.backend import LIGHT_CATEGORIES
+    for dev_id, d in saved.items():
+        if d.get("vendor", "tuya") in ("tuya", "ledvance") and d.get("category") in LIGHT_CATEGORIES \
+                and d.get("ip") and d.get("key"):
+            print(f"  - {d.get('name')!s:30} {d.get('ip')}  (Tuya-Lampe)")
+            print_tuya_dps(dict(d, id=dev_id))
 
 
 if __name__ == "__main__":

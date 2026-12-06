@@ -1,6 +1,6 @@
 # Unterstützte Marken
 
-Stand: LED-Steuerung **3.16.1** (2026-12-05). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
+Stand: LED-Steuerung **3.16.2** (2026-12-06). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
 
 Die App spricht sieben **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
 
@@ -43,7 +43,7 @@ Bekannte Marken auf Tuya-Basis (Auswahl, nicht vollständig):
 
 - Lampen und Strips mit dem üblichen Szenen-Datenpunkt (`scene_data_v2`) bekommen acht mitgelieferte Effekte (Regenbogen, Party, Ozean, Sonnenuntergang, Wald, Kerzenlicht, Atmen …).
 - Ältere Lampen mit vier festen Szenen (`scene_1` … `scene_4`) zeigen diese Szenen zur Auswahl.
-- **Jede Szene aus der Smart-Life-, LSC- oder Lidl-App** (auch die bunten Lauflicht-Szenen von RGBIC-Strips wie LSC Smart Connect) lässt sich mit „Laufende Szene merken“ unter einem Namen speichern und danach in der LED-Steuerung wieder auswählen.
+- **Jede Szene aus der Smart-Life-, LSC- oder Lidl-App** (auch die bunten Lauflicht-Szenen von RGBIC-Strips wie LSC Smart Connect, ab 3.16.2 auch bei Strips mit herstellereigenem Szenen-Datenpunkt) lässt sich mit „Laufende Szene merken“ unter einem Namen speichern und danach in der LED-Steuerung wieder auswählen.
 - Nicht möglich: Musik-Modus (braucht das Handy-Mikrofon) und eigene Szenen direkt in der App entwerfen.
 
 **Wichtig:** Zigbee-Geräte von Tuya-Marken (z. B. Lidl-Zigbee-Lampen) brauchen ein Tuya-Gateway und funktionieren dann über die Cloud-Anbindung; die schnelle lokale Steuerung geht nur bei WLAN-Geräten.
@@ -55,7 +55,7 @@ Beide Marken von TP-Link laufen über dasselbe Konto (Menü → Konten → „TP
 - **Tapo:** Steckdosen (z. B. P100, P110, P115), Leisten (z. B. P300), Lampen und Strips (z. B. L530, L900), Schalter, Kameras (z. B. C220, inkl. Schwenken/Neigen)
 - **Kasa:** Steckdosen, Leisten, Wandschalter, Lampen und Strips, die lokal mit der Kasa-App steuerbar sind
 
-**Lichteffekte (ab 3.16.0):** Alle Effekte, die das Gerät selbst meldet, erscheinen auf der Lampenseite – bei Strips wie **L900, L920, L930** z. B. Aurora, Christmas, Flicker, Ocean, Rainbow; bei Lampen mit Effekten (z. B. L530) Party und Relax. Eigene Effekte aus der Tapo-App: in der Tapo-App starten, dann in der LED-Steuerung mit „Merken …“ speichern (ab 3.16.1). Neue Modelle bekommen ihre Effekte automatisch, sofern python-kasa sie kennt.
+**Lichteffekte (ab 3.16.0):** Alle Effekte, die das Gerät selbst meldet, erscheinen auf der Lampenseite – bei Strips wie **L900, L920, L930** z. B. Aurora, Christmas, Flicker, Ocean, Rainbow; bei Lampen mit Effekten (z. B. L530) Party und Relax. Erkannt werden Effekte und Segment-Effekte (ab 3.16.2). Eigene Effekte aus der Tapo-App: in der Tapo-App starten, dann in der LED-Steuerung mit „Merken …“ speichern (ab 3.16.1). Neue Modelle bekommen ihre Effekte automatisch, sofern python-kasa sie kennt.
 
 Neuere Tapo-Geräte brauchen in der Tapo-App „Drittanbieter-Kompatibilität“ (Ich → Drittanbieter-Dienste).
 
