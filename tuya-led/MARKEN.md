@@ -1,6 +1,6 @@
 # Unterstützte Marken
 
-Stand: LED-Steuerung **3.16.3** (2026-12-06). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
+Stand: LED-Steuerung **3.16.4** (2026-12-06). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
 
 Die App spricht sieben **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
 
@@ -42,8 +42,10 @@ Bekannte Marken auf Tuya-Basis (Auswahl, nicht vollständig):
 **Effekte und Szenen (ab 3.16.0)** – gilt für alle Tuya-Marken oben, auch künftige Modelle:
 
 - Lampen und Strips mit dem üblichen Szenen-Datenpunkt (`scene_data_v2`) bekommen acht mitgelieferte Effekte (Regenbogen, Party, Ozean, Sonnenuntergang, Wald, Kerzenlicht, Atmen …).
+- **RGBIC-Strips** (Lauflicht-Strips, z. B. LSC Smart Connect RGBIC, Neon-Strips) bekommen die 44 Dreamlight-Szenen, die auch die LSC-App anbietet (Nordlicht, Weihnachten, Neonwelt …) – ab 3.16.4, erkannt am Szenen-Datenpunkt 51 oder an Streifenlänge/Pixelzahl.
 - Ältere Lampen mit vier festen Szenen (`scene_1` … `scene_4`) zeigen diese Szenen zur Auswahl.
 - **Jede Szene aus der Smart-Life-, LSC- oder Lidl-App** (auch die bunten Lauflicht-Szenen von RGBIC-Strips wie LSC Smart Connect, ab 3.16.2 auch bei Strips mit herstellereigenem Szenen-Datenpunkt) lässt sich mit „Laufende Szene merken“ unter einem Namen speichern und danach in der LED-Steuerung wieder auswählen.
+- Viele RGBIC-Strips melden nicht, welche Szene gerade läuft. Eine in der LSC-App gewählte Szene lässt sich dann nicht merken; die mitgelieferten Dreamlight-Szenen stehen trotzdem zur Auswahl.
 - Nicht möglich: Musik-Modus (braucht das Handy-Mikrofon) und eigene Szenen direkt in der App entwerfen.
 
 **Wichtig:** Zigbee-Geräte von Tuya-Marken (z. B. Lidl-Zigbee-Lampen) brauchen ein Tuya-Gateway und funktionieren dann über die Cloud-Anbindung; die schnelle lokale Steuerung geht nur bei WLAN-Geräten.

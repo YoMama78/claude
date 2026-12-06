@@ -478,27 +478,32 @@ class TapoLight(Light):
             if key == "lighting_effect":
                 await eff.set_custom_effect(data)
                 return
-            if not data.get("brightness"):          # Geräteinfo meldet teils 0
-                light = _module(dev, "Light")
-                data["brightness"] = int(getattr(light, "brightness", 0) or 100)
-            # Kurzform wie in der Geräteinfo – falls das Gerät Zusatzfelder ablehnt (-1008)
-            short = {k: data[k] for k in ("brightness", "custom", "display_colors", "enable", "id",
-                                          "name") if k in data}
-            last = None
-            # Segment-Effekte (L920/L930) startet die Tapo-App mit apply_segment_effect_rule
-            for method in (f"apply_{key}_rule", f"set_{key}_rule", f"set_{key}"):
-                for payload in (data, short):
-                    try:
-                        await dev._query_helper(method, payload)
-                        log.info("%s: Effekt „%s“ über %s gestartet", self.name, name, method)
-                        return
-                    except Exception as exc:  # noqa: BLE001
-                        last = exc
-                        log.info("%s: %s abgelehnt: %s", self.name, method, exc)
-            raise RuntimeError(f"{self.name} nimmt den Effekt „{name}“ nicht an ({last})")
+            await self._apply_rule(dev, key, data, name)
         else:
             raise RuntimeError(f"Effekt „{name}“ ist auf {self.name} nicht verfügbar. Eigene "
                                "Effekte in der Tapo-App starten und hier mit „Merken …“ speichern.")
+
+    async def _apply_rule(self, dev, key: str, data: dict, name: str):
+        """Segment-Effekt (oder künftiges Effektfeld) starten."""
+        data = dict(data)
+        if not data.get("brightness"):          # Geräteinfo meldet teils 0
+            light = _module(dev, "Light")
+            data["brightness"] = int(getattr(light, "brightness", 0) or 100)
+        # Kurzform wie in der Geräteinfo – falls das Gerät Zusatzfelder ablehnt (-1008)
+        short = {k: data[k] for k in ("brightness", "custom", "display_colors", "enable", "id",
+                                      "name") if k in data}
+        last = None
+        # Segment-Effekte (L920/L930) startet die Tapo-App mit apply_segment_effect_rule
+        for method in (f"apply_{key}_rule", f"set_{key}_rule", f"set_{key}"):
+            for payload in (data, short):
+                try:
+                    await dev._query_helper(method, payload)
+                    log.info("%s: Effekt „%s“ über %s gestartet", self.name, name, method)
+                    return
+                except Exception as exc:  # noqa: BLE001
+                    last = exc
+                    log.info("%s: %s abgelehnt: %s", self.name, method, exc)
+        raise RuntimeError(f"{self.name} nimmt den Effekt „{name}“ nicht an ({last})")
 
     def _send(self, cmd: dict):
         with self._io_lock:
@@ -513,7 +518,8 @@ class TapoLight(Light):
             if cmd.get("on"):
                 await dev.turn_on()
             await self._write_effect(dev, cmd["effect"])
-            if "brightness" in cmd:
+            saved = _saved_data(self.saved_effects.get(cmd["effect"]))
+            if "brightness" in cmd and saved.get("_key", "lighting_effect") == "lighting_effect":
                 eff = _module(dev, "LightEffect")
                 await eff.set_brightness(int(max(1, cmd["brightness"])))
             return
@@ -526,8 +532,13 @@ class TapoLight(Light):
             level = int(max(1, cmd["brightness"]))
             if raw.get("_key", "lighting_effect") == "lighting_effect":
                 await eff.set_brightness(level)                         # Effekt läuft weiter
-            elif _module(dev, "Light") is not None:
-                await _module(dev, "Light").set_brightness(level)       # Segment-Effekt
+            else:                                                       # Segment-Effekt
+                key = raw.get("_key")
+                saved = self.saved_effects.get(self.state.effect)
+                data = _saved_data(saved) if saved else {k: v for k, v in raw.items() if k != "_key"}
+                data.pop("_key", None)
+                await self._apply_rule(dev, key, {**data, "enable": 1, "brightness": level},
+                                       self.state.effect or "Effekt")
             if cmd.get("on"):
                 await dev.turn_on()
             return

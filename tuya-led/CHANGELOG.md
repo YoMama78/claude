@@ -3,6 +3,18 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.16.4] – 2026-12-06
+
+### Neu
+- **44 Dreamlight-Szenen für RGBIC-Strips** wie LSC Smart Connect (Eisblau, Nordlicht, Weihnachten, Neonwelt, Planetenreise …) – dieselben Szenen wie in der LSC-App, mit deutschen Namen. Erkannt wird ein solcher Strip am Szenen-Datenpunkt 51 oder, wenn er den nicht meldet, an Streifenlänge und Pixelzahl (DP 46/47/53). Gilt auch für künftige Strips dieser Bauart. Szenendaten aus dem Projekt tuya-local.
+- Meldet ein Strip nicht, welche Szene läuft, zeigt die App die zuletzt hier gewählte Szene an.
+
+### Behoben
+- **Tapo: Helligkeit im Segment-Effekt setzte den Strip auf die vorherige Farbe zurück.** Die App ändert die Helligkeit jetzt über den Effekt selbst (`apply_segment_effect_rule` mit neuer Helligkeit), der Effekt läuft weiter.
+
+### Geändert
+- Die Terminal-Meldung „Szenen-Datenpunkte nachgefragt“ zeigt jetzt auch die Werte.
+
 ## [3.16.3] – 2026-12-06
 
 ### Behoben

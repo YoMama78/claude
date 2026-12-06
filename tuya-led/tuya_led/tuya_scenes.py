@@ -73,6 +73,12 @@ def detect_slot(local_version: str | None, dps: dict | None, cloud_codes) -> Slo
     for slot in SLOTS:
         if local_version == slot.schema and slot.dp in dps:
             return slot
+    # RGBIC-Strips (z. B. LSC Smart Connect) melden DP 51 oft nicht, wohl aber
+    # Streifenlänge/Pixelzahl (DP 46/47/53) – dann ist es ein Dreamlight-Strip.
+    if local_version == "v2" and ({"46", "47", "53"} & set(map(str, dps))):
+        return SLOTS[0]
+    if "light_pixel" in cloud_codes or "lightpixel_number_set" in cloud_codes:
+        return SLOTS[0]
     for slot in SLOTS:
         if slot.code in cloud_codes:
             return slot
@@ -150,4 +156,53 @@ GENERATED = {
 }
 
 # Eingebaute Szenenmodi älterer Lampen (Modus-Datenpunkt = "scene_1" … "scene_4")
+# Dreamlight-Szenen (DP 51 „dreamlight_scene_mode“, Base64) – dieselben Szenen wie in der
+# LSC-/Smart-Life-App bei RGBIC-Strips. Werte aus tuya-local (dreamlight_led_strip.yaml).
+DREAMLIGHT = {
+    "Eisblau": "ARUKUlLgAABkAMFhALQwALVSAMRj",
+    "Gletscherexpress": "ARYKZGRgAABkAJJfAMZg",
+    "Wolkenmeer": "ARcDXl5gAABkADgvAB5cANVFARpk",
+    "Feuerwerk am Meer": "ARgCZGTgAABkALI5AQpkAS1kAT9k",
+    "Hütte im Schnee": "ARkKVFRgAABkALEsAMBk",
+    "Glühwürmchennacht": "ARoDS0vgAABkAOA5AQlT",
+    "Nordland": "ARsDX19gAABkAK45AMRdAPlk",
+    "Grasland": "ARwKWlrgAABSAJ1kAI5k",
+    "Nordlicht": "AR0DUlLgAABkAK5kAKZkAMFkAMxk",
+    "Spätherbst": "AR4KUlLgAABkABlkACJeACxbABRkAAxk",
+    "Traum-Meteor": "AUcFTU0AAABkAQNFAMFD",
+    "Vorfrühling": "AUgGMjIAAABkAU5BAB9J",
+    "Frühlingsausflug": "AUkHDg4AAABkANo3AVJBAFw3",
+    "Nachtdienst": "AUoIMjIAAABkAPdQAClPAQ04AKMn",
+    "Windspiel": "AUsJMjIAAABkAQNFAEE6ACVLAF5C",
+    "Lichter der Stadt": "AUwMMjIAAABkANhNAMFDAQNFAFw3",
+    "Murmeln": "AU0NMjIAAABkAChkAF5CAMFkAP9Q",
+    "Sommerzug": "AU4OMjIAAABkAD5fAL5c",
+    "Heiligabend": "AU8PGRkAAABkALxkAC1OAABkAGQ8",
+    "Traummeer": "AVAQMjIAAABkAOZHAGQ8ARlNALg5",
+    "Spiel": "AR8CX19gAABkARBkANJkAK1kAItk",
+    "Urlaub": "ASAKVVVgAABkAMJYAT4zAP9GAR1k",
+    "Arbeit": "ASEDPDxgAABkAL8YAQQX",
+    "Party (Strip)": "ASIEZGRgAABkANdcALxTADceACw/AWE/",
+    "Trend": "ASMCZGRgAABkAQhLALEvAM1X",
+    "Sport": "ASQKS0tgAABkALwmANZVARhkAPlN",
+    "Meditation": "ASUDQ0NgAABkALc1AJtUAM1h",
+    "Date": "ASYBWVngAABkARlHAUk9AM1hACZk",
+    "Weihnachten": "ASkCYWHgAABkAAtkANlkACtkAJFkALlk",
+    "Valentinstag": "ASoBZGRgAABkARVkAQVkAUVkAS9k",
+    "Halloween": "ASsDWlrgAABkAABXARZkANpkALNkAJVk",
+    "Erntedank": "ASwKSEhgAABkAD1kAQxbALpJABdh",
+    "Tag des Waldes": "AS0CWVlgAABkAJxjALxiAHtg",
+    "Muttertag": "AS4DWlpgAABkAT42AQxWAR8j",
+    "Vatertag": "AS8CZGTgAABkANxCALZKAOFN",
+    "Fußballtag": "ATACXl5gAABkAABkAHhkALtk",
+    "Sommeridyll": "ATMDUlJgAABkAIhQANI5APsn",
+    "Traum vom Meer": "ATQDXV1gAABkAPc2ATUrAMY0AJEp",
+    "Liebe und Traum": "ATUDUlJgAABNARJiATBd",
+    "Frühlingsangeln": "ATYCSUlgAABkAGY8ADxJAB5k",
+    "Neonwelt": "ATcKWlpgAABkADNYABhkAQBFAONeAKww",
+    "Traumland": "ATgCV1fgAABkAQxkARpBAUdZABVkADw4",
+    "Sommerwind": "ATkDSEjgAABkAFlkALNH",
+    "Planetenreise": "AToCXV3gAABNALReARxkAOhJAMZf",
+}
+
 V1_BUILTIN = {"scene_1": "Natur", "scene_2": "Szene 2", "scene_3": "Rave", "scene_4": "Regenbogen"}

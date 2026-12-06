@@ -463,6 +463,7 @@ class TuyaLight(Light):
         self._cloud_vals: dict = {}     # zuletzt aus der Cloud gelesene Werte
         self._builtin: dict = {}        # Effektname -> ("value", Hex) | ("mode", "scene_N")
         self._probed: bool | None = False   # Szenen-Datenpunkte nachgefragt (None: geht nicht)
+        self._last_effect = ""          # zuletzt von hier gesetzter Effekt
         super().__post_init__()
 
     # ---------------- Transport ----------------
@@ -549,6 +550,10 @@ class TuyaLight(Light):
 
 
     # ---------------- Szenen / Effekte ----------------
+    def set_effect(self, name: str):
+        self._last_effect = name
+        super().set_effect(name)
+
     def _probe_scene_dps(self, schema):
         """Läuft eine Szene, deren Daten das Gerät nicht von sich aus meldet: nachfragen.
 
@@ -569,7 +574,8 @@ class TuyaLight(Light):
             if isinstance(res, dict) and isinstance(res.get("dps"), dict):
                 self._dps.update(res["dps"])
                 if not self._probed:
-                    log.info("%s: Szenen-Datenpunkte nachgefragt: %s", self.name, sorted(res["dps"]))
+                    log.info("%s: Szenen-Datenpunkte nachgefragt: %s", self.name,
+                             {k: v for k, v in sorted(res["dps"].items())})
             self._probed = True
         except Exception as exc:  # noqa: BLE001
             log.info("%s: updatedps nicht möglich: %s", self.name, exc)
@@ -615,6 +621,8 @@ class TuyaLight(Light):
         builtin = {}
         if slot is not None and slot.name == "scene_v2":
             builtin.update({n: ("value", v) for n, v in scenes.GENERATED.items()})
+        if slot is not None and slot.name == "dreamlight":
+            builtin.update({n: ("dream", v) for n, v in scenes.DREAMLIGHT.items()})
         if self._v1_modes():
             builtin.update({n: ("mode", m) for m, n in scenes.V1_BUILTIN.items()})
         self._builtin = builtin
@@ -626,10 +634,16 @@ class TuyaLight(Light):
             st.effect, st.mode = scenes.V1_BUILTIN[st.mode], "scene"
             return
         if st.mode != "scene" or slot is None:
-            st.effect = ""
+            st.effect, self._last_effect = "", ""
             return
         local, cloud = self._slot_value(slot)
         st.effect = ""
+        if local is None and cloud is None:
+            # Gerät meldet die laufende Szene nicht (z. B. LSC-Strips, DP 51):
+            # dann zeigen wir den zuletzt von hier gesetzten Effekt.
+            if self._last_effect in self.effects:
+                st.effect = self._last_effect
+            return
         if slot.name == "raw":
             for name, data in self.saved_effects.items():
                 if data.get("slot") == "raw" and (scenes.raw_matches(data.get("value"), local)
@@ -640,6 +654,9 @@ class TuyaLight(Light):
         current = self._norm(slot, local if local is not None else cloud)
         for name, (kind, val) in builtin.items():
             if kind == "value" and current and current == val.lower():
+                st.effect = name
+                return
+            if kind == "dream" and val in (local, cloud):
                 st.effect = name
                 return
         for name, data in self.saved_effects.items():
@@ -679,6 +696,11 @@ class TuyaLight(Light):
             m = self._builtin[name][1]
             return {mode_dp: m}, [{"code": "work_mode", "value": m}]
         slot = self._slot()
+        if name in self._builtin and self._builtin[name][0] == "dream":
+            val = self._builtin[name][1]
+            return ({mode_dp: "scene", "51": val},
+                    [{"code": "work_mode", "value": "scene"},
+                     {"code": "dreamlight_scene_mode", "value": val}])
         if name in self._builtin and slot is not None:
             hexval = self._builtin[name][1]
             return ({mode_dp: "scene", slot.dp: hexval},
