@@ -3,11 +3,16 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.16.3] – 2026-12-06
+
+### Behoben
+- **Gemerkte Tapo-Segment-Effekte ließen sich nicht starten** („… nimmt den Effekt nicht an (Error querying device …)“). L920/L930 starten Segment-Effekte über `apply_segment_effect_rule`, nicht über `set_segment_effect_rule`. Die App nutzt jetzt diesen Befehl, setzt eine fehlende Helligkeit auf die aktuelle und versucht bei abgelehnten Zusatzfeldern die Kurzform des Effekts.
+
 ## [3.16.2] – 2026-12-06
 
 ### Behoben
 - **LSC-Strips: „Merken …“ fehlte** trotz „Szene aus der App“. Manche Strips legen ihre Szenen in einem herstellereigenen Datenpunkt ab und melden ihn nur auf ausdrückliche Nachfrage. Die App fragt diese Datenpunkte jetzt nach, solange eine Szene läuft, und merkt sich alle Szenendaten des Geräts zusammen. Danach erkennt sie die Szene wieder und kann sie selbst starten – unabhängig davon, welchen Datenpunkt der Hersteller verwendet.
-- **Tapo-Strips: eigener Effekt wurde nicht angezeigt.** Neben den Effekten erkennt die App jetzt auch Segment-Effekte (Feld `segment_effect`, z. B. bei L920/L930) und künftige Effektfelder; Effekte mit gemeldeter Helligkeit 0 werden nicht mehr übersehen. Gemerkte Segment-Effekte werden über `set_segment_effect_rule` wieder gestartet, die Helligkeit läuft dabei über die normale Helligkeit.
+- **Tapo-Strips: eigener Effekt wurde nicht angezeigt.** Neben den Effekten erkennt die App jetzt auch Segment-Effekte (Feld `segment_effect`, z. B. bei L920/L930) und künftige Effektfelder; Effekte mit gemeldeter Helligkeit 0 werden nicht mehr übersehen. Gemerkte Segment-Effekte werden wieder gestartet, die Helligkeit läuft dabei über die normale Helligkeit.
 - Die Scheibe zeigt bei jeder laufenden Szene „Szene“ statt „neutralweiß“, und die Farbtemperatur-Leiste ist währenddessen ausgeblendet.
 
 ### Geändert

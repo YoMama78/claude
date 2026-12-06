@@ -478,14 +478,23 @@ class TapoLight(Light):
             if key == "lighting_effect":
                 await eff.set_custom_effect(data)
                 return
+            if not data.get("brightness"):          # Geräteinfo meldet teils 0
+                light = _module(dev, "Light")
+                data["brightness"] = int(getattr(light, "brightness", 0) or 100)
+            # Kurzform wie in der Geräteinfo – falls das Gerät Zusatzfelder ablehnt (-1008)
+            short = {k: data[k] for k in ("brightness", "custom", "display_colors", "enable", "id",
+                                          "name") if k in data}
             last = None
-            for method in (f"set_{key}_rule", f"set_{key}"):   # z. B. set_segment_effect_rule
-                try:
-                    await dev._query_helper(method, data)
-                    return
-                except Exception as exc:  # noqa: BLE001
-                    last = exc
-                    log.info("%s: %s abgelehnt: %s", self.name, method, exc)
+            # Segment-Effekte (L920/L930) startet die Tapo-App mit apply_segment_effect_rule
+            for method in (f"apply_{key}_rule", f"set_{key}_rule", f"set_{key}"):
+                for payload in (data, short):
+                    try:
+                        await dev._query_helper(method, payload)
+                        log.info("%s: Effekt „%s“ über %s gestartet", self.name, name, method)
+                        return
+                    except Exception as exc:  # noqa: BLE001
+                        last = exc
+                        log.info("%s: %s abgelehnt: %s", self.name, method, exc)
             raise RuntimeError(f"{self.name} nimmt den Effekt „{name}“ nicht an ({last})")
         else:
             raise RuntimeError(f"Effekt „{name}“ ist auf {self.name} nicht verfügbar. Eigene "
