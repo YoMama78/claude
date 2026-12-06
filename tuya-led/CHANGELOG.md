@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.16.5] – 2026-12-06
+
+### Behoben
+- **Tapo: Helligkeit im Segment-Effekt setzte den Strip weiterhin auf die Farbe zurück.** Direkt nach dem Start eines Effekts war die zwischengespeicherte Geräteinfo noch veraltet („kein Effekt“), deshalb ging die Helligkeit an die normale Lichtsteuerung. Die App richtet sich jetzt zuerst nach dem Effekt, den sie selbst gesetzt hat, und startet den Segment-Effekt mit der neuen Helligkeit neu. Ist der Strip schon an, schickt sie kein zusätzliches „Einschalten“ mehr.
+
 ## [3.16.4] – 2026-12-06
 
 ### Neu

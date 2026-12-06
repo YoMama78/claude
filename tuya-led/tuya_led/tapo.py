@@ -526,20 +526,29 @@ class TapoLight(Light):
         eff = _module(dev, "LightEffect")
         off = getattr(eff, "LIGHT_EFFECTS_OFF", "Off") if eff is not None else "Off"
         raw = _effect_raw(dev, eff) if eff is not None else None
-        effect_running = raw is not None
+        # Welcher Effekt läuft? Zuerst nach dem, was die App zuletzt gesetzt hat – die
+        # zwischengespeicherte Geräteinfo kann direkt nach dem Start noch veraltet sein.
+        key, data = None, None
+        name = self.state.effect if self.state.mode == "scene" else ""
+        if name and name in self.saved_effects:
+            data = _saved_data(self.saved_effects[name])
+            key = data.pop("_key", "lighting_effect")
+        elif name and eff is not None and name in (eff.effect_list or []):
+            key = "lighting_effect"
+        elif raw is not None:
+            key = raw.get("_key", "lighting_effect")
+            data = {k: v for k, v in raw.items() if k != "_key"}
+        effect_running = eff is not None and (key is not None or raw is not None)
         if effect_running and "brightness" in cmd and not ({"colour", "temp"} & set(cmd)) \
                 and cmd.get("mode") in (None, "scene"):
             level = int(max(1, cmd["brightness"]))
-            if raw.get("_key", "lighting_effect") == "lighting_effect":
+            if key == "lighting_effect":
                 await eff.set_brightness(level)                         # Effekt läuft weiter
-            else:                                                       # Segment-Effekt
-                key = raw.get("_key")
-                saved = self.saved_effects.get(self.state.effect)
-                data = _saved_data(saved) if saved else {k: v for k, v in raw.items() if k != "_key"}
-                data.pop("_key", None)
+            else:                                                       # Segment-Effekt neu starten
+                data.pop("bAdjusted", None)
                 await self._apply_rule(dev, key, {**data, "enable": 1, "brightness": level},
-                                       self.state.effect or "Effekt")
-            if cmd.get("on"):
+                                       name or "Effekt")
+            if cmd.get("on") and not dev.is_on:
                 await dev.turn_on()
             return
         if effect_running and ({"colour", "temp"} & set(cmd) or cmd.get("mode") in ("colour", "white")):

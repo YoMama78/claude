@@ -1,6 +1,6 @@
 # Unterstützte Marken
 
-Stand: LED-Steuerung **3.16.4** (2026-12-06). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
+Stand: LED-Steuerung **3.16.5** (2026-12-06). Diese Liste wird bei jeder Erweiterung um Hersteller oder Gerätetypen aktualisiert.
 
 Die App spricht sieben **Plattformen** an. Viele Marken bauen auf einer davon auf. Entscheidend ist deshalb meist nicht die Marke auf der Verpackung, sondern **mit welcher App das Gerät eingerichtet wird**.
 
