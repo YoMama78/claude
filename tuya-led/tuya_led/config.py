@@ -1,9 +1,14 @@
 """Speichern von Zugangsdaten und Geräteliste unter ~/.config/tuya-led/."""
 
 import json
+import logging
 import os
 import threading
 from pathlib import Path
+
+from . import keyring_store as keyring
+
+log = logging.getLogger("tuya-led")
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "tuya-led"
 ACCOUNT_FILE = CONFIG_DIR / "account.json"
@@ -31,11 +36,124 @@ def _write(path: Path, data) -> None:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     os.chmod(CONFIG_DIR, 0o700)
     tmp = path.with_suffix(".tmp")
-    # Datei nur für den eigenen Benutzer lesbar anlegen (enthält Secrets/Local Keys)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        tmp.unlink()                # nie in eine fremde/verlinkte Datei schreiben
+    except FileNotFoundError:
+        pass
+    # Datei nur für den eigenen Benutzer lesbar anlegen (kann Secrets/Local Keys enthalten)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False)
     os.replace(tmp, path)
+
+
+def harden_permissions() -> None:
+    """Ordner 0700 und Dateien 0600 – auch für Dateien älterer Versionen oder aus Backups."""
+    if not CONFIG_DIR.is_dir():
+        return
+    try:
+        os.chmod(CONFIG_DIR, 0o700)
+        for p in CONFIG_DIR.iterdir():
+            if p.is_file() and not p.is_symlink() and p.stat().st_mode & 0o077:
+                os.chmod(p, 0o600)
+    except OSError as exc:
+        log.warning("Rechte im Konfigurationsordner nicht anpassbar: %s", exc)
+
+
+# --------------------------------------------------------------------------- #
+# Geheimnisse (Kennwörter, Tokens, Local Keys) im Schlüsselbund – siehe keyring_store
+# --------------------------------------------------------------------------- #
+def _stamp(path: Path):
+    try:
+        st = path.stat()
+        return (st.st_mtime_ns, st.st_size)
+    except FileNotFoundError:
+        return None
+
+
+def _reveal(kind: str, items: dict, path: Path) -> None:
+    """Geheimnisse aus dem Schlüsselbund in die Einträge (mit „_secrets“) einsetzen."""
+    if not any(isinstance(e, dict) and e.get(keyring.MARK) for e in items.values()):
+        return
+    blob = keyring.load(kind, CONFIG_DIR, _stamp(path))
+    if blob is None:
+        return      # Schlüsselbund gesperrt/nicht da: Einträge ohne Geheimnisse, Markierung bleibt
+    for item_id, entry in items.items():
+        if isinstance(entry, dict) and entry.get(keyring.MARK):
+            for k, v in (blob.get(item_id) or {}).items():
+                if entry.get(k) in (None, "", {}):
+                    entry[k] = v
+
+
+def _conceal(kind: str, items: dict, fields) -> dict:
+    """Einträge für die Datei: Geheimnisse in den Schlüsselbund, sonst wie bisher in die Datei."""
+    def in_file():
+        out = {}
+        for item_id, entry in items.items():
+            entry = dict(entry)
+            if keyring.split(entry, fields)[1]:
+                entry.pop(keyring.MARK, None)       # Geheimnisse stehen jetzt in der Datei
+            out[item_id] = entry
+        return out
+
+    if not keyring.writing_enabled():
+        out = in_file()
+        if keyring.disabled() and keyring.available() \
+                and not any(e.get(keyring.MARK) for e in out.values()):
+            keyring.store(kind, CONFIG_DIR, {})     # alles zurück in der Datei: Eintrag löschen
+        return out
+    old = keyring.load(kind, CONFIG_DIR)
+    if old is None:
+        return in_file()
+    blob, out = {}, {}
+    for item_id, entry in items.items():
+        public, secret = keyring.split(entry, fields)
+        if secret:
+            blob[item_id] = secret
+            public[keyring.MARK] = "keyring"
+        elif entry.get(keyring.MARK) and item_id in old:
+            blob[item_id] = old[item_id]            # (noch) nicht gelesen – unverändert behalten
+            public[keyring.MARK] = "keyring"
+        else:
+            public.pop(keyring.MARK, None)
+        out[item_id] = public
+    if blob != old and not keyring.store(kind, CONFIG_DIR, blob):
+        return in_file()
+    return out
+
+
+def secrets_location() -> str:
+    """„keyring“, „file“ oder „mixed“ – für die Anzeige unter „Konten“."""
+    marked = plain = 0
+    for kind, path, fields in (("accounts", ACCOUNT_FILE, keyring.ACCOUNT_FIELDS),
+                               ("devices", DEVICES_FILE, keyring.DEVICE_FIELDS)):
+        raw = _read(path, {})
+        entries = raw.get("accounts", []) if kind == "accounts" and isinstance(raw, dict) else \
+            (list(raw.values()) if isinstance(raw, dict) else [])
+        for e in entries:
+            if not isinstance(e, dict):
+                continue
+            if keyring.split(e, fields)[1]:
+                plain += 1
+            elif e.get(keyring.MARK):
+                marked += 1
+    if plain and marked:
+        return "mixed"
+    return "file" if plain else "keyring" if marked else ("keyring" if keyring.writing_enabled()
+                                                          else "file")
+
+
+def migrate_secrets() -> None:
+    """Beim Start: Geheimnisse aus den Dateien in den Schlüsselbund verschieben (oder zurück)."""
+    harden_permissions()
+    want_keyring = keyring.writing_enabled()
+    loc = secrets_location()
+    if (want_keyring and loc != "keyring") or (keyring.disabled() and loc != "file"):
+        with _lock:
+            save_accounts(load_accounts())
+            save_devices(load_devices())
+        log.info("Zugangsdaten liegen jetzt %s", "im Schlüsselbund" if want_keyring
+                 else "in den Konfigurationsdateien")
 
 
 # --------------------------------------------------------------------------- #
@@ -47,6 +165,8 @@ _lock = threading.Lock()
 
 def has_account(acc: dict) -> bool:
     mode = acc.get("mode", "developer")
+    if acc.get(keyring.MARK):
+        return True                 # Geheimnisse im Schlüsselbund (evtl. gerade gesperrt)
     if mode == "smartlife":
         return bool(acc.get("token_info"))
     if mode == "tapo":
@@ -86,7 +206,9 @@ def default_label(acc: dict) -> str:
 def load_accounts() -> list[dict]:
     data = _read(ACCOUNT_FILE, {})
     if isinstance(data, dict) and isinstance(data.get("accounts"), list):
-        return [a for a in data["accounts"] if has_account(a)]
+        accounts = [a for a in data["accounts"] if isinstance(a, dict) and a.get("id")]
+        _reveal("accounts", {a["id"]: a for a in accounts}, ACCOUNT_FILE)
+        return [a for a in accounts if has_account(a)]
     # altes Format (Version ≤ 1.3): genau ein Tuya-Konto direkt in der Datei
     if isinstance(data, dict) and has_account(data):
         acc = dict(data)
@@ -98,7 +220,9 @@ def load_accounts() -> list[dict]:
 
 
 def save_accounts(accounts: list[dict]) -> None:
-    _write(ACCOUNT_FILE, {"accounts": accounts})
+    items = {a["id"]: a for a in accounts}
+    out = _conceal("accounts", items, keyring.ACCOUNT_FIELDS)
+    _write(ACCOUNT_FILE, {"accounts": [out[a["id"]] for a in accounts]})
 
 
 def add_account(acc: dict) -> dict:
@@ -187,11 +311,15 @@ def update_token(acc_id: str, token_info: dict) -> None:
 
 def load_devices() -> dict:
     """Gibt {device_id: info} zurück."""
-    return _read(DEVICES_FILE, {})
+    devices = _read(DEVICES_FILE, {})
+    if not isinstance(devices, dict):
+        return {}
+    _reveal("devices", devices, DEVICES_FILE)
+    return devices
 
 
 def save_devices(devices: dict) -> None:
-    _write(DEVICES_FILE, devices)
+    _write(DEVICES_FILE, _conceal("devices", devices, keyring.DEVICE_FIELDS))
 
 
 def update_device(device_id: str, **fields) -> None:

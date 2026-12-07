@@ -7,14 +7,17 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+import tempfile
+import threading
 from urllib.parse import quote
 
 from . import config
 from .backend import make_account
 
-EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")
+EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")   # ffplay zuletzt: s. u.
 TAPO_QUALITIES = [("stream1", "Hoch (HD)"), ("stream2", "Niedrig (SD)")]
 
 
@@ -101,10 +104,34 @@ def find_player() -> str | None:
     return next((p for p in EXTERNAL_PLAYERS if shutil.which(p)), None)
 
 
+def _private_playlist(url: str) -> str:
+    """Stream-Link in eine nur für den Benutzer lesbare Wiedergabeliste schreiben.
+
+    Auf der Befehlszeile stünde das Kamerakennwort bzw. der Cloud-Token in der Prozessliste
+    (ps, /proc/…/cmdline), die alle Benutzer des Rechners lesen können.
+    """
+    base = os.environ.get("XDG_RUNTIME_DIR") or None
+    fd, path = tempfile.mkstemp(prefix="tuya-led-", suffix=".m3u", dir=base)   # Rechte 0600
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(f"#EXTM3U\n{url}\n")
+
+    def remove():
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+    threading.Timer(60, remove).start()   # der Player hat die Liste bis dahin gelesen
+    return path
+
+
 def open_in_player(url: str) -> str:
     player = find_player()
     if player is None:
         raise RuntimeError("Kein externer Player gefunden – z. B. mpv, Celluloid oder VLC installieren.")
-    subprocess.Popen([player, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    if not url.lower().startswith(("rtsp://", "rtsps://", "http://", "https://")):
+        raise RuntimeError("Unerwarteter Stream-Link – Wiedergabe abgebrochen")
+    # ffplay kennt keine Wiedergabelisten; alle anderen Player bekommen den Link verdeckt
+    arg = url if player == "ffplay" else _private_playlist(url)
+    subprocess.Popen([player, arg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
     return player

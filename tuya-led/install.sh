@@ -24,7 +24,7 @@ case "$FAMILY" in
     $SUDO dnf install -y python3-gobject gtk4 libadwaita python3-requests python3-cryptography \
         python3-colorama python3-pip python3-qrcode python3-paho-mqtt python3-aiohttp \
         gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugin-openh264 \
-        glib-networking
+        glib-networking libsecret
     echo "==> Optional: GStreamer-Bildausgabe für GTK4 (schnelleres Kamerabild)"
     $SUDO dnf install -y gstreamer1-plugin-gtk4 \
         || echo "    (nicht verfügbar – die App nutzt dann ihre eigene Bildausgabe)"
@@ -36,7 +36,7 @@ case "$FAMILY" in
         gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 librsvg2-common \
         python3-requests python3-cryptography python3-colorama python3-pip python3-qrcode \
         python3-paho-mqtt python3-aiohttp gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-        gstreamer1.0-libav glib-networking desktop-file-utils
+        gstreamer1.0-libav glib-networking desktop-file-utils gir1.2-secret-1
     echo "==> Optional: GStreamer-Bildausgabe für GTK4 (schnelleres Kamerabild)"
     $SUDO apt-get install -y gstreamer1.0-gtk4 2>/dev/null \
         || echo "    (nicht verfügbar – die App nutzt dann ihre eigene Bildausgabe)"
@@ -45,7 +45,8 @@ case "$FAMILY" in
     echo "HINWEIS: Unbekanntes System – bitte diese Pakete selbst installieren:"
     echo "  PyGObject (python3-gi), GTK 4, libadwaita ≥ 1.5 samt GObject-Introspection,"
     echo "  pip, requests, cryptography, colorama, qrcode, paho-mqtt, aiohttp,"
-    echo "  GStreamer (good, bad, H.264) und glib-networking."
+    echo "  GStreamer (good, bad, H.264), glib-networking und libsecret mit GObject-Introspection"
+    echo "  (für den Schlüsselbund – ohne bleiben Kennwörter in ~/.config/tuya-led/)."
     ;;
 esac
 

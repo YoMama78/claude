@@ -187,7 +187,13 @@ Lehnt ein Tapo-Gerät die Anmeldung ab, zeigt die App nach der Suche einen Hinwe
 
 ## Gespeicherte Daten
 
-`~/.config/tuya-led/account.json` (alle Konten inkl. Tapo-Passwort und WiZ-Signierschlüssel) `devices.json` (Geräte, Local Keys, IPs, Kamerakonten) `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben) sind nur für deinen Benutzer lesbar (Rechte 0600).
+Einstellungen liegen in `~/.config/tuya-led/`: `account.json` (Konten), `devices.json` (Geräte, IPs, gemerkte Szenen), `groups.json` (Gruppen), `favorites.json` (Favoriten) und `colours.json` (gemerkte Farben). Ordner und Dateien sind nur für deinen Benutzer lesbar (Rechte 0700/0600); die App korrigiert zu offene Rechte beim Start.
+
+**Kennwörter und Schlüssel im Schlüsselbund (ab 3.17.0):** Tapo-Kennwort, Tuya-Secret, Smart-Life-Tokens, WiZ-Signierschlüssel, Local Keys, Gerätetokens (Xiaomi, Nanoleaf) und Kamerakennwörter speichert die App im Schlüsselbund der Anmeldung – unter GNOME im GNOME-Schlüsselbund, unter KDE in KWallet. Er ist mit dem Anmeldekennwort verschlüsselt und wird beim Anmelden entsperrt. In „Passwörter und Verschlüsselung“ (Seahorse) heißen die Einträge „LED-Steuerung – Konten“ und „LED-Steuerung – Geräte“. Vorhandene Zugangsdaten verschiebt die App beim ersten Start automatisch; unter Menü → Konten → Sicherheit steht, wo sie liegen.
+
+- Ohne Schlüsselbund (libsecret fehlt, Anmeldung per SSH ohne Sitzung) bleiben die Zugangsdaten wie bisher in den Dateien.
+- Mit `TUYA_LED_NO_KEYRING=1 tuya-led` holt die App sie zurück in die Dateien – z. B. vor dem Umzug auf einen anderen Rechner.
+- Backups von `~/.config/tuya-led/` enthalten die Kennwörter dann nicht mehr; nach dem Zurückspielen auf einem neuen Rechner Konten und Local Keys neu eintragen (oder vorher wie oben in die Dateien holen).
 
 ## Projektstruktur
 
@@ -220,6 +226,7 @@ tuya-led/
     ├── devices.py          wählt zu jedem gespeicherten Gerät die passende Klasse
     │                       (auch fürs OpenDeck-Plugin)
     ├── config.py           liest und schreibt die Dateien unter ~/.config/tuya-led/
+    ├── keyring_store.py    Kennwörter und Schlüssel im Schlüsselbund (libsecret)
     │
     │   ein Modul je Hersteller
     ├── tuya.py             Tuya / Smart Life: Cloud-Konten, QR-Anmeldung, LAN-Suche,

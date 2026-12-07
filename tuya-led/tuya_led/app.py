@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_t
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.16.5"
+VERSION = "3.17.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -1466,7 +1466,8 @@ class GroupEditPage(Adw.NavigationPage):
                 sub = vendor_short(dev)
                 channels = dev.main_switches() if isinstance(dev, GenericDevice) else []
                 if len(channels) > 1:
-                    exp = Adw.ExpanderRow(title=name, subtitle="Ganzes Gerät oder einzelne Kanäle")
+                    exp = Adw.ExpanderRow(title=GLib.markup_escape_text(name),
+                                          subtitle="Ganzes Gerät oder einzelne Kanäle")
                     exp.add_row(self._check_row("Ganzes Gerät", dev.id, None, selected))
                     for c in channels:
                         exp.add_row(self._check_row(GLib.markup_escape_text(dev.label(c)),
@@ -1859,6 +1860,22 @@ class AccountDialog(Adw.Dialog):
             row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
             row.connect("activated", lambda _r, b=builder: self.nav.push(b()))
             g.add(row)
+        page.add(g)
+
+        g = Adw.PreferencesGroup(title="Sicherheit")
+        loc = config.secrets_location()
+        sub = {"keyring": "Im Schlüsselbund der Anmeldung – verschlüsselt, mit dem "
+                          "Anmeldekennwort entsperrt",
+               "mixed": "Teils im Schlüsselbund, teils in den Konfigurationsdateien – "
+                        "der Rest wird beim nächsten Start verschoben",
+               "file": "In den Konfigurationsdateien (nur für dich lesbar). Für den "
+                       "Schlüsselbund libsecret installieren und neu starten"}[loc]
+        if loc == "file" and config.keyring.disabled():
+            sub = "In den Konfigurationsdateien (TUYA_LED_NO_KEYRING ist gesetzt)"
+        row = Adw.ActionRow(title="Kennwörter und Schlüssel", subtitle=sub)
+        row.add_prefix(Gtk.Image(icon_name="channel-secure-symbolic" if loc == "keyring"
+                                 else "dialog-warning-symbolic"))
+        g.add(row)
         page.add(g)
 
         g = Adw.PreferencesGroup(title="Fehlersuche")
@@ -2501,7 +2518,8 @@ class AccountDialog(Adw.Dialog):
                 self.nl_name.set_text(pick["name"])
             more = f" – außerdem: {', '.join(f['name'] for f in (new or found)[1:])}" \
                 if len(new or found) > 1 else ""
-            self.nl_banner.set_title(f"Gefunden: {pick['name']} ({pick['ip']}){more}")
+            self.nl_banner.set_title(GLib.markup_escape_text(
+                f"Gefunden: {pick['name']} ({pick['ip']}){more}"))
             self.nl_banner.set_revealed(True)
 
         threading.Thread(target=work, daemon=True).start()
@@ -3268,6 +3286,10 @@ class TuyaLedApp(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        try:
+            config.migrate_secrets()    # Kennwörter & Keys in den Schlüsselbund (falls vorhanden)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("tuya-led").exception("Zugangsdaten nicht verschoben")
         # Design „Licht als Material“ ist ein dunkles Gruvbox-Theme
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         add_css(theme.css())

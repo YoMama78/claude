@@ -3,6 +3,18 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.17.0] – 2026-12-07
+
+### Sicherheit
+- **Kennwörter und Schlüssel im Schlüsselbund:** Tapo-Kennwort, Tuya-Access-Secret, Smart-Life-Tokens, WiZ-Signierschlüssel, Local Keys, Gerätetokens (Xiaomi, Nanoleaf) und Kamerakennwörter liegen jetzt verschlüsselt im Schlüsselbund der Anmeldung (GNOME-Schlüsselbund bzw. KWallet, über libsecret) statt im Klartext in `account.json`/`devices.json`. Vorhandene Daten verschiebt die App beim ersten Start automatisch. Ohne Schlüsselbund bleibt alles wie bisher in den Dateien; mit `TUYA_LED_NO_KEYRING=1` holt die App die Zugangsdaten zurück in die Dateien. Ist der Schlüsselbund gesperrt, gehen keine Daten verloren.
+- **Kamerakennwort nicht mehr in der Prozessliste:** Beim Öffnen im externen Player (mpv, Celluloid, VLC, Totem) stand der Stream-Link samt Kamerakennwort bzw. Cloud-Token auf der Befehlszeile – für alle Benutzer des Rechners per `ps` sichtbar. Die App übergibt ihn jetzt über eine nur für dich lesbare Wiedergabeliste, die nach einer Minute gelöscht wird (ffplay unterstützt das nicht und steht deshalb zuletzt in der Auswahl). Nur rtsp/http(s)-Links werden an den Player übergeben.
+- Zu offene Rechte im Konfigurationsordner (z. B. nach dem Zurückspielen eines Backups) setzt die App beim Start auf 0700/0600. Temporäre Dateien beim Speichern werden exklusiv und ohne Symlink-Verfolgung angelegt.
+- Gerätenamen aus dem Netz (z. B. Nanoleaf-Suche, Gruppen-Dialog) werden vor der Anzeige maskiert, damit Sonderzeichen keine Formatierung auslösen.
+
+### Neu
+- Unter Menü → Konten → **Sicherheit** steht, wo Kennwörter und Schlüssel liegen. Die Diagnose zeigt das ebenfalls.
+- `install.sh` installiert libsecret mit GObject-Introspection (Fedora: `libsecret`, Ubuntu/Debian: `gir1.2-secret-1`).
+
 ## [3.16.5] – 2026-12-06
 
 ### Behoben

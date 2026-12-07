@@ -185,6 +185,10 @@ def main():
     step("Gespeicherte Geräte der App")
     saved = config.load_devices()
     print(f"{len(saved)} Gerät(e) in {config.DEVICES_FILE}")
+    loc = {"keyring": "im Schlüsselbund", "file": "in den Konfigurationsdateien",
+           "mixed": "teils im Schlüsselbund, teils in den Dateien"}[config.secrets_location()]
+    print(f"Kennwörter und Schlüssel: {loc} (Schlüsselbund erreichbar: "
+          f"{'ja' if config.keyring.available() else 'nein'})")
     from tuya_led.backend import LIGHT_CATEGORIES
     for dev_id, d in saved.items():
         if d.get("vendor", "tuya") in ("tuya", "ledvance") and d.get("category") in LIGHT_CATEGORIES \
