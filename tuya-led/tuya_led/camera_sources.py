@@ -18,6 +18,15 @@ from . import config
 from .backend import make_account
 
 EXTERNAL_PLAYERS = ("celluloid", "mpv", "vlc", "totem", "ffplay")   # ffplay zuletzt: s. u.
+
+# Live-Bild ohne Vorpuffer: mpv (und Celluloid, das auf mpv aufbaut) puffert Netzwerkstreams
+# sonst mehrere Sekunden. Das Profil „low-latency“ gibt es in mpv seit Version 0.34.
+PLAYER_ARGS = {
+    "celluloid": ["--mpv-profile=low-latency", "--mpv-cache=no"],
+    "mpv": ["--profile=low-latency", "--cache=no"],
+    "vlc": ["--network-caching=300"],
+    "ffplay": ["-fflags", "nobuffer", "-flags", "low_delay", "-framedrop"],
+}
 TAPO_QUALITIES = [("stream1", "Hoch (HD)"), ("stream2", "Niedrig (SD)")]
 
 
@@ -132,6 +141,6 @@ def open_in_player(url: str) -> str:
         raise RuntimeError("Unerwarteter Stream-Link – Wiedergabe abgebrochen")
     # ffplay kennt keine Wiedergabelisten; alle anderen Player bekommen den Link verdeckt
     arg = url if player == "ffplay" else _private_playlist(url)
-    subprocess.Popen([player, arg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    subprocess.Popen([player, *PLAYER_ARGS.get(player, []), arg], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
     return player

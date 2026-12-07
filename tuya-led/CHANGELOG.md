@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.17.1] – 2026-12-07
+
+### Behoben
+- **Kamera in Celluloid etwa 10 Sekunden verzögert:** Celluloid und mpv puffern Netzwerkstreams standardmäßig mehrere Sekunden vor. Beim Öffnen im externen Player startet die App sie jetzt mit dem mpv-Profil `low-latency` und ohne Zwischenspeicher. VLC bekommt einen kleinen Netzwerkpuffer (300 ms statt 1 s), ffplay die passenden Optionen ohne Puffer.
+
 ## [3.17.0] – 2026-12-07
 
 ### Sicherheit
