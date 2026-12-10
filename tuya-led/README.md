@@ -16,7 +16,9 @@ Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Sm
 
 ## Design „Licht als Material“ (ab Version 3.0)
 
-Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet. Die übrige App bleibt in ruhigen, warmen Gruvbox-Tönen (dunkles Theme), und Grün steht ausschließlich für „an“.
+Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet. Die übrige App bleibt in ruhigen Tönen, und Grün steht ausschließlich für „an“.
+
+**Designs (ab 3.18.0):** Unter Menü → Design stehen drei Varianten zur Wahl – **Hell** und **Dunkel** (neutrale Töne wie in GNOME) sowie **Gruvbox** (warme Gruvbox-Töne, Standard). Der Wechsel wirkt sofort und gilt auch für das Kamerafenster; die Wahl steht in `~/.config/tuya-led/settings.json`. Im hellen Design werden sehr helle Lichtfarben (Weißlicht) für Ring und Regler etwas abgedunkelt, damit sie auf hellem Grund sichtbar bleiben.
 
 - **Favoriten als Kacheln**: Eingeschaltete Lampen glühen in ihrer echten Farbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung. Oben stehen die Gruppen als Kacheln im selben Stil. Eine Gruppe leuchtet in der Mischfarbe ihrer eingeschalteten Lampen und zeigt z. B. „3 von 4 an“. Ein Klick öffnet die Gruppe, der Schalter schaltet alle Geräte darin.
 - **Lampenseite**: In der Mitte leuchtet eine Scheibe mit Helligkeitsring. Für Weißlicht gibt es Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt). Im Farbmodus gibt es:
@@ -215,7 +217,7 @@ tuya-led/
     ├── app.py              Hauptfenster, Geräte-, Lampen- und Gruppenseiten, Konten-Dialog,
     │                       Diagnosefenster
     ├── widgets.py          gezeichnete Bausteine des Designs (Kacheln, Helligkeitsring, Schuko-Dosen)
-    ├── theme.py            Gruvbox-Farben und CSS „Licht als Material“
+    ├── theme.py            Designs Hell, Dunkel, Gruvbox und CSS „Licht als Material“
     ├── camera_viewer.py    Live-Bild einer Kamera – läuft als eigener Prozess
     ├── camera_sources.py   woher das Kamerabild kommt (Tuya-Cloud-Link, Tapo-RTSP)
     │

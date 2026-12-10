@@ -36,7 +36,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gst", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gst, Gtk  # noqa: E402
 
-from . import theme  # noqa: E402
+from . import config, theme  # noqa: E402
 from .camera_sources import load_camera, load_ptz, open_in_player, redact  # noqa: E402
 from .tapo import PTZLimitReached  # noqa: E402
 
@@ -476,7 +476,9 @@ class CameraApp(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        theme.set_theme(config.load_settings().get("theme", theme.DEFAULT))
+        Adw.StyleManager.get_default().set_color_scheme(
+            Adw.ColorScheme.FORCE_DARK if theme.is_dark() else Adw.ColorScheme.FORCE_LIGHT)
         provider = Gtk.CssProvider()
         css = theme.css()
         if hasattr(provider, "load_from_string"):

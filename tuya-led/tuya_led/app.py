@@ -27,11 +27,11 @@ from .devices import (build_device, group_any_on, group_members, group_set,  # n
 from . import theme  # noqa: E402
 from .camera_sources import TAPO_QUALITIES, load_camera, open_in_player  # noqa: E402
 from .tapo import camera_only_info  # noqa: E402
-from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground, hex_to_rgb,  # noqa: E402
+from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground,  # noqa: E402
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.17.1"
+VERSION = "3.18.0"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -436,7 +436,8 @@ class LightPage(Adw.NavigationPage):
         self._fill_saved()
 
         update_css(self._css,
-                   f"scale.{self._bri_class} > trough > highlight {{ background-color: {hex_rgb(rgb)}; }}\n"
+                   f"scale.{self._bri_class} > trough > highlight {{ background-color: "
+                   f"{hex_rgb(theme.display_rgb(rgb))}; }}\n"
                    f"scale.{self._sat_class} > trough {{ background-image: linear-gradient(to right, "
                    f"{hex_rgb(hue_rgb(st.hue, 10))}, {hex_rgb(hue_rgb(st.hue, 100))}); }}\n"
                    # Knöpfe zeigen die Farbe an ihrer Position
@@ -1190,17 +1191,13 @@ class BaseTile(Gtk.FlowBoxChild):
         for cls in ("light-on", "plug-on", "off"):
             self.icon.remove_css_class(cls)
         if look == "light" and rgb is not None:
-            a = 0.16 + 0.5 * max(0, min(100, level)) / 100
-            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), rgb, a
-            bg.border, bg.icon_bg = (*rgb, a * 0.7), (*rgb, 0.24)
+            bg.look, bg.glow, bg.glow_alpha = "light", rgb, 0.16 + 0.5 * max(0, min(100, level)) / 100
             self.icon.add_css_class("light-on")
         elif look == "on":
-            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#33302e"), None, 0
-            bg.border, bg.icon_bg = (0.72, 0.73, 0.15, 0.28), (0.72, 0.73, 0.15, 0.16)
+            bg.look, bg.glow, bg.glow_alpha = "on", None, 0
             self.icon.add_css_class("plug-on")
         else:
-            bg.base, bg.glow, bg.glow_alpha = hex_to_rgb("#2f2d2c"), None, 0
-            bg.border, bg.icon_bg = (0.92, 0.86, 0.70, 0.07), (0.92, 0.86, 0.70, 0.06)
+            bg.look, bg.glow, bg.glow_alpha = "off", None, 0
             self.icon.add_css_class("off")
         bg.queue_draw()
         (self.detail.remove_css_class if look != "off" else self.detail.add_css_class)("off")
@@ -1703,8 +1700,8 @@ class DiagnoseWindow(Adw.Window):
                                  left_margin=14, right_margin=14)
         self.buf = self.text.get_buffer()
         self.buf.create_tag("head", weight=Pango.Weight.BOLD)
-        self.buf.create_tag("bad", foreground="#fb4934")
-        self.buf.create_tag("good", foreground="#b8bb26")
+        self.buf.create_tag("bad", foreground=theme.color("red"))
+        self.buf.create_tag("good", foreground=theme.color("green"))
         self.scroller = Gtk.ScrolledWindow(child=self.text, vexpand=True)
         view.set_content(self.scroller)
 
@@ -2681,9 +2678,19 @@ class MainWindow(Adw.ApplicationWindow):
         self.busy_spinner.set_tooltip_text("Suche Geräte …")
         header.pack_start(self.busy_spinner)
         menu = Gio.Menu()
-        menu.append("Konten …", "app.account")
-        menu.append("Tapo-Kamera hinzufügen …", "app.add-camera")
-        menu.append("Über LED-Steuerung", "app.about")
+        main = Gio.Menu()
+        main.append("Konten …", "app.account")
+        main.append("Tapo-Kamera hinzufügen …", "app.add-camera")
+        menu.append_section(None, main)
+        design = Gio.Menu()
+        for key, label in theme.THEMES.items():
+            design.append(label, f"app.theme::{key}")
+        look = Gio.Menu()
+        look.append_submenu("Design", design)
+        menu.append_section(None, look)
+        about = Gio.Menu()
+        about.append("Über LED-Steuerung", "app.about")
+        menu.append_section(None, about)
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
                                        primary=True, tooltip_text="Hauptmenü"))
         view.add_top_bar(header)
@@ -3290,9 +3297,14 @@ class TuyaLedApp(Adw.Application):
             config.migrate_secrets()    # Kennwörter & Keys in den Schlüsselbund (falls vorhanden)
         except Exception:  # noqa: BLE001
             logging.getLogger("tuya-led").exception("Zugangsdaten nicht verschoben")
-        # Design „Licht als Material“ ist ein dunkles Gruvbox-Theme
-        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-        add_css(theme.css())
+        # Design „Licht als Material“ – Gruvbox (Standard), Dunkel oder Hell
+        name = theme.set_theme(config.load_settings().get("theme", theme.DEFAULT))
+        self._apply_scheme()
+        self._css = add_css(theme.css())
+        action = Gio.SimpleAction.new_stateful("theme", GLib.VariantType.new("s"),
+                                               GLib.Variant("s", name))
+        action.connect("change-state", self._on_theme)
+        self.add_action(action)
 
         for name, cb, accel in (("account", self._on_account, None),
                                 ("add-camera", lambda *_: AddCameraDialog(self._win()).present(self._win()), None),
@@ -3304,6 +3316,28 @@ class TuyaLedApp(Adw.Application):
             self.add_action(action)
             if accel:
                 self.set_accels_for_action(f"app.{name}", [accel])
+
+    @staticmethod
+    def _apply_scheme():
+        Adw.StyleManager.get_default().set_color_scheme(
+            Adw.ColorScheme.FORCE_DARK if theme.is_dark() else Adw.ColorScheme.FORCE_LIGHT)
+
+    def _on_theme(self, action, value):
+        name = theme.set_theme(value.get_string())
+        action.set_state(GLib.Variant("s", name))
+        config.save_setting("theme", name)
+        self._apply_scheme()
+        update_css(self._css, theme.css())
+
+        def redraw(widget):         # gezeichnete Kacheln, Scheibe, Steckdosen neu malen
+            if isinstance(widget, Gtk.DrawingArea):
+                widget.queue_draw()
+            child = widget.get_first_child()
+            while child is not None:
+                redraw(child)
+                child = child.get_next_sibling()
+        for win in self.get_windows():
+            redraw(win)
 
     def do_activate(self):
         self._win().present()

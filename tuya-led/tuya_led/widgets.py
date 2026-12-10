@@ -10,6 +10,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
+from . import theme  # noqa: E402
+
 try:
     import cairo
 except ImportError:  # pragma: no cover – python3-cairo gehört zu python3-gobject
@@ -75,32 +77,45 @@ class TileBackground(Gtk.DrawingArea):
 
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
-        self.base = hex_to_rgb("#2f2d2c")
-        self.border = (0.92, 0.86, 0.70, 0.07)
-        self.icon_bg = (0.92, 0.86, 0.70, 0.06)
+        self.look = "off"         # "light" (leuchtet in glow), "on" (grün) oder "off"
         self.glow = None          # (r, g, b) oder None
         self.glow_alpha = 0.0
         self.set_draw_func(self._draw)
 
+    def _colours(self):
+        """(Grundfarbe, Rand rgba, Symbolhintergrund rgba) passend zum aktiven Theme."""
+        dark = theme.is_dark()
+        if self.look == "light" and self.glow is not None:
+            a, g = self.glow_alpha, theme.display_rgb(self.glow)
+            return theme.rgb("tile_lit"), (*g, a * (0.7 if dark else 0.9)), \
+                (*g, 0.24 if dark else 0.32)
+        if self.look == "on":
+            g = theme.rgb("green")
+            return theme.rgb("tile_lit"), (*g, 0.28 if dark else 0.45), (*g, 0.16 if dark else 0.14)
+        ink = theme.rgb("ink")
+        return theme.rgb("tile"), (*ink, 0.07 if dark else 0.12), (*ink, 0.06)
+
     def _draw(self, _area, cr, w, h):
+        base, border, icon_bg = self._colours()
         rounded_rect(cr, 0.5, 0.5, w - 1, h - 1, self.RADIUS)
-        cr.set_source_rgb(*self.base)
+        cr.set_source_rgb(*base)
         cr.fill_preserve()
-        if self.glow is not None and self.glow_alpha > 0:
+        if self.look == "light" and self.glow is not None and self.glow_alpha > 0:
+            g = theme.display_rgb(self.glow)
             grad = _radial(w * 0.88, h * 1.05, math.hypot(w, h) * 0.95,
-                           [(0, self.glow, self.glow_alpha), (0.68, self.glow, 0)])
+                           [(0, g, self.glow_alpha), (0.68, g, 0)])
             if grad is not None:
                 cr.save()
                 cr.clip_preserve()
                 cr.set_source(grad)
                 cr.fill_preserve()
                 cr.restore()
-        cr.set_source_rgba(*self.border)
+        cr.set_source_rgba(*border)
         cr.set_line_width(1)
         cr.stroke()
         r = self.ICON_D / 2
         cr.arc(self.ICON_X + r, self.ICON_Y + r, r, 0, 2 * math.pi)
-        cr.set_source_rgba(*self.icon_bg)
+        cr.set_source_rgba(*icon_bg)
         cr.fill()
 
 
@@ -119,12 +134,14 @@ class BrightnessDisc(Gtk.DrawingArea):
     def _draw(self, _area, cr, w, h):
         cx, cy = w / 2, h / 2
         rad = min(w, h) / 2
+        colour = theme.display_rgb(self.colour)
         if self.lit:
             a = 0.12 + 0.55 * self.level / 100
-            grad = _radial(cx, cy, rad, [(0, self.colour, a), (0.45, self.colour, a * 0.35),
-                                         (0.7, self.colour, 0)])
+            grad = _radial(cx, cy, rad, [(0, colour, a), (0.45, colour, a * 0.35),
+                                         (0.7, colour, 0)])
         else:
-            grad = _radial(cx, cy, rad, [(0, (0.92, 0.86, 0.70), 0.04), (0.7, (0.92, 0.86, 0.70), 0)])
+            ink = theme.rgb("ink")
+            grad = _radial(cx, cy, rad, [(0, ink, 0.04), (0.7, ink, 0)])
         if grad is not None:
             cr.arc(cx, cy, rad, 0, 2 * math.pi)
             cr.set_source(grad)
@@ -132,14 +149,14 @@ class BrightnessDisc(Gtk.DrawingArea):
         ring = rad - 20
         cr.set_line_width(10)
         cr.arc(cx, cy, ring, 0, 2 * math.pi)
-        cr.set_source_rgb(*hex_to_rgb("#3c3836"))
+        cr.set_source_rgb(*theme.rgb("surface_2"))
         cr.stroke()
         if self.lit and self.level > 0:
             if cairo is not None:
                 cr.set_line_cap(cairo.LINE_CAP_ROUND)
             start = -math.pi / 2
             cr.arc(cx, cy, ring, start, start + 2 * math.pi * min(100, self.level) / 100)
-            cr.set_source_rgb(*self.colour)
+            cr.set_source_rgb(*colour)
             cr.stroke()
 
 
@@ -154,7 +171,7 @@ class SocketFace(Gtk.DrawingArea):
 
     def _draw(self, _area, cr, w, h):
         cx, cy = w / 2, h / 2
-        green, green_bg = hex_to_rgb("#b8bb26"), hex_to_rgb("#98971a")
+        green, green_bg = theme.rgb("green"), theme.rgb("green_bg")
         if self.on:
             grad = _radial(cx, cy, w / 2, [(0.75, green, 0.25), (1, green, 0)])
             if grad is not None:
@@ -163,24 +180,24 @@ class SocketFace(Gtk.DrawingArea):
                 cr.fill()
         face = w / 2 - 5
         cr.arc(cx, cy, face, 0, 2 * math.pi)
-        cr.set_source_rgb(*hex_to_rgb("#3c3836"))
+        cr.set_source_rgb(*theme.rgb("surface_2"))
         cr.fill_preserve()
         if self.on:
             cr.set_source_rgb(*green_bg)
             cr.set_line_width(3)
         else:
-            cr.set_source_rgb(*hex_to_rgb("#504945"))
+            cr.set_source_rgb(*theme.rgb("track"))
             cr.set_line_width(1)
         cr.stroke()
         recess = face * 0.8
         cr.arc(cx, cy, recess, 0, 2 * math.pi)
-        cr.set_source_rgb(*hex_to_rgb("#262423"))
+        cr.set_source_rgb(*theme.rgb("recess"))
         cr.fill()
-        cr.set_source_rgb(*hex_to_rgb("#504945"))           # Schutzkontakte
+        cr.set_source_rgb(*theme.rgb("track"))              # Schutzkontakte
         cr.rectangle(cx - 4, cy - recess + 4, 8, 6)
         cr.rectangle(cx - 4, cy + recess - 10, 8, 6)
         cr.fill()
-        cr.set_source_rgb(*hex_to_rgb("#1d2021"))           # Buchsen
+        cr.set_source_rgb(*theme.rgb("hole"))               # Buchsen
         for dx in (-9.5, 9.5):
             cr.arc(cx + dx, cy, 5.5, 0, 2 * math.pi)
             cr.fill()
@@ -192,7 +209,7 @@ class SocketFace(Gtk.DrawingArea):
                 cr.set_source(grad)
                 cr.fill()
         cr.arc(lx, ly, 3.5, 0, 2 * math.pi)
-        cr.set_source_rgb(*(green if self.on else hex_to_rgb("#504945")))
+        cr.set_source_rgb(*(green if self.on else theme.rgb("track")))
         cr.fill()
 
 
@@ -215,7 +232,7 @@ class GlowDot(Gtk.DrawingArea):
         cx, cy, r = w / 2, h / 2, self.size / 2
         if self.hollow:
             cr.arc(cx, cy, r - 1.5, 0, 2 * math.pi)
-            cr.set_source_rgb(*hex_to_rgb("#665c54"))
+            cr.set_source_rgb(*theme.rgb("track_dim"))
             cr.set_line_width(2)
             cr.stroke()
             return
@@ -231,6 +248,6 @@ class GlowDot(Gtk.DrawingArea):
         cr.fill()
         if self.selected:
             cr.arc(cx, cy, r - 1.2, 0, 2 * math.pi)
-            cr.set_source_rgb(*hex_to_rgb("#fbf1c7"))
+            cr.set_source_rgb(*theme.rgb("text_strong"))
             cr.set_line_width(2.2)
             cr.stroke()

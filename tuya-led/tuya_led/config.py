@@ -449,3 +449,21 @@ def move_device_refs(old_id: str, new_id: str) -> None:
         if old_id in cols:
             cols.setdefault(new_id, cols.pop(old_id))
             _write(COLOURS_FILE, {"colours": cols})
+
+
+# --------------------------------------------------------------------------- #
+# Einstellungen der App (z. B. Design)
+# --------------------------------------------------------------------------- #
+SETTINGS_FILE = CONFIG_DIR / "settings.json"
+
+
+def load_settings() -> dict:
+    data = _read(SETTINGS_FILE, {})
+    return data if isinstance(data, dict) else {}
+
+
+def save_setting(key: str, value) -> None:
+    with _lock:
+        data = load_settings()
+        data[key] = value
+        _write(SETTINGS_FILE, data)

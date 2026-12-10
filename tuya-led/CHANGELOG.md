@@ -3,6 +3,15 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.18.0] – 2026-12-10
+
+### Neu
+- **Designs „Hell“, „Dunkel“ und „Gruvbox“:** Unter Menü → Design lässt sich das Aussehen wählen. „Hell“ und „Dunkel“ nutzen neutrale Töne wie GNOME, „Gruvbox“ ist das bisherige warme Design und bleibt Standard. Der Wechsel wirkt sofort – auch auf gezeichnete Kacheln, Helligkeitsring und Steckdosen – und wird gespeichert (`settings.json`). Das Kamerafenster übernimmt das gewählte Design beim Öffnen.
+- Im hellen Design werden sehr helle Lichtfarben (z. B. Weißlicht) für Ring, Helligkeitsregler und Kachel-Leuchten leicht abgedunkelt, damit sie auf hellem Grund sichtbar bleiben.
+
+### Geändert
+- Alle Farben der gezeichneten Bausteine kommen jetzt aus dem aktiven Design statt aus fest eingetragenen Gruvbox-Werten.
+
 ## [3.17.1] – 2026-12-07
 
 ### Behoben
