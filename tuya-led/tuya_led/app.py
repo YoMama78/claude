@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground,  # no
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.18.0"
+VERSION = "3.18.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -3332,6 +3332,11 @@ class TuyaLedApp(Adw.Application):
         def redraw(widget):         # gezeichnete Kacheln, Scheibe, Steckdosen neu malen
             if isinstance(widget, Gtk.DrawingArea):
                 widget.queue_draw()
+            elif isinstance(widget, Adw.NavigationPage) and callable(getattr(widget, "sync", None)):
+                try:
+                    widget.sync()   # seitenbezogene Farben (z. B. Helligkeitsregler) neu setzen
+                except Exception:  # noqa: BLE001
+                    pass
             child = widget.get_first_child()
             while child is not None:
                 redraw(child)

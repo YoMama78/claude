@@ -2,6 +2,12 @@
 
 Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Smart+-WiFi-Geräte und Xiaomi-Ventilatoren unter Linux: LED-Lampen, Strips und Lichterketten, dazu Steckdosen, Steckdosenleisten, Schalter, Sensoren, Rollläden und mehr.
 
+| Favoriten | Lampe mit Effekt | Alle Geräte |
+|:---:|:---:|:---:|
+| <img src="screenshots/favoriten.png" width="260" alt="Startseite mit Gruppen und Favoriten als leuchtende Kacheln"> | <img src="screenshots/lampe.png" width="260" alt="Lampenseite mit Helligkeitsring und Effekt „Nordlicht“"> | <img src="screenshots/alle-geraete.png" width="260" alt="Alle Geräte nach Rubriken sortiert"> |
+
+<sub>Screenshots mit Testgeräten (Simulatoren), Stand: Version 3.18.1.</sub>
+
 - **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
 - **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.
 - Ein/Aus, Helligkeit, Farbtemperatur, Farbton und Sättigung, Farb-Presets, eigene Farbe per Regler oder HEX-Code, „Alle an/aus“.
@@ -11,6 +17,8 @@ Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Sm
 - **Favoriten als Startseite**: Der Reiter „Favoriten“ erscheint beim Öffnen immer zuerst. Jeder Favorit zeigt Typ-Symbol, Name, Zustand (z. B. „An · 80 % · Farbe“ oder „An · 12,3 W“) und einen Ein/Aus-Schalter. Ein Klick öffnet die Einstellungen des Geräts.
 - **Alle Geräte**: Der zweite Reiter zeigt alle Geräte, nach Typ in Rubriken mit Symbol sortiert (Gruppen, Lichter, Steckdosen & Schalter, weitere Geräte).
 - **Gruppen**: Geräte zu Gruppen wie „Wohnzimmer“ oder „Fernsehabend“ zusammenfassen und die ganze Gruppe mit einem Schalter ein- oder ausschalten. Lichter, Steckdosen und einzelne Steckdosen einer Leiste lassen sich frei mischen, auch über Hersteller hinweg.
+
+  <img src="screenshots/gruppe.png" width="260" alt="Gruppe „Fernsehabend“ mit zwei Geräten">
 - **Umbenennen**: Jedes Gerät lässt sich unter „Verbindung“ umbenennen. Eigene Namen bleiben bei der nächsten Gerätesuche erhalten.
 - Geräte ohne eigene IP (z. B. Zigbee-Geräte hinter einem Gateway) werden über die Cloud gesteuert.
 
@@ -19,6 +27,8 @@ Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Sm
 Die Oberfläche zeigt Licht so, wie es ist. Farbe erscheint nur dort, wo ein Gerät wirklich leuchtet. Die übrige App bleibt in ruhigen Tönen, und Grün steht ausschließlich für „an“.
 
 **Designs (ab 3.18.0):** Unter Menü → Design stehen drei Varianten zur Wahl – **Hell** und **Dunkel** (neutrale Töne wie in GNOME) sowie **Gruvbox** (warme Gruvbox-Töne, Standard). Der Wechsel wirkt sofort und gilt auch für das Kamerafenster; die Wahl steht in `~/.config/tuya-led/settings.json`. Im hellen Design werden sehr helle Lichtfarben (Weißlicht) für Ring und Regler etwas abgedunkelt, damit sie auf hellem Grund sichtbar bleiben.
+
+<img src="screenshots/designs.png" width="780" alt="Die Startseite in den Designs Hell, Dunkel und Gruvbox">
 
 - **Favoriten als Kacheln**: Eingeschaltete Lampen glühen in ihrer echten Farbe, umso stärker, je heller sie sind. Steckdosen zeigen ihre Leistung. Oben stehen die Gruppen als Kacheln im selben Stil. Eine Gruppe leuchtet in der Mischfarbe ihrer eingeschalteten Lampen und zeigt z. B. „3 von 4 an“. Ein Klick öffnet die Gruppe, der Schalter schaltet alle Geräte darin.
 - **Lampenseite**: In der Mitte leuchtet eine Scheibe mit Helligkeitsring. Für Weißlicht gibt es Farbtemperatur und Schnellwahl (Warm/Neutral/Kalt). Im Farbmodus gibt es:
@@ -193,6 +203,8 @@ Einstellungen liegen in `~/.config/tuya-led/`: `account.json` (Konten), `devices
 
 **Kennwörter und Schlüssel im Schlüsselbund (ab 3.17.0):** Tapo-Kennwort, Tuya-Secret, Smart-Life-Tokens, WiZ-Signierschlüssel, Local Keys, Gerätetokens (Xiaomi, Nanoleaf) und Kamerakennwörter speichert die App im Schlüsselbund der Anmeldung – unter GNOME im GNOME-Schlüsselbund, unter KDE in KWallet. Er ist mit dem Anmeldekennwort verschlüsselt und wird beim Anmelden entsperrt. In „Passwörter und Verschlüsselung“ (Seahorse) heißen die Einträge „LED-Steuerung – Konten“ und „LED-Steuerung – Geräte“. Vorhandene Zugangsdaten verschiebt die App beim ersten Start automatisch; unter Menü → Konten → Sicherheit steht, wo sie liegen.
 
+<img src="screenshots/konten.png" width="260" alt="Konten-Dialog mit dem Abschnitt Sicherheit">
+
 - Ohne Schlüsselbund (libsecret fehlt, Anmeldung per SSH ohne Sitzung) bleiben die Zugangsdaten wie bisher in den Dateien.
 - Mit `TUYA_LED_NO_KEYRING=1 tuya-led` holt die App sie zurück in die Dateien – z. B. vor dem Umzug auf einen anderen Rechner.
 - Backups von `~/.config/tuya-led/` enthalten die Kennwörter dann nicht mehr; nach dem Zurückspielen auf einem neuen Rechner Konten und Local Keys neu eintragen (oder vorher wie oben in die Dateien holen).
@@ -203,6 +215,7 @@ Einstellungen liegen in `~/.config/tuya-led/`: `account.json` (Konten), `devices
 tuya-led/
 ├── README.md               diese Anleitung
 ├── CHANGELOG.md            alle Änderungen, neueste oben
+├── screenshots/            Bilder für diese README (mit Testgeräten aufgenommen)
 ├── MARKEN.md               unterstützte Marken, Gerätetypen und Grenzen
 ├── install.sh              Installation für Fedora, Ubuntu und Debian
 ├── requirements.txt        Python-Pakete (für pip)

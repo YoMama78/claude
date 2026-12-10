@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 
 `tuya-led/MARKEN.md` listet alle unterstützten Marken und Plattformen. Bei **jeder** Änderung, die neue Hersteller, Marken, Gerätetypen oder Einschränkungen betrifft, die Liste im selben Commit anpassen und die Zeile „Stand: LED-Steuerung **x.y.z**“ auf die neue Version setzen. Marken nur aufnehmen, wenn belegt ist, dass sie auf einer unterstützten Plattform laufen (Quelle prüfen, nicht raten).
 
+## Screenshots aktuell halten (Wunsch von Andy)
+
+`tuya-led/screenshots/` enthält die Bilder für die README (`favoriten.png`, `lampe.png`, `alle-geraete.png`, `gruppe.png`, `konten.png`, `designs.png`). Bei **jeder** sichtbaren Änderung der Oberfläche die betroffenen Screenshots im selben Commit neu aufnehmen und die Zeile „Stand: Version x.y.z“ unter der Bildtabelle in `tuya-led/README.md` anpassen. Nur mit Testgeräten bzw. Simulatoren aufnehmen – keine echten IP-Adressen, Geräte-IDs, Local Keys oder Kontodaten. Fenstergröße 620 × 960, Design Gruvbox (außer `designs.png`: Hell, Dunkel, Gruvbox nebeneinander).
+
 ## Weitere Regeln
 
 - Commit-Nachrichten auf Deutsch; vor dem Commit `__pycache__`-Ordner entfernen.

@@ -3,6 +3,14 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.18.1] – 2026-12-10
+
+### Neu
+- README mit Screenshots: Favoriten, Lampenseite mit Effekt, Alle Geräte, Gruppe, Konten mit Abschnitt „Sicherheit“ und die drei Designs nebeneinander (Ordner `screenshots/`, aufgenommen mit Testgeräten).
+
+### Behoben
+- Beim Wechsel des Designs behielt der Helligkeitsregler einer offenen Lampenseite die alte Farbe, bis sich der Zustand der Lampe änderte. Offene Seiten übernehmen die neuen Farben jetzt sofort.
+
 ## [3.18.0] – 2026-12-10
 
 ### Neu
