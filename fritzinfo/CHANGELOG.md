@@ -2,6 +2,14 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.1] – 2026-12-11
+
+### Behoben
+- System: Der interne Speicher wurde unter FRITZ!OS 8.25 nicht angezeigt. Die App liest die Belegung jetzt über die FRITZ!NAS-Schnittstelle (`/nas/api/data.lua`, `c=files&a=browse` mit `diskInfo`). Angeschlossene USB-Speicher erscheinen als eigene Zeile. Der alte Weg über `query.lua` bleibt als Rückfallebene.
+
+### Geändert
+- System: Wird kein Speicher gefunden, nennt der Hinweis die nötige Einstellung („Speicher (NAS)“ aktiv, Benutzerrecht „Zugang zu NAS-Inhalten“). Die Rohdaten zeigen jeden Versuch.
+
 ## [1.1.0] – 2026-12-11
 
 ### Neu

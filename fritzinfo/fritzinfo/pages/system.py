@@ -114,8 +114,9 @@ class SystemPage(Page):
                                 f"{fmt_bytes(s.get('free'))} frei von {fmt_bytes(s.get('total'))}",
                                 subtitle=s.get("type") or None, css=css))
         else:
-            g.add(label("Dein FRITZ!OS gibt den Speicherplatz über die bekannten Schnittstellen nicht "
-                        "heraus. Unter Menü › Rohdaten anzeigen steht, was die Box geantwortet hat.",
+            g.add(label("Kein Speicher gefunden. Ist „Speicher (NAS)“ aktiv und hat der Benutzer das "
+                        "Recht „Zugang zu NAS-Inhalten“? Unter Menü › Rohdaten anzeigen steht, was die "
+                        "Box geantwortet hat.",
                         css=("dim-label", "caption"), wrap=True))
         self.content.append(g)
 

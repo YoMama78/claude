@@ -155,6 +155,14 @@ class Web(TR64):
             h2 = hashlib.pbkdf2_hmac("sha256", h1, bytes.fromhex(SALT2), IT2)
             ok = form.get("username") == USER and form.get("response") == f"{SALT2}${h2.hex()}"
             return self._send(200, f"<SessionInfo><SID>{SID if ok else '0'*16}</SID><Challenge>x</Challenge><BlockTime>0</BlockTime></SessionInfo>")
+        if self.path == "/nas/api/data.lua":
+            if form.get("sid") != SID:
+                return self._send(200, json.dumps({"error": {"code": "5", "message": "no session"}}), "application/json")
+            if form.get("path") == "/USB-Stick":
+                return self._send(200, json.dumps({"diskInfo": {"used": 51_800_000_000, "total": 64_000_000_000, "free": 12_200_000_000}, "files": [], "directories": []}), "application/json")
+            return self._send(200, json.dumps({"diskInfo": {"used": 120_000_000, "total": 450_000_000, "free": 330_000_000},
+                "files": [], "directories": [{"path": "/FRITZ", "storageType": "internal_storage", "filename": "FRITZ"},
+                                             {"path": "/USB-Stick", "storageType": "usb_storage", "filename": "USB-Stick"}]}), "application/json")
         if self.path == "/data.lua":
             if form.get("sid") != SID:
                 return self._send(200, "<!DOCTYPE html><html>login</html>", "text/html")

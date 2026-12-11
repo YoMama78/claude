@@ -568,34 +568,86 @@ class FritzBox:
         out = {k: _series(js.get(k)) for k in keys if k != "interval"}
         out["interval"] = _int(js.get("interval"), None)
         out["storage"] = self._storage()
-        self.raw["System"] = {"query.lua": js, "speicher": out["storage"]}
+        self.raw["System"] = {"query.lua": js, "speicher": out["storage"],
+                              "speicher_versuche": getattr(self, "_storage_log", {})}
         if not any(out[k] for k in ("temp", "cpu", "ram_used", "ram_free")) and not out["storage"]:
             raise NotSupported("Die FRITZ!Box liefert über query.lua keine Hardware-Werte.")
         return out
 
+    def nas_browse(self, path="/") -> dict:
+        """FRITZ!NAS-Schnittstelle (/nas/api/data.lua, c=files&a=browse) – liefert
+        u. a. diskInfo {used, total, free} in Byte."""
+        with self._web_lock:
+            for attempt in range(2):
+                sid = self._session(renew=attempt > 0)
+                text = self._http(f"{self.web_base}/nas/api/data.lua",
+                                  {"sid": sid, "c": "files", "a": "browse", "path": path,
+                                   "limit": "100", "sorting": "+filename"}, timeout=WEB_TIMEOUT)
+                try:
+                    js = json.loads(text)
+                except ValueError:
+                    continue
+                err = js.get("error") if isinstance(js, dict) else None
+                if err and str(err.get("code", "")) == "5" and attempt == 0:  # keine Sitzung
+                    continue
+                if err:
+                    raise FritzError(f"FRITZ!NAS: {err.get('message') or err}")
+                return js
+        raise FritzError("FRITZ!NAS lieferte keine gültige Antwort – hat der Benutzer das Recht "
+                         "„Zugang zu NAS-Inhalten“?")
+
     def _storage(self) -> list[dict]:
-        """Interner Speicher / USB-Speicher – nicht dokumentiert, daher nur ein Versuch."""
-        fields = ("name", "type", "capacity", "size", "free", "usedspace", "used", "usable")
-        try:
-            js = self.query_lua({"parts": "ctlusb:settings/storage-part/list(%s)" % ",".join(fields),
-                                 "internal": "ctlusb:settings/internalflash_enabled"})
-        except FritzError:
-            return []
-        out = []
-        parts = js.get("parts") if isinstance(js.get("parts"), list) else []
-        for p in parts:
-            if not isinstance(p, dict):
-                continue
-            total = _int(_pick(p, "capacity", "size"), None)
-            free = _int(p.get("free"), None)
-            used = _int(_pick(p, "usedspace", "used"), None)
+        out, log = [], {}
+
+        def disk(info, name, kind):
+            if not isinstance(info, dict):
+                return
+            total, used, free = (_int(info.get(k), None) for k in ("total", "used", "free"))
             if used is None and total is not None and free is not None:
                 used = total - free
             if free is None and total is not None and used is not None:
                 free = total - used
-            if total or used or free:
-                out.append({"name": p.get("name") or "Speicher", "type": p.get("type", ""),
-                            "total": total, "used": used, "free": free})
+            if total and not any(o["total"] == total and o["used"] == used for o in out):
+                out.append({"name": name, "type": kind, "total": total, "used": used, "free": free})
+
+        # 1. FRITZ!NAS (funktioniert auch mit FRITZ!OS 8)
+        try:
+            root = self.nas_browse("/")
+            log["nas /"] = {"diskInfo": root.get("diskInfo"),
+                            "ordner": [(d.get("path"), d.get("storageType"))
+                                       for d in root.get("directories", [])]}
+            dirs = root.get("directories") or []
+            kinds = {d.get("storageType") for d in dirs}
+            internal = "internal_storage" in kinds or not dirs
+            disk(root.get("diskInfo"), "Interner Speicher" if internal else "FRITZ!NAS",
+                 "FRITZ!Box" if internal else "")
+            for d in dirs:
+                st = d.get("storageType") or ""
+                if st and st != "internal_storage":
+                    try:
+                        sub = self.nas_browse(d.get("path") or "/")
+                    except FritzError as e:
+                        log[f"nas {d.get('path')}"] = str(e)
+                        continue
+                    log[f"nas {d.get('path')}"] = {"diskInfo": sub.get("diskInfo")}
+                    disk(sub.get("diskInfo"), d.get("filename") or d.get("path"),
+                         STORAGE_TYPES.get(st, st))
+        except FritzError as e:
+            log["nas /"] = str(e)
+        # 2. ältere FRITZ!OS: ctlmgr über query.lua
+        if not out:
+            fields = ("name", "type", "capacity", "size", "free", "usedspace", "used", "usable")
+            try:
+                js = self.query_lua({"parts": "ctlusb:settings/storage-part/list(%s)" % ",".join(fields)})
+                log["query.lua ctlusb"] = js
+                for p in js.get("parts") if isinstance(js.get("parts"), list) else []:
+                    if isinstance(p, dict):
+                        disk({"total": _pick(p, "capacity", "size"), "free": p.get("free"),
+                              "used": _pick(p, "usedspace", "used")},
+                             p.get("name") or "Speicher", p.get("type", ""))
+            except FritzError as e:
+                log["query.lua ctlusb"] = str(e)
+        self._storage_log = log
         return out
 
     # --------------------------------------------------------- Onlinezähler
@@ -816,6 +868,10 @@ def guess_category(msg: str) -> str:
         return "USB"
     return "System"
 
+
+STORAGE_TYPES = {"internal_storage": "FRITZ!Box", "usb_storage": "USB-Speicher",
+                 "usb": "USB-Speicher", "online_storage": "Online-Speicher",
+                 "webdav": "Online-Speicher"}
 
 # Mögliche REST-Pfade des Onlinezählers ab FRITZ!OS 8.25 (nicht dokumentiert).
 REST_USAGE_PATHS = ["generic/netcnt", "generic/netCnt", "generic/inetstat",

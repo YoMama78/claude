@@ -57,6 +57,8 @@ Direkt aus dem Quellordner: `python3 -m fritzinfo`.
 3. Für den Live-Durchsatz zusätzlich **„Statusinformationen über UPnP übertragen“** aktivieren
    (sonst rechnet die App den Durchsatz aus den Zählern selbst aus).
 4. Onlinezähler: Internet › Online-Monitor › Onlinezähler muss aktiv sein.
+5. Für die Speicheranzeige im Reiter „System“: Heimnetz › Speicher (NAS) aktiv und beim Benutzer das Recht
+   **„Zugang zu NAS-Inhalten“**.
 
 In der App: Menü › **Verbindung einrichten …** → Adresse (`fritz.box` oder `192.168.178.1`),
 Benutzer, Passwort. Das Passwort landet im GNOME-Schlüsselbund (libsecret), die übrigen
@@ -72,7 +74,7 @@ Einstellungen in `~/.config/fritzinfo/config.json`.
 | DOCSIS | Weboberfläche `data.lua?page=docInfo` (Login über `login_sid.lua?version=2`, PBKDF2) |
 | Ereignisse | TR-064 `X_AVM-DE_GetDeviceLogPath`, Fallback `data.lua?page=log` und TR-064 `GetDeviceLog` |
 | System (Temperatur, CPU, RAM) | `query.lua` (`cpu:status/StatTemperature`, `StatCPU`, `StatRAM…`) |
-| Speicher (NAS) | `query.lua` (`ctlusb:settings/storage-part/list(…)`) – Versuch, unter FRITZ!OS 8 nicht gesichert |
+| Speicher (NAS) | FRITZ!NAS `/nas/api/data.lua` (`c=files&a=browse`, `diskInfo`), Fallback `query.lua` (`ctlusb`) |
 | Onlinezähler | `query.lua` (`inetstat:status/…`), Fallback `data.lua?page=netCnt` und `/api/v0` (FRITZ!OS 8.25+) |
 
 Die Weboberflächen-Seiten sind keine offizielle API und ändern sich gelegentlich mit FRITZ!OS-Updates.
