@@ -1,0 +1,655 @@
+"""Zugriff auf die FRITZ!Box.
+
+Zwei Schnittstellen werden kombiniert:
+
+* TR-064 (SOAP, Port 49000, Digest-Auth) – offizielle AVM-Schnittstelle für
+  Verbindungsdaten, Geräte (Hosts), WLAN und das Ereignisprotokoll.
+* Die Weboberfläche (login_sid.lua + data.lua) – für Daten, die es nur dort
+  gibt: DOCSIS-Kanalinformationen (page=docInfo) und den Onlinezähler
+  (page=netCnt). Ereignisse werden bevorzugt hier geholt, weil sie dort
+  Kategorien haben.
+
+Nur Python-Standardbibliothek, damit keine Zusatzpakete nötig sind.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from xml.sax.saxutils import escape
+
+TR064_PORT = 49000
+DSLFORUM = "urn:dslforum-org:service:"
+EMPTY_SID = "0" * 16
+
+
+class FritzError(Exception):
+    """Allgemeiner Fehler bei der Kommunikation mit der FRITZ!Box."""
+
+
+class AuthError(FritzError):
+    """Anmeldung fehlgeschlagen oder fehlende Berechtigung."""
+
+
+class NotSupported(FritzError):
+    """Dienst/Aktion gibt es auf dieser Box bzw. diesem FRITZ!OS nicht."""
+
+
+def _tag(el) -> str:
+    return el.tag.rsplit("}", 1)[-1]
+
+
+def _int(v, default=0) -> int:
+    try:
+        return int(float(str(v).strip().replace(",", ".")))
+    except (TypeError, ValueError):
+        return default
+
+
+def _float(v):
+    if v is None:
+        return None
+    try:
+        return float(str(v).strip().replace(",", "."))
+    except ValueError:
+        m = re.search(r"-?\d+(?:[.,]\d+)?", str(v))
+        return float(m.group(0).replace(",", ".")) if m else None
+
+
+def _items(xml_text: str) -> list[dict]:
+    """<List><Item><A>1</A>…</Item>…</List> -> Liste von Dicts."""
+    root = ET.fromstring(xml_text)
+    out = []
+    for item in root.iter():
+        if _tag(item) == "Item":
+            out.append({_tag(c): (c.text or "").strip() for c in item})
+    return out
+
+
+class FritzBox:
+    def __init__(self, host: str, user: str, password: str, timeout: float = 10):
+        host = (host or "fritz.box").strip()
+        host = re.sub(r"^https?://", "", host).rstrip("/")
+        self.host = host
+        self.user = (user or "").strip()
+        self.password = password or ""
+        self.timeout = timeout
+        self._local = threading.local()
+        self._services: dict[str, tuple[str, str]] | None = None
+        self._svc_lock = threading.Lock()
+        self._sid: str | None = None
+        self._sid_lock = threading.Lock()
+        self._rate_sample = None
+        self.raw: dict[str, object] = {}  # letzte Rohdaten je Bereich (Diagnose)
+
+    # ------------------------------------------------------------------ HTTP
+    @property
+    def web_base(self) -> str:
+        return f"http://{self.host}"
+
+    @property
+    def tr64_base(self) -> str:
+        # „fritz.box:8080“ -> nur den Hostnamen für TR-064 verwenden
+        host = self.host
+        if host.startswith("["):
+            host = host[: host.index("]") + 1]
+        elif host.count(":") == 1:
+            host = host.split(":")[0]
+        return f"http://{host}:{TR064_PORT}"
+
+    def _opener(self):
+        op = getattr(self._local, "opener", None)
+        if op is None or getattr(self._local, "user", None) != (self.user, self.password):
+            mgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+            mgr.add_password(None, self.tr64_base, self.user, self.password)
+            op = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}),  # LAN-Gerät: nie über Proxy
+                urllib.request.HTTPDigestAuthHandler(mgr),
+            )
+            self._local.opener = op
+            self._local.user = (self.user, self.password)
+        return op
+
+    def _request(self, url: str, data: bytes | None = None, headers=None) -> str:
+        req = urllib.request.Request(url, data=data, headers=headers or {})
+        try:
+            with self._opener().open(req, timeout=self.timeout) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace") if e.fp else ""
+            if e.code == 401:
+                raise AuthError("Benutzername oder Passwort ist falsch.") from None
+            if e.code == 500 and "UPnPError" in body:
+                code = re.search(r"<errorCode>(\d+)</errorCode>", body)
+                desc = re.search(r"<errorDescription>([^<]*)</errorDescription>", body)
+                code = int(code.group(1)) if code else 0
+                desc = desc.group(1) if desc else "Unbekannter Fehler"
+                if code in (401, 602):
+                    raise NotSupported(f"Aktion nicht verfügbar ({desc})") from None
+                if code == 606:
+                    raise AuthError("Dem Benutzer fehlt die nötige Berechtigung "
+                                    "(„FRITZ!Box Einstellungen“).") from None
+                raise FritzError(f"TR-064-Fehler {code}: {desc}") from None
+            raise FritzError(f"HTTP-Fehler {e.code} bei {url}") from None
+        except urllib.error.URLError as e:
+            raise FritzError(f"FRITZ!Box unter „{self.host}“ nicht erreichbar: {e.reason}") from None
+        except (TimeoutError, OSError) as e:
+            raise FritzError(f"Keine Antwort von „{self.host}“: {e}") from None
+
+    # --------------------------------------------------------------- TR-064
+    def _load_services(self):
+        with self._svc_lock:
+            if self._services is not None:
+                return self._services
+            services = {}
+            for desc in ("tr64desc.xml", "igddesc.xml"):
+                try:
+                    xml = self._request(f"{self.tr64_base}/{desc}")
+                except NotSupported:
+                    continue
+                except FritzError:
+                    if desc == "tr64desc.xml":
+                        raise FritzError(
+                            f"TR-064 unter {self.tr64_base} nicht erreichbar. Ist "
+                            "„Zugriff für Anwendungen zulassen“ (Heimnetz › Netzwerk › "
+                            "Netzwerkeinstellungen) aktiviert?") from None
+                    continue
+                root = ET.fromstring(xml)
+                for svc in root.iter():
+                    if _tag(svc) != "service":
+                        continue
+                    fields = {_tag(c): (c.text or "").strip() for c in svc}
+                    st, cu = fields.get("serviceType"), fields.get("controlURL")
+                    if st and cu and st not in services:
+                        services[st] = (self.tr64_base, cu)
+            self._services = services
+            return services
+
+    def _service_type(self, service: str) -> str:
+        return service if service.startswith("urn:") else DSLFORUM + service
+
+    def has(self, service: str) -> bool:
+        return self._service_type(service) in self._load_services()
+
+    def call(self, service: str, action: str, **args) -> dict:
+        st = self._service_type(service)
+        svc = self._load_services().get(st)
+        if svc is None:
+            raise NotSupported(f"Dienst {service} nicht vorhanden")
+        base, control = svc
+        arg_xml = "".join(f"<{k}>{escape(str(v))}</{k}>" for k, v in args.items())
+        body = (
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+            's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+            f'<u:{action} xmlns:u="{st}">{arg_xml}</u:{action}>'
+            "</s:Body></s:Envelope>"
+        ).encode()
+        headers = {
+            "Content-Type": 'text/xml; charset="utf-8"',
+            "SOAPAction": f'"{st}#{action}"',
+        }
+        xml = self._request(base + control, body, headers)
+        root = ET.fromstring(xml)
+        for el in root.iter():
+            if _tag(el) == f"{action}Response":
+                return {_tag(c): (c.text or "").strip() for c in el}
+        return {}
+
+    def _try(self, service, action, **args) -> dict:
+        try:
+            return self.call(service, action, **args)
+        except NotSupported:
+            return {}
+
+    # ------------------------------------------------------------ Web-Login
+    def _http(self, url: str, form: dict | None = None) -> str:
+        data = urllib.parse.urlencode(form).encode() if form is not None else None
+        headers = {"Content-Type": "application/x-www-form-urlencoded"} if form else {}
+        return self._request(url, data, headers)
+
+    def users(self) -> list[tuple[str, bool]]:
+        root = ET.fromstring(self._http(f"{self.web_base}/login_sid.lua?version=2"))
+        return [((u.text or "").strip(), u.get("last") == "1") for u in root.iter("User")]
+
+    def _challenge_response(self, challenge: str) -> str:
+        if challenge.startswith("2$"):
+            _, it1, salt1, it2, salt2 = challenge.split("$")
+            h1 = hashlib.pbkdf2_hmac("sha256", self.password.encode(), bytes.fromhex(salt1), int(it1))
+            h2 = hashlib.pbkdf2_hmac("sha256", h1, bytes.fromhex(salt2), int(it2))
+            return f"{salt2}${h2.hex()}"
+        text = f"{challenge}-{self.password}"
+        text = "".join(c if ord(c) < 256 else "." for c in text)
+        return f"{challenge}-{hashlib.md5(text.encode('utf-16-le')).hexdigest()}"
+
+    def _login(self) -> str:
+        root = ET.fromstring(self._http(f"{self.web_base}/login_sid.lua?version=2"))
+        block = _int(root.findtext("BlockTime"))
+        if block > 0:
+            if block > 15:
+                raise AuthError(f"Anmeldung nach Fehlversuchen für {block} Sekunden gesperrt.")
+            time.sleep(block)
+            root = ET.fromstring(self._http(f"{self.web_base}/login_sid.lua?version=2"))
+        if not self.user:
+            users = [(u.text or "").strip() for u in root.iter("User")]
+            last = [(u.text or "").strip() for u in root.iter("User") if u.get("last") == "1"]
+            self.user = (last or users or [""])[0]
+        challenge = root.findtext("Challenge") or ""
+        root = ET.fromstring(self._http(
+            f"{self.web_base}/login_sid.lua?version=2",
+            {"username": self.user, "response": self._challenge_response(challenge)},
+        ))
+        sid = root.findtext("SID") or EMPTY_SID
+        if sid == EMPTY_SID:
+            raise AuthError("Anmeldung an der Weboberfläche fehlgeschlagen – "
+                            "Benutzername oder Passwort prüfen.")
+        return sid
+
+    def _session(self, renew=False) -> str:
+        with self._sid_lock:
+            if renew or not self._sid:
+                self._sid = self._login()
+            return self._sid
+
+    def data_lua(self, page: str, **params) -> dict:
+        last_err = None
+        for attempt in range(2):
+            sid = self._session(renew=attempt > 0)
+            form = {"xhr": "1", "sid": sid, "lang": "de", "page": page,
+                    "xhrId": "all", "no_sidrenew": ""}
+            form.update({k: str(v) for k, v in params.items()})
+            text = self._http(f"{self.web_base}/data.lua", form)
+            try:
+                js = json.loads(text)
+            except ValueError as e:  # HTML-Loginseite = Sitzung abgelaufen
+                last_err = e
+                continue
+            if isinstance(js, dict):
+                return js
+        raise FritzError(f"Die Weboberfläche lieferte für „{page}“ keine Daten ({last_err}).")
+
+    # -------------------------------------------------------------- Ablauf
+    def connect(self):
+        """Prüft Erreichbarkeit und Zugangsdaten (wird beim Verbinden aufgerufen)."""
+        if not self.user:
+            try:
+                users = self.users()
+                last = [u for u, is_last in users if is_last]
+                self.user = (last or [u for u, _ in users] or [""])[0]
+                self._local.opener = None
+            except (FritzError, ET.ParseError):
+                pass
+        self._load_services()
+        info = self.call("DeviceInfo:1", "GetInfo")
+        return info.get("NewModelName", "FRITZ!Box")
+
+    def _conn_service(self) -> str:
+        for svc in ("WANIPConnection:1", "WANPPPConnection:1"):
+            if self.has(svc):
+                return svc
+        raise NotSupported("Keine WAN-Verbindung gefunden")
+
+    # ------------------------------------------------------- Verbindungsdaten
+    def get_connection(self) -> dict:
+        dev = self.call("DeviceInfo:1", "GetInfo")
+        link = self._try("WANCommonInterfaceConfig:1", "GetCommonLinkProperties")
+        out = {
+            "model": dev.get("NewModelName", ""),
+            "firmware": dev.get("NewSoftwareVersion", ""),
+            "hardware": dev.get("NewHardwareVersion", ""),
+            "serial": dev.get("NewSerialNumber", ""),
+            "box_uptime": _int(dev.get("NewUpTime")),
+            "access_type": link.get("NewWANAccessType", ""),
+            "physical_status": link.get("NewPhysicalLinkStatus", ""),
+            "max_down": _int(link.get("NewLayer1DownstreamMaxBitRate")),  # bit/s
+            "max_up": _int(link.get("NewLayer1UpstreamMaxBitRate")),
+        }
+        try:
+            conn = self._conn_service()
+        except NotSupported:
+            conn = None
+        if conn:
+            st = self._try(conn, "GetStatusInfo")
+            out["status"] = st.get("NewConnectionStatus", "")
+            out["uptime"] = _int(st.get("NewUptime"))
+            out["last_error"] = st.get("NewLastConnectionError", "")
+            out["ipv4"] = self._try(conn, "GetExternalIPAddress").get("NewExternalIPAddress", "")
+            v6 = self._try(conn, "X_AVM_DE_GetExternalIPv6Address")
+            if v6.get("NewExternalIPv6Address"):
+                out["ipv6"] = v6["NewExternalIPv6Address"]
+            pfx = self._try(conn, "X_AVM_DE_GetIPv6Prefix")
+            if pfx.get("NewIPv6Prefix"):
+                out["ipv6_prefix"] = f"{pfx['NewIPv6Prefix']}/{pfx.get('NewPrefixLength', '')}"
+            dns = self._try(conn, "X_AVM_DE_GetDNSServer")
+            out["dns4"] = [v for k, v in sorted(dns.items()) if v and "DNS" in k]
+            dns6 = self._try(conn, "X_AVM_DE_GetIPv6DNSServer")
+            out["dns6"] = [v for k, v in sorted(dns6.items()) if v and "DNS" in k]
+        self.raw["Verbindung"] = out
+        return out
+
+    def get_rates(self) -> dict:
+        """Aktueller Durchsatz in Byte/s und Summen seit Verbindungsaufbau."""
+        igd = "urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"
+        if self.has(igd):
+            try:
+                a = self.call(igd, "GetAddonInfos")
+                return {
+                    "rx_rate": _int(a.get("NewByteReceiveRate")),
+                    "tx_rate": _int(a.get("NewByteSendRate")),
+                    "rx_total": _int(a.get("NewX_AVM_DE_TotalBytesReceived64")
+                                     or a.get("NewTotalBytesReceived")),
+                    "tx_total": _int(a.get("NewX_AVM_DE_TotalBytesSent64")
+                                     or a.get("NewTotalBytesSent")),
+                }
+            except FritzError:
+                pass
+        # Fallback: Zähler über TR-064 und Rate selbst aus der Differenz bilden.
+        rx = _int(self._try("WANCommonInterfaceConfig:1", "GetTotalBytesReceived")
+                  .get("NewTotalBytesReceived"))
+        tx = _int(self._try("WANCommonInterfaceConfig:1", "GetTotalBytesSent")
+                  .get("NewTotalBytesSent"))
+        now = time.monotonic()
+        rx_rate = tx_rate = 0
+        if self._rate_sample:
+            t0, rx0, tx0 = self._rate_sample
+            dt = max(now - t0, 0.001)
+            rx_rate = ((rx - rx0) % 2**32) / dt
+            tx_rate = ((tx - tx0) % 2**32) / dt
+        self._rate_sample = (now, rx, tx)
+        return {"rx_rate": rx_rate, "tx_rate": tx_rate, "rx_total": rx, "tx_total": tx}
+
+    # ------------------------------------------------------------- DOCSIS
+    def get_docsis(self) -> dict:
+        js = self.data_lua("docInfo")
+        self.raw["DOCSIS"] = js
+        return parse_docsis(js.get("data", js))
+
+    # ------------------------------------------------------------- Geräte
+    def get_hosts(self) -> dict:
+        hosts: list[dict] = []
+        try:
+            path = self.call("Hosts:1", "X_AVM-DE_GetHostListPath")["NewX_AVM-DE_HostListPath"]
+            hosts = _items(self._request(self.tr64_base + path))
+        except (NotSupported, KeyError):
+            n = _int(self.call("Hosts:1", "GetHostNumberOfEntries").get("NewHostNumberOfEntries"))
+            for i in range(n):
+                e = self.call("Hosts:1", "GetGenericHostEntry", NewIndex=i)
+                hosts.append({k.removeprefix("New"): v for k, v in e.items()})
+
+        wlans, assoc = [], {}
+        for idx in range(1, 5):
+            svc = f"WLANConfiguration:{idx}"
+            if not self.has(svc):
+                continue
+            info = self._try(svc, "GetInfo")
+            band = _wlan_band(info, idx)
+            devices = []
+            try:
+                p = self.call(svc, "X_AVM-DE_GetWLANDeviceListPath")["NewX_AVM-DE_WLANDeviceListPath"]
+                devices = _items(self._request(self.tr64_base + p))
+            except (NotSupported, KeyError, FritzError):
+                total = _int(self._try(svc, "GetTotalAssociations").get("NewTotalAssociations"))
+                for i in range(min(total, 64)):
+                    d = self._try(svc, "GetGenericAssociatedDeviceInfo", NewAssociatedDeviceIndex=i)
+                    devices.append({k.removeprefix("New"): v for k, v in d.items()})
+            for d in devices:
+                mac = _pick(d, "AssociatedDeviceMACAddress", "MACAddress").upper()
+                if mac:
+                    assoc[mac] = {
+                        "signal": _int(_pick(d, "X_AVM-DE_SignalStrength", "SignalStrength"), None),
+                        "wlan_speed": _int(_pick(d, "X_AVM-DE_Speed", "Speed"), None),
+                        "standard": _pick(d, "X_AVM-DE_Standard", "Standard",
+                                          "X_AVM-DE_AssociatedDeviceStandard"),
+                        "band": band, "ssid": info.get("NewSSID", ""),
+                        "channel_width": _pick(d, "X_AVM-DE_ChannelWidth", "ChannelWidth"),
+                    }
+            wlans.append({
+                "index": idx, "ssid": info.get("NewSSID", ""), "band": band,
+                "enabled": info.get("NewEnable") == "1", "status": info.get("NewStatus", ""),
+                "channel": info.get("NewChannel", ""), "standard": info.get("NewStandard", ""),
+                "clients": len(devices),
+            })
+
+        out = []
+        for h in hosts:
+            mac = (h.get("MACAddress") or "").upper()
+            iface = h.get("InterfaceType", "")
+            dev = {
+                "name": h.get("X_AVM-DE_FriendlyName") or h.get("HostName") or mac or "Unbekannt",
+                "ip": h.get("IPAddress", ""), "mac": mac,
+                "active": h.get("Active") == "1",
+                "iface": iface,
+                "kind": "wlan" if ("802.11" in iface or mac in assoc) else "lan",
+                "port": _int(h.get("X_AVM-DE_Port"), None),
+                "speed": _int(h.get("X_AVM-DE_Speed"), None),
+                "guest": h.get("X_AVM-DE_Guest") == "1",
+                "wan_access": h.get("X_AVM-DE_WANAccess", ""),
+                "update": h.get("X_AVM-DE_UpdateAvailable") == "1",
+                "source": h.get("AddressSource", ""),
+            }
+            dev.update(assoc.get(mac, {}))
+            out.append(dev)
+        self.raw["Geräte"] = {"hosts": hosts, "wlan": wlans}
+        return {"hosts": out, "wlans": wlans}
+
+    # ---------------------------------------------------------- Ereignisse
+    def get_events(self) -> list[dict]:
+        try:
+            js = self.data_lua("log", filter="all")
+            self.raw["Ereignisse"] = js
+            events = parse_log(js.get("data", js))
+            if events:
+                return events
+        except AuthError:
+            raise
+        except FritzError:
+            pass
+        r = self.call("DeviceInfo:1", "GetDeviceLog")
+        self.raw["Ereignisse"] = r
+        return parse_plain_log(r.get("NewDeviceLog", ""))
+
+    # --------------------------------------------------------- Onlinezähler
+    def get_usage(self) -> dict:
+        js = self.data_lua("netCnt")
+        self.raw["Verbrauch"] = js
+        return parse_netcnt(js.get("data", js))
+
+
+# ====================================================================== Parser
+def _pick(d: dict, *keys, default=""):
+    for k in keys:
+        if d.get(k) not in (None, ""):
+            return d[k]
+    return default
+
+
+def _wlan_band(info: dict, idx: int) -> str:
+    for k, v in info.items():
+        if "FrequencyBand" in k and v:
+            return {"2400": "2,4 GHz", "5000": "5 GHz", "6000": "6 GHz"}.get(v, v)
+    ch = _int(info.get("NewChannel"))
+    if ch:
+        return "2,4 GHz" if ch <= 14 else "5 GHz"
+    return {1: "2,4 GHz", 2: "5 GHz"}.get(idx, "Gast/Weitere")
+
+
+# Zielfeld -> mögliche Schlüssel im JSON (in absteigender Priorität). Ältere
+# FRITZ!OS-Versionen nennen die Modulation „type“ und haben zusätzlich „channel“.
+DOCSIS_FIELDS = {
+    "id": ("channelID", "channelId", "channel"),
+    "freq": ("frequency",),
+    "power": ("powerLevel",),
+    "modulation": ("modulation", "type"),
+    "mse": ("mse",), "mer": ("mer",), "latency": ("latency",),
+    "corr": ("corrErrors",), "noncorr": ("nonCorrErrors",),
+    "multiplex": ("multiplex",), "fft": ("fft",), "plc": ("plc",),
+}
+
+
+def parse_docsis(data: dict) -> dict:
+    out = {"ds": [], "us": []}
+    for key, direction in (("channelDs", "ds"), ("channelUs", "us")):
+        block = data.get(key) or {}
+        groups = block.items() if isinstance(block, dict) else [("docsis30", block)]
+        for ver_key, channels in groups:
+            if not isinstance(channels, list):
+                continue
+            version = "3.1" if "31" in ver_key else "3.0"
+            for ch in channels:
+                if not isinstance(ch, dict):
+                    continue
+                n = {"version": version}
+                used = set()
+                for target, keys in DOCSIS_FIELDS.items():
+                    for k in keys:
+                        if ch.get(k) not in (None, ""):
+                            n[target] = ch[k]
+                            used.add(k)
+                            break
+                n["extra"] = {k: v for k, v in ch.items() if k not in used}
+                for f in ("power", "mse", "mer", "latency"):
+                    if f in n:
+                        n[f] = _float(n[f])
+                for f in ("corr", "noncorr"):
+                    if f in n:
+                        n[f] = _int(n[f])
+                if "freq" in n:
+                    n["freq_mhz"] = _freq_mhz(n["freq"])
+                if isinstance(n.get("modulation"), str) and re.fullmatch(r"\d+K", n["modulation"]):
+                    n["modulation"] = f"{int(n['modulation'][:-1]) * 1024}QAM"
+                out[direction].append(n)
+        out[direction].sort(key=lambda c: (c.get("freq_mhz") or 0, str(c.get("id"))))
+    return out
+
+
+def _freq_mhz(v):
+    f = _float(v)
+    if f is None:
+        return None
+    if f > 1e5:  # Hz
+        return f / 1e6
+    return f
+
+
+LOG_GROUPS = {
+    "sys": "System", "net": "Internet", "fon": "Telefonie", "wlan": "WLAN",
+    "usb": "USB", "lan": "Netzwerk", "dect": "DECT", "smart": "Smart Home",
+}
+
+
+def _parse_dt(date: str, tm: str):
+    for fmt in ("%d.%m.%y %H:%M:%S", "%d.%m.%Y %H:%M:%S", "%d.%m.%y %H:%M"):
+        try:
+            return datetime.strptime(f"{date} {tm}".strip(), fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def parse_log(data) -> list[dict]:
+    entries = data.get("log") if isinstance(data, dict) else data
+    if isinstance(entries, dict):
+        entries = entries.get("log") or entries.get("entries") or list(entries.values())
+    out = []
+    for e in entries or []:
+        if isinstance(e, dict):
+            date, tm, msg = e.get("date", ""), e.get("time", ""), e.get("msg") or e.get("text", "")
+            group, code = e.get("group", ""), e.get("id", e.get("code", ""))
+        elif isinstance(e, (list, tuple)) and len(e) >= 3:
+            date, tm, msg = e[0], e[1], e[2]
+            code = e[3] if len(e) > 3 else ""
+            group = e[4] if len(e) > 4 else ""
+        else:
+            continue
+        group = str(group or "")
+        out.append({"dt": _parse_dt(str(date), str(tm)), "date": str(date), "time": str(tm),
+                    "text": str(msg), "group": group,
+                    "category": LOG_GROUPS.get(group, group.capitalize() or "System"),
+                    "code": str(code)})
+    return out
+
+
+_LOG_LINE = re.compile(r"^(\d{2}\.\d{2}\.\d{2,4})\s+(\d{2}:\d{2}(?::\d{2})?)\s+(.*)$")
+
+
+def parse_plain_log(text: str) -> list[dict]:
+    out = []
+    for line in text.splitlines():
+        m = _LOG_LINE.match(line.strip())
+        if not m:
+            if out and line.strip():
+                out[-1]["text"] += " " + line.strip()
+            continue
+        date, tm, msg = m.groups()
+        out.append({"dt": _parse_dt(date, tm), "date": date, "time": tm, "text": msg,
+                    "group": "", "category": guess_category(msg), "code": ""})
+    return out
+
+
+def guess_category(msg: str) -> str:
+    m = msg.lower()
+    if any(w in m for w in ("wlan", "wi-fi", "wifi")):
+        return "WLAN"
+    if any(w in m for w in ("internet", "docsis", "kabel", "ipv6", "ipv4", "dns", "pppoe", "cable")):
+        return "Internet"
+    if any(w in m for w in ("telefon", "anruf", "rufnummer", "sip", "dect")):
+        return "Telefonie"
+    if "usb" in m:
+        return "USB"
+    return "System"
+
+
+PERIODS = [
+    ("Today", "Heute"), ("Yesterday", "Gestern"), ("ThisWeek", "Aktuelle Woche"),
+    ("ThisMonth", "Aktueller Monat"), ("LastMonth", "Vormonat"),
+]
+
+
+def _bytes(d: dict, name: str):
+    hi, lo = d.get(f"{name}High"), d.get(f"{name}Low")
+    if hi is not None or lo is not None:
+        return _int(hi) * 2**32 + _int(lo)
+    return None
+
+
+def _find_periods(obj, found: dict):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, dict) and any(str(x).startswith("BytesSent") for x in v):
+                found.setdefault(k, v)
+            else:
+                _find_periods(v, found)
+    elif isinstance(obj, list):
+        for v in obj:
+            _find_periods(v, found)
+
+
+def parse_netcnt(data) -> dict:
+    found: dict = {}
+    _find_periods(data, found)
+    rows = []
+    known = {k for k, _ in PERIODS}
+    order = [(k, label) for k, label in PERIODS if k in found]
+    order += [(k, k) for k in found if k not in known]
+    for key, label in order:
+        d = found[key]
+        rx, tx = _bytes(d, "BytesReceived"), _bytes(d, "BytesSent")
+        online = None
+        for k, v in d.items():
+            if "time" in k.lower():
+                online = v
+        conns = None
+        for k, v in d.items():
+            if "conn" in k.lower():
+                conns = _int(v, None)
+        rows.append({"key": key, "label": label, "rx": rx or 0, "tx": tx or 0,
+                     "online": online, "connections": conns})
+    return {"periods": rows}

@@ -1,0 +1,259 @@
+"""Hauptfenster mit Reitern."""
+
+from gi.repository import Adw, Gio, GLib, GObject, Gtk
+
+from . import config
+from .dialogs import RawDataDialog, SetupDialog
+from .fritzbox import AuthError, FritzBox
+from .pages.connection import ConnectionPage
+from .pages.devices import DevicesPage
+from .pages.docsis import DocsisPage
+from .pages.events import EventsPage
+from .pages.usage import UsagePage
+from .util import run_async
+
+RATE_INTERVAL = 2  # Sekunden
+
+
+class MainWindow(Adw.ApplicationWindow):
+    def __init__(self, app, demo=False):
+        super().__init__(application=app, title="FritzInfo", default_width=1060, default_height=800)
+        self.set_size_request(360, 400)
+        self.cfg = config.load()
+        self.backend = None
+        self._rates_busy = False
+        self._refresh_timer = None
+        self._pending = 0
+
+        # ---------- Reiter
+        self.view = Adw.ViewStack(vexpand=True)
+        self.p_conn = ConnectionPage()
+        self.p_docsis = DocsisPage()
+        self.p_lan = DevicesPage("lan")
+        self.p_wlan = DevicesPage("wlan")
+        self.p_events = EventsPage()
+        self.p_usage = UsagePage()
+        self.pages = {}
+        for name, title, icon, page in (
+            ("internet", "Internet", "fritz-internet-symbolic", self.p_conn),
+            ("docsis", "DOCSIS", "fritz-docsis-symbolic", self.p_docsis),
+            ("lan", "LAN", "fritz-lan-symbolic", self.p_lan),
+            ("wlan", "WLAN", "network-wireless-symbolic", self.p_wlan),
+            ("events", "Ereignisse", "fritz-events-symbolic", self.p_events),
+            ("usage", "Verbrauch", "fritz-usage-symbolic", self.p_usage),
+        ):
+            self.pages[name] = self.view.add_titled_with_icon(page, name, title, icon)
+            page.on_retry = self.refresh
+        self.p_docsis.on_quality = self._docsis_quality
+
+        # ---------- Kopfleiste
+        header = self.header = Adw.HeaderBar()
+        self.plain_title = Adw.WindowTitle(title="FritzInfo")
+        self.switcher = Adw.ViewSwitcher(stack=self.view, policy=Adw.ViewSwitcherPolicy.WIDE)
+        header.set_title_widget(self.switcher)
+        self.refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic",
+                                      tooltip_text="Aktualisieren (F5)", action_name="win.refresh")
+        header.pack_start(self.refresh_btn)
+        self.busy = Gtk.Spinner(visible=False)
+        header.pack_start(self.busy)
+
+        menu = Gio.Menu()
+        sec1 = Gio.Menu()
+        sec1.append("Verbindung einrichten …", "win.setup")
+        sec1.append("Demo-Modus", "win.demo")
+        menu.append_section(None, sec1)
+        sec2 = Gio.Menu()
+        sec2.append("Rohdaten anzeigen (Diagnose)", "win.raw")
+        menu.append_section(None, sec2)
+        sec3 = Gio.Menu()
+        sec3.append("Über FritzInfo", "app.about")
+        menu.append_section(None, sec3)
+        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                       primary=True, tooltip_text="Hauptmenü"))
+
+        self.switcher_bar = Adw.ViewSwitcherBar(stack=self.view)
+
+        # ---------- Begrüßung (noch nicht verbunden)
+        welcome = Adw.StatusPage(
+            icon_name="io.github.fritzinfo.FritzInfo", title="FritzInfo",
+            description="Verbindungsdaten, DOCSIS-Werte, Heimnetzgeräte, Ereignisse und "
+                        "Onlinezähler deiner FRITZ!Box auf einen Blick.")
+        btns = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
+        b1 = Gtk.Button(label="Mit FRITZ!Box verbinden", action_name="win.setup")
+        b1.add_css_class("pill")
+        b1.add_css_class("suggested-action")
+        b2 = Gtk.Button(label="Demo ansehen", action_name="win.demo")
+        b2.add_css_class("pill")
+        btns.append(b1)
+        btns.append(b2)
+        welcome.set_child(btns)
+
+        self.main_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.main_stack.add_named(welcome, "welcome")
+        self.main_stack.add_named(self.view, "main")
+        self.toasts = Adw.ToastOverlay(child=self.main_stack)
+
+        tv = Adw.ToolbarView()
+        tv.add_top_bar(header)
+        tv.set_content(self.toasts)
+        tv.add_bottom_bar(self.switcher_bar)
+        self.set_content(tv)
+
+        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
+        bp.add_setter(self.switcher_bar, "reveal", GObject.Value(bool, True))
+        bp.add_setter(self.switcher, "visible", GObject.Value(bool, False))
+        self.add_breakpoint(bp)
+
+        # ---------- Aktionen
+        for name, cb in (("refresh", lambda *_: self.refresh()),
+                         ("setup", lambda *_: self.show_setup()),
+                         ("demo", lambda *_: self.start_demo()),
+                         ("raw", lambda *_: self.show_raw())):
+            act = Gio.SimpleAction.new(name, None)
+            act.connect("activate", cb)
+            self.add_action(act)
+        self._set_connected_ui(False)
+
+        GLib.timeout_add_seconds(RATE_INTERVAL, self._tick_rates)
+
+        if demo:
+            GLib.idle_add(lambda: self.start_demo() and False)
+        else:
+            GLib.idle_add(self._auto_connect)
+
+    # ---------------------------------------------------------- Verbinden
+    def _auto_connect(self):
+        host, user = self.cfg.get("host"), self.cfg.get("user")
+        pw = config.get_password(host, user) if self.cfg.get("save_password", True) else None
+        if not pw:
+            if config.CONFIG_FILE.exists():
+                self.show_setup()
+            return False
+        box = FritzBox(host, user, pw)
+        self.busy.set_visible(True)
+        self.busy.start()
+        run_async(box.connect, lambda model: self.use_backend(box, model),
+                  lambda err: (self._stop_busy(), self.show_setup(error=err)))
+        return False
+
+    def show_setup(self, error=None):
+        SetupDialog(self.cfg, self.use_backend, error=error).present(self)
+
+    def start_demo(self):
+        from .demo import DemoBox
+        box = DemoBox()
+        self.use_backend(box, box.connect())
+
+    def use_backend(self, backend, model):
+        self._stop_busy()
+        self.backend = backend
+        for p in (self.p_conn, self.p_docsis, self.p_lan, self.p_wlan, self.p_events, self.p_usage):
+            p.reset()
+        self.p_conn.graph.rx.clear()
+        self.p_conn.graph.tx.clear()
+        self._set_connected_ui(True)
+        self.main_stack.set_visible_child_name("main")
+        self.set_title(f"FritzInfo – {model}")
+        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(f"Verbunden mit {model}"),
+                                        timeout=3))
+        self.refresh()
+        self._schedule_refresh()
+
+    def _set_connected_ui(self, on):
+        self.header.set_title_widget(self.switcher if on else self.plain_title)
+        self.switcher_bar.set_visible(on)
+        for name in ("refresh", "raw"):
+            self.lookup_action(name).set_enabled(on)
+
+    def _schedule_refresh(self):
+        if self._refresh_timer:
+            GLib.source_remove(self._refresh_timer)
+            self._refresh_timer = None
+        interval = int(self.cfg.get("interval") or 0)
+        from .demo import DemoBox
+        if interval > 0 and not isinstance(self.backend, DemoBox):
+            self._refresh_timer = GLib.timeout_add_seconds(interval, self._auto_refresh)
+
+    def _auto_refresh(self):
+        if self.backend and self._pending == 0:
+            self.refresh()
+        return True
+
+    # ------------------------------------------------------- Aktualisieren
+    def refresh(self):
+        b = self.backend
+        if not b or self._pending:
+            return
+        jobs = [
+            (b.get_connection, [self.p_conn.update], [self.p_conn]),
+            (b.get_docsis, [self.p_docsis.update, self.p_conn.set_docsis], [self.p_docsis]),
+            (b.get_hosts, [self.p_lan.update, self.p_wlan.update], [self.p_lan, self.p_wlan]),
+            (b.get_events, [self.p_events.update], [self.p_events]),
+            (b.get_usage, [self.p_usage.update], [self.p_usage]),
+        ]
+        self._pending = len(jobs)
+        self.busy.set_visible(True)
+        self.busy.start()
+        self.refresh_btn.set_sensitive(False)
+        for fn, oks, pages in jobs:
+            for p in pages:
+                p.set_loading()
+            run_async(fn, self._ok(b, oks), self._fail(b, pages))
+
+    def _ok(self, backend, callbacks):
+        def cb(result):
+            if backend is self.backend:
+                for c in callbacks:
+                    try:
+                        c(result)
+                    except Exception as e:  # noqa: BLE001 – Darstellungsfehler nicht verschlucken
+                        import traceback
+                        traceback.print_exc()
+                        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(
+                            f"Anzeigefehler: {e}")))
+            self._job_done()
+        return cb
+
+    def _fail(self, backend, pages):
+        def cb(err):
+            if backend is self.backend:
+                for p in pages:
+                    p.show_error(err)
+                if isinstance(err, AuthError) and pages[0] is self.p_conn:
+                    self.show_setup(error=err)
+            self._job_done()
+        return cb
+
+    def _job_done(self):
+        self._pending = max(self._pending - 1, 0)
+        if self._pending == 0:
+            self._stop_busy()
+            self.refresh_btn.set_sensitive(True)
+
+    def _stop_busy(self):
+        self.busy.stop()
+        self.busy.set_visible(False)
+
+    def _tick_rates(self):
+        b = self.backend
+        if b and not self._rates_busy and self.get_visible():
+            self._rates_busy = True
+
+            def ok(r):
+                self._rates_busy = False
+                if b is self.backend:
+                    self.p_conn.push_rates(r)
+                    self.p_usage.push_rates(r)
+
+            def fail(_err):
+                self._rates_busy = False
+
+            run_async(b.get_rates, ok, fail)
+        return True
+
+    def _docsis_quality(self, q):
+        self.pages["docsis"].set_needs_attention(q == "error")
+
+    def show_raw(self):
+        if self.backend:
+            RawDataDialog(self.backend.raw).present(self)

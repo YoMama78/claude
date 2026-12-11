@@ -1,0 +1,127 @@
+"""Simulierte FRITZ!Box für Tests: TR-064 mit Digest-Auth (Port 49000) und
+Weboberfläche mit PBKDF2-Login (Port 8080). Nur für Entwicklung."""
+import hashlib, json, re, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+USER, PW = "andy", "geheim"
+REALM, NONCE = "F!Box SOAP-Auth", "4B0B4C5DDEADBEEF"
+SALT1, SALT2, IT1, IT2 = "a1b2c3d4", "e5f6a7b8", 1000, 50
+SID = "abcdef0123456789"
+
+TR64DESC = """<?xml version="1.0"?><root xmlns="urn:dslforum-org:device-1-0"><device><serviceList>
+%s</serviceList></device></root>"""
+SERVICES = ["DeviceInfo:1", "Hosts:1", "WANCommonInterfaceConfig:1", "WANIPConnection:1",
+            "WLANConfiguration:1", "WLANConfiguration:2", "WLANConfiguration:3"]
+IGDDESC = """<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><serviceList>
+<service><serviceType>urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1</serviceType>
+<controlURL>/igdupnp/control/WANCommonIFC1</controlURL></service></serviceList></device></root>"""
+
+ACTIONS = {
+    ("DeviceInfo", "GetInfo"): {"NewModelName": "FRITZ!Box 6591 Cable", "NewSoftwareVersion": "161.08.03",
+                                "NewSerialNumber": "MOCK1", "NewUpTime": "500000", "NewHardwareVersion": "FRITZ!Box 6591 Cable"},
+    ("DeviceInfo", "GetDeviceLog"): {"NewDeviceLog": "11.12.26 14:00:01 Internetverbindung wurde erfolgreich hergestellt.\n11.12.26 13:58:44 WLAN-Gerät angemeldet."},
+    ("WANCommonInterfaceConfig", "GetCommonLinkProperties"): {"NewWANAccessType": "X_AVM-DE_Cable",
+        "NewLayer1UpstreamMaxBitRate": "50000000", "NewLayer1DownstreamMaxBitRate": "1000000000", "NewPhysicalLinkStatus": "Up"},
+    ("WANIPConnection", "GetStatusInfo"): {"NewConnectionStatus": "Connected", "NewUptime": "4000", "NewLastConnectionError": "ERROR_NONE"},
+    ("WANIPConnection", "GetExternalIPAddress"): {"NewExternalIPAddress": "203.0.113.7"},
+    ("WANIPConnection", "X_AVM_DE_GetExternalIPv6Address"): {"NewExternalIPv6Address": "2001:db8::1", "NewPrefixLength": "64"},
+    ("WANIPConnection", "X_AVM_DE_GetIPv6Prefix"): {"NewIPv6Prefix": "2001:db8:1::", "NewPrefixLength": "56"},
+    ("WANIPConnection", "X_AVM_DE_GetDNSServer"): {"NewIPv4DNSServer1": "1.1.1.1", "NewIPv4DNSServer2": "9.9.9.9"},
+    ("Hosts", "X_AVM-DE_GetHostListPath"): {"NewX_AVM-DE_HostListPath": "/devicehostlist.lua?sid=x"},
+    ("WLANConfiguration", "GetInfo"): {"NewEnable": "1", "NewStatus": "Up", "NewSSID": "Mock & <WLAN>", "NewChannel": "36", "NewStandard": "ax"},
+    ("WLANConfiguration", "X_AVM-DE_GetWLANDeviceListPath"): {"NewX_AVM-DE_WLANDeviceListPath": "/wlandevicelist.lua?sid=x"},
+    ("WANCommonInterfaceConfig", "GetAddonInfos"): {"NewByteSendRate": "125000", "NewByteReceiveRate": "6250000",
+        "NewX_AVM_DE_TotalBytesSent64": "123456789", "NewX_AVM_DE_TotalBytesReceived64": "9876543210"},
+}
+HOSTS = """<?xml version="1.0"?><List><Item><Index>1</Index><IPAddress>192.168.178.20</IPAddress><MACAddress>AA:BB:CC:00:00:01</MACAddress><Active>1</Active><HostName>pc</HostName><InterfaceType>Ethernet</InterfaceType><X_AVM-DE_Port>2</X_AVM-DE_Port><X_AVM-DE_Speed>1000</X_AVM-DE_Speed><X_AVM-DE_WANAccess>granted</X_AVM-DE_WANAccess></Item>
+<Item><Index>2</Index><IPAddress>192.168.178.50</IPAddress><MACAddress>aa:bb:cc:00:00:02</MACAddress><Active>1</Active><HostName>handy &amp; co</HostName><InterfaceType>802.11</InterfaceType><X_AVM-DE_Port>0</X_AVM-DE_Port><X_AVM-DE_Speed>0</X_AVM-DE_Speed></Item></List>"""
+WLANDEV = """<?xml version="1.0"?><List><Item><AssociatedDeviceIndex>0</AssociatedDeviceIndex><AssociatedDeviceMACAddress>AA:BB:CC:00:00:02</AssociatedDeviceMACAddress><X_AVM-DE_SignalStrength>67</X_AVM-DE_SignalStrength><X_AVM-DE_Speed>866</X_AVM-DE_Speed></Item></List>"""
+DOCINFO = {"pid": "docInfo", "data": {"channelUs": {"docsis30": [{"powerLevel": "43.5", "type": "64QAM", "channel": 1, "multiplex": "ATDMA", "channelID": 3, "frequency": "51.000"}],
+    "docsis31": [{"powerLevel": "40.0", "type": "4K", "channel": 2, "channelID": 9, "frequency": "29.8 - 64.8"}]},
+    "channelDs": {"docsis30": [{"type": "256QAM", "corrErrors": 12, "mse": "-37.6", "powerLevel": "5.4", "channel": 1, "nonCorrErrors": 0, "latency": 0.32, "channelID": 10, "frequency": "602.000"}],
+    "docsis31": [{"powerLevel": "7.1", "type": "4K", "channel": 2, "channelID": 33, "plc": "758", "mer": "42", "frequency": "751 - 942", "nonCorrErrors": 3}]}}}
+LOG = {"data": {"log": [{"date": "11.12.26", "time": "14:01:02", "msg": "Kabel-Verbindung neu synchronisiert.", "group": "net", "id": 10},
+                         ["11.12.26", "13:00:00", "System gestartet", 5, "sys"]]}}
+NETCNT = {"data": {"Today": {"BytesSentHigh": "0", "BytesSentLow": "1500000000", "BytesReceivedHigh": "3", "BytesReceivedLow": "100"},
+                   "Yesterday": {"BytesSentHigh": "1", "BytesSentLow": "0", "BytesReceivedHigh": "10", "BytesReceivedLow": "0"}}}
+
+
+def H(s):
+    return hashlib.md5(s.encode()).hexdigest()
+
+
+class TR64(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype="text/xml", extra=None):
+        b = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(b)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        if self.path == "/tr64desc.xml":
+            svc = "".join(f"<service><serviceType>urn:dslforum-org:service:{s}</serviceType><controlURL>/upnp/control/{s.split(':')[0].lower()}{s.split(':')[1]}</controlURL></service>" for s in SERVICES)
+            return self._send(200, TR64DESC % svc)
+        if self.path == "/igddesc.xml":
+            return self._send(200, IGDDESC)
+        if self.path.startswith("/devicehostlist.lua"):
+            return self._send(200, HOSTS)
+        if self.path.startswith("/wlandevicelist.lua"):
+            return self._send(200, WLANDEV)
+        self._send(404, "")
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        st, action = self.headers["SOAPAction"].strip('"').split("#")
+        igd = "igdupnp" in self.path
+        if not igd:
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Digest"):
+                return self._send(401, "", extra={"WWW-Authenticate": f'Digest realm="{REALM}", nonce="{NONCE}", algorithm=MD5, qop="auth"'})
+            f = dict(re.findall(r'(\w+)="?([^",]*)"?', auth))
+            ha1 = H(f"{f['username']}:{REALM}:{PW}")
+            ha2 = H(f"POST:{f['uri']}")
+            exp = H(f"{ha1}:{NONCE}:{f['nc']}:{f['cnonce']}:{f['qop']}:{ha2}")
+            if f["username"] != USER or f["response"] != exp:
+                return self._send(401, "", extra={"WWW-Authenticate": f'Digest realm="{REALM}", nonce="{NONCE}", algorithm=MD5, qop="auth"'})
+        svc = st.split(":")[-2]
+        res = ACTIONS.get((svc, action))
+        if res is None:
+            return self._send(500, "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>401</errorCode><errorDescription>Invalid Action</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>")
+        inner = "".join(f"<{k}>{v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}</{k}>" for k, v in res.items())
+        self._send(200, f'<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:{action}Response xmlns:u="{st}">{inner}</u:{action}Response></s:Body></s:Envelope>')
+
+
+class Web(TR64):
+    def do_GET(self):
+        if self.path.startswith("/login_sid.lua"):
+            return self._send(200, f"<SessionInfo><SID>{'0'*16}</SID><Challenge>2${IT1}${SALT1}${IT2}${SALT2}</Challenge><BlockTime>0</BlockTime><Users><User last=\"1\">{USER}</User><User>admin</User></Users></SessionInfo>")
+        self._send(404, "")
+
+    def do_POST(self):
+        form = dict(urllib.parse.parse_qsl(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode(), keep_blank_values=True))
+        if self.path.startswith("/login_sid.lua"):
+            h1 = hashlib.pbkdf2_hmac("sha256", PW.encode(), bytes.fromhex(SALT1), IT1)
+            h2 = hashlib.pbkdf2_hmac("sha256", h1, bytes.fromhex(SALT2), IT2)
+            ok = form.get("username") == USER and form.get("response") == f"{SALT2}${h2.hex()}"
+            return self._send(200, f"<SessionInfo><SID>{SID if ok else '0'*16}</SID><Challenge>x</Challenge><BlockTime>0</BlockTime></SessionInfo>")
+        if self.path == "/data.lua":
+            if form.get("sid") != SID:
+                return self._send(200, "<!DOCTYPE html><html>login</html>", "text/html")
+            page = {"docInfo": DOCINFO, "log": LOG, "netCnt": NETCNT}.get(form.get("page"))
+            return self._send(200, json.dumps(page or {"data": {}}), "application/json")
+        self._send(404, "")
+
+
+if __name__ == "__main__":
+    for port, h in ((49000, TR64), (8080, Web)):
+        srv = ThreadingHTTPServer(("127.0.0.1", port), h)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print("mock läuft", flush=True)
+    threading.Event().wait()

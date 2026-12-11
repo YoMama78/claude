@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FritzInfo
+GenericName=FRITZ!Box-Monitor
+Comment=Verbindungsdaten, DOCSIS-Werte, Heimnetzgeräte, Ereignisse und Onlinezähler der FRITZ!Box
+Exec=fritzinfo
+Icon=io.github.fritzinfo.FritzInfo
+Terminal=false
+Categories=Network;Monitor;GTK;
+Keywords=FRITZ!Box;Fritzbox;DOCSIS;Kabel;Router;WLAN;LAN;Netzwerk;
+StartupNotify=true

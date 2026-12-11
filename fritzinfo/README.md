@@ -1,0 +1,113 @@
+# FritzInfo
+
+GTK4/libadwaita-App für Linux, die Informationen aus der FRITZ!Box ausliest – optimiert für
+Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine pip-Pakete.
+
+## Screenshots
+
+| Internet | DOCSIS | WLAN |
+|---|---|---|
+| ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
+| **LAN** | **Ereignisse** | **Verbrauch** |
+| ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/ereignisse.png) | ![Verbrauch](screenshots/verbrauch.png) |
+
+Stand: Version 1.0.0 (Demo-Modus, Beispieldaten)
+
+## Reiter
+
+| Icon | Reiter | Inhalt |
+|---|---|---|
+| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, DNS, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
+| 〰 Welle | **DOCSIS** | Alle Down-/Upstream-Kanäle (DOCSIS 3.0 und 3.1): Frequenz, Modulation, Pegel, MSE/MER, Latenz, korrigierbare/nicht korrigierbare Fehler, Pegeldiagramme mit farbiger Bewertung nach Richtwerten |
+| 🔌 Netzwerkbuchse | **LAN** | Kabelgebundene Geräte mit IP, MAC, LAN-Port, Verbindungsgeschwindigkeit, Internetzugang; Suche, inaktive Geräte einblendbar |
+| 📶 WLAN | **WLAN** | Funknetze (SSID, Band, Kanal, Standard) und WLAN-Geräte mit Signalstärke, Band, Datenrate |
+| 📋 Liste | **Ereignisse** | Ereignisprotokoll nach Tagen gruppiert, Kategorien-Filter (Internet, WLAN, System, Telefonie, USB …) und Suche |
+| 📊 Balken | **Verbrauch** | Onlinezähler (Heute, Gestern, Woche, Monat, Vormonat) als Diagramm und Tabelle, Datenvolumen der laufenden Verbindung live |
+
+Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand.
+
+## Installation
+
+```bash
+./install.sh             # für deinen Benutzer (~/.local), installiert Abhängigkeiten per dnf/apt/pacman
+./install.sh --system    # systemweit nach /usr/local
+./install.sh --uninstall # entfernen (bei Bedarf mit --system)
+```
+
+Abhängigkeiten (macht `install.sh` automatisch):
+
+- **Fedora:** `sudo dnf install python3-gobject gtk4 libadwaita libsecret`
+- **Debian/Ubuntu:** `sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 librsvg2-common`
+
+Benötigt libadwaita ≥ 1.5 (Fedora 40+, Ubuntu 24.04+, Debian 13).
+
+Starten: `fritzinfo` oder über das App-Menü. Ohne Box ausprobieren: `fritzinfo --demo`.
+Direkt aus dem Quellordner: `python3 -m fritzinfo`.
+
+## Einrichtung der FRITZ!Box
+
+1. **Benutzer:** System › FRITZ!Box-Benutzer – am besten einen eigenen Benutzer (z. B. `fritzinfo`)
+   mit dem Recht **„FRITZ!Box Einstellungen“** anlegen. Ohne dieses Recht gibt es keine
+   DOCSIS-Werte und keinen Onlinezähler.
+2. **TR-064:** Heimnetz › Netzwerk › Netzwerkeinstellungen › **„Zugriff für Anwendungen zulassen“** aktivieren.
+3. Für den Live-Durchsatz zusätzlich **„Statusinformationen über UPnP übertragen“** aktivieren
+   (sonst rechnet die App den Durchsatz aus den Zählern selbst aus).
+4. Onlinezähler: Internet › Online-Monitor › Onlinezähler muss aktiv sein.
+
+In der App: Menü › **Verbindung einrichten …** → Adresse (`fritz.box` oder `192.168.178.1`),
+Benutzer, Passwort. Das Passwort landet im GNOME-Schlüsselbund (libsecret), die übrigen
+Einstellungen in `~/.config/fritzinfo/config.json`.
+
+## Technik
+
+| Daten | Quelle |
+|---|---|
+| Verbindung, IP-Adressen, DNS, Box-Infos | TR-064 (`DeviceInfo`, `WANCommonInterfaceConfig`, `WANIPConnection`) |
+| Live-Durchsatz | IGD-UPnP `GetAddonInfos`, Fallback TR-064-Byte-Zähler |
+| LAN/WLAN-Geräte | TR-064 `Hosts` (Hostliste) + `WLANConfiguration:1–4` (Signal, Datenrate) |
+| DOCSIS | Weboberfläche `data.lua?page=docInfo` (Login über `login_sid.lua?version=2`, PBKDF2) |
+| Ereignisse | `data.lua?page=log`, Fallback TR-064 `GetDeviceLog` |
+| Onlinezähler | `data.lua?page=netCnt` |
+
+Die Weboberflächen-Seiten sind keine offizielle API und ändern sich gelegentlich mit FRITZ!OS-Updates.
+Die Parser sind deshalb tolerant gebaut. Falls etwas fehlt: Menü › **Rohdaten anzeigen (Diagnose)**
+zeigt, was die Box tatsächlich liefert – das hilft beim Anpassen.
+
+Fehlersuche mit Tracebacks im Terminal: `FRITZINFO_DEBUG=1 fritzinfo`
+
+### Entwicklung
+
+- `tools/mockbox.py` – simulierte FRITZ!Box (TR-064 mit Digest-Auth auf Port 49000, Weboberfläche auf 8080)
+  zum Testen ohne echte Box: `python3 tools/mockbox.py`, dann in der App `127.0.0.1:8080`,
+  Benutzer `andy`, Passwort `geheim`.
+- `tools/screenshot.py` – Screenshots aller Reiter im Demo-Modus.
+- `tools/make_icons.py` – erzeugt die Reiter-Icons.
+
+## Projektstruktur
+
+```
+fritzinfo/
+├── README.md, CHANGELOG.md, LICENSE
+├── install.sh            Installation (Fedora, Debian/Ubuntu, Arch, openSUSE)
+├── fritzinfo-launcher    Startskript
+├── data/                 Eintrag im Anwendungsmenü
+├── screenshots/          Bilder für diese README
+├── tools/                Simulierte Box, Screenshots, Icon-Generator
+└── fritzinfo/            Programm
+    ├── fritzbox.py       TR-064- und Weboberflächen-Client, Parser
+    ├── demo.py           Beispieldaten für --demo
+    ├── window.py, app.py Hauptfenster, Anwendungsstart
+    ├── dialogs.py        Verbindung einrichten, Rohdaten
+    ├── config.py         Einstellungen und Schlüsselbund
+    ├── widgets.py, util.py  Diagramme, Tabellen, Formatierung, Richtwerte
+    ├── pages/            ein Modul je Reiter
+    └── icons/            Reiter-Icons und App-Icon
+```
+
+### Richtwerte DOCSIS
+
+Die Farben (grün/gelb/rot) orientieren sich an üblichen Richtwerten der Kabelnetzbetreiber:
+Downstream-Pegel −7 … +15 dBmV, Upstream-Pegel 35 … 51 dBmV, MSE ≤ −33 dB, MER ≥ 35 dB.
+Sie ersetzen keine Messung durch den Netzbetreiber.
+
+FRITZ!Box ist eine Marke der FRITZ! GmbH. FritzInfo ist ein unabhängiges Projekt. Lizenz: MIT.

@@ -1,0 +1,164 @@
+"""Reiter „Internet“: Verbindungsstatus, Live-Durchsatz, Adressen, Box-Infos."""
+
+from datetime import datetime, timedelta
+
+from gi.repository import Gtk
+
+from ..util import (fmt_bits, fmt_bytes, fmt_duration, fmt_rate, de_num,
+                    q_ds_power, q_us_power, q_errors, worst, QUALITY_TEXT)
+from ..widgets import (Page, RateGraph, clear_box, group, info_row, legend, stat_tile,
+                       status_card, tile_row, DOWN_COLOR, UP_COLOR)
+
+ACCESS_TYPES = {
+    "cable": "Kabel (DOCSIS)", "docsis": "Kabel (DOCSIS)", "dsl": "DSL",
+    "fiber": "Glasfaser", "ethernet": "Ethernet / externes Modem", "lte": "Mobilfunk (LTE/5G)",
+    "umts": "Mobilfunk",
+}
+STATUS = {"Connected": "Verbunden", "Connecting": "Verbindung wird aufgebaut",
+          "Disconnected": "Getrennt", "Unconfigured": "Nicht eingerichtet",
+          "PendingDisconnect": "Wird getrennt"}
+
+
+def access_text(raw):
+    low = (raw or "").lower()
+    for k, v in ACCESS_TYPES.items():
+        if k in low:
+            return v
+    return raw or "–"
+
+
+class ConnectionPage(Page):
+    def __init__(self):
+        super().__init__(error_icon="network-offline-symbolic")
+        self.conn = None
+        self.docsis = None
+
+        self.status_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.content.append(self.status_holder)
+
+        # Live-Durchsatz (bleibt bestehen, wird alle 2 s gefüttert)
+        self.t_down = stat_tile("Download jetzt", "–", icon="go-down-symbolic")
+        self.t_up = stat_tile("Upload jetzt", "–", icon="go-up-symbolic")
+        self.t_rx = stat_tile("Empfangen (Sitzung)", "–")
+        self.t_tx = stat_tile("Gesendet (Sitzung)", "–")
+        self.graph = RateGraph()
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["card"])
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12,
+                        margin_bottom=10, margin_start=8, margin_end=12)
+        inner.append(self.graph)
+        card.append(inner)
+        live = group("Live-Durchsatz", suffix=legend([("Download", DOWN_COLOR), ("Upload", UP_COLOR)]))
+        live.add(tile_row([self.t_down, self.t_up, self.t_rx, self.t_tx], 2, 4))
+        spacer = Gtk.Box(height_request=12)
+        live.add(spacer)
+        live.add(card)
+        self.content.append(live)
+
+        self.details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        self.content.append(self.details)
+        self.docsis_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.content.append(self.docsis_holder)
+
+    # ------------------------------------------------------------------
+    def update(self, conn):
+        self.conn = conn
+        clear_box(self.status_holder)
+        clear_box(self.details)
+        c = conn
+        online = c.get("status") == "Connected"
+        since = ""
+        if c.get("uptime"):
+            start = datetime.now() - timedelta(seconds=c["uptime"])
+            since = f"Online seit {fmt_duration(c['uptime'])} (seit {start:%d.%m.%Y, %H:%M} Uhr)"
+        sub = " · ".join(x for x in (since, c.get("ipv4") and f"IPv4 {c['ipv4']}") if x)
+        self.status_holder.append(status_card(
+            "fritz-internet-symbolic" if online else "network-offline-symbolic",
+            f"{STATUS.get(c.get('status'), c.get('status') or 'Status unbekannt')} – "
+            f"{access_text(c.get('access_type'))}",
+            sub or None, "success" if online else "error"))
+
+        line = [
+            info_row("Zugangsart", access_text(c.get("access_type")), icon="fritz-docsis-symbolic"),
+            info_row("Leitung", "Synchronisiert" if c.get("physical_status") == "Up"
+                     else (c.get("physical_status") or "–"),
+                     css="success" if c.get("physical_status") == "Up" else "warning"),
+            info_row("Geschwindigkeit Download", fmt_bits(c.get("max_down")),
+                     subtitle="bereitgestellte Datenrate", icon="go-down-symbolic"),
+            info_row("Geschwindigkeit Upload", fmt_bits(c.get("max_up")),
+                     subtitle="bereitgestellte Datenrate", icon="go-up-symbolic"),
+            info_row("Verbindungsdauer", fmt_duration(c.get("uptime"))),
+        ]
+        if c.get("last_error") and c["last_error"] not in ("ERROR_NONE", ""):
+            line.append(info_row("Letzter Verbindungsfehler", c["last_error"], css="warning"))
+        self.details.append(group("Internetanschluss", rows=line))
+
+        addr = [info_row("Öffentliche IPv4-Adresse", c.get("ipv4"))]
+        if c.get("ipv6"):
+            addr.append(info_row("IPv6-Adresse", c["ipv6"]))
+        if c.get("ipv6_prefix"):
+            addr.append(info_row("IPv6-Präfix", c["ipv6_prefix"]))
+        if c.get("dns4"):
+            addr.append(info_row("DNS-Server (IPv4)", "\n".join(c["dns4"])))
+        if c.get("dns6"):
+            addr.append(info_row("DNS-Server (IPv6)", "\n".join(c["dns6"])))
+        self.details.append(group("Adressen", rows=addr))
+
+        box = [
+            info_row("Modell", c.get("model")),
+            info_row("FRITZ!OS", c.get("firmware")),
+            info_row("Laufzeit seit Neustart", fmt_duration(c.get("box_uptime"))),
+        ]
+        if c.get("serial"):
+            box.append(info_row("Seriennummer", c["serial"]))
+        self.details.append(group("FRITZ!Box", rows=box))
+        self._render_docsis()
+        self.show_content()
+
+    def set_docsis(self, docsis):
+        self.docsis = docsis
+        self._render_docsis()
+
+    def _render_docsis(self):
+        clear_box(self.docsis_holder)
+        d = self.docsis
+        if not d or not (d["ds"] or d["us"]):
+            return
+        ds, us = d["ds"], d["us"]
+
+        def count(chs):
+            parts = []
+            for ver in ("3.0", "3.1"):
+                n = sum(1 for c in chs if c["version"] == ver)
+                if n:
+                    parts.append(f"{n}× {ver}")
+            return " + ".join(parts) or "–"
+
+        dsp = [c["power"] for c in ds if c.get("power") is not None]
+        usp = [c["power"] for c in us if c.get("power") is not None]
+        nonc = sum(c.get("noncorr") or 0 for c in ds)
+        q = worst(*(q_ds_power(p) for p in dsp), *(q_us_power(p) for p in usp), q_errors(nonc))
+        rows = [
+            info_row("Gesamtbewertung", QUALITY_TEXT.get(q, "–"), css=q,
+                     subtitle="nach üblichen Richtwerten für Kabelanschlüsse"),
+            info_row("Downstream-Kanäle", count(ds)),
+            info_row("Upstream-Kanäle", count(us)),
+        ]
+        if dsp:
+            rows.append(info_row("Downstream-Pegel", f"{de_num(min(dsp))} … {de_num(max(dsp))} dBmV",
+                                 css=worst(*(q_ds_power(p) for p in dsp))))
+        if usp:
+            rows.append(info_row("Upstream-Pegel", f"{de_num(min(usp))} … {de_num(max(usp))} dBmV",
+                                 css=worst(*(q_us_power(p) for p in usp))))
+        rows.append(info_row("Nicht korrigierbare Fehler", f"{nonc:,}".replace(",", "."),
+                             css=q_errors(nonc)))
+        self.docsis_holder.append(group("DOCSIS-Kurzübersicht",
+                                        description="Details im Reiter „DOCSIS“", rows=rows))
+
+    # ------------------------------------------------------------------
+    def push_rates(self, r):
+        rx_bits, tx_bits = (r.get("rx_rate") or 0) * 8, (r.get("tx_rate") or 0) * 8
+        self.graph.push(rx_bits, tx_bits)
+        self.t_down.value_label.set_label(fmt_rate(r.get("rx_rate")))
+        self.t_up.value_label.set_label(fmt_rate(r.get("tx_rate")))
+        self.t_rx.value_label.set_label(fmt_bytes(r.get("rx_total")))
+        self.t_tx.value_label.set_label(fmt_bytes(r.get("tx_total")))

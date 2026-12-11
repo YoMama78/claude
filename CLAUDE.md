@@ -6,6 +6,7 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 
 - `tuya-led/` → `tuya-led/CHANGELOG.md` (Versionsnummer auch in `tuya_led/app.py`, `VERSION = "…"`)
 - `opendeck-tuya/` → `opendeck-tuya/CHANGELOG.md` (Version auch in `manifest.json`)
+- `fritzinfo/` → `fritzinfo/CHANGELOG.md` (Version auch in `fritzinfo/fritzinfo/__init__.py`, `VERSION = "…"`); bei sichtbaren Änderungen die Bilder in `fritzinfo/screenshots/` neu aufnehmen (`tools/screenshot.py`, Demo-Modus) und „Stand: Version x.y.z“ in `fritzinfo/README.md` anpassen
 
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
 
