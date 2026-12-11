@@ -66,8 +66,8 @@ Einstellungen in `~/.config/fritzinfo/config.json`.
 | Live-Durchsatz | IGD-UPnP `GetAddonInfos`, Fallback TR-064-Byte-Zähler |
 | LAN/WLAN-Geräte | TR-064 `Hosts` (Hostliste) + `WLANConfiguration:1–4` (Signal, Datenrate) |
 | DOCSIS | Weboberfläche `data.lua?page=docInfo` (Login über `login_sid.lua?version=2`, PBKDF2) |
-| Ereignisse | `data.lua?page=log`, Fallback TR-064 `GetDeviceLog` |
-| Onlinezähler | `data.lua?page=netCnt` |
+| Ereignisse | TR-064 `X_AVM-DE_GetDeviceLogPath`, Fallback `data.lua?page=log` und TR-064 `GetDeviceLog` |
+| Onlinezähler | `query.lua` (`inetstat:status/…`), Fallback `data.lua?page=netCnt` und `/api/v0` (FRITZ!OS 8.25+) |
 
 Die Weboberflächen-Seiten sind keine offizielle API und ändern sich gelegentlich mit FRITZ!OS-Updates.
 Die Parser sind deshalb tolerant gebaut. Falls etwas fehlt: Menü › **Rohdaten anzeigen (Diagnose)**

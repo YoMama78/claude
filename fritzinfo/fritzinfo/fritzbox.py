@@ -304,6 +304,41 @@ class FritzBox:
                     return js
         raise FritzError(f"Die Weboberfläche lieferte für „{page}“ keine Daten ({last_err}).")
 
+    def query_lua(self, paths: dict) -> dict:
+        """ctlmgr-Werte über /query.lua (alte, aber weiter unterstützte Schnittstelle;
+        nutzt auch fritzconnection, z. B. für CPU-Temperaturen)."""
+        with self._web_lock:
+            for attempt in range(2):
+                sid = self._session(renew=attempt > 0)
+                params = {"sid": sid, **paths}
+                text = self._request(f"{self.web_base}/query.lua?{urllib.parse.urlencode(params)}",
+                                     timeout=WEB_TIMEOUT)
+                try:
+                    return json.loads(text)
+                except ValueError:
+                    continue
+        raise FritzError("query.lua lieferte kein JSON")
+
+    def _usage_query_lua(self) -> dict:
+        fields = ("BytesSentHigh", "BytesSentLow", "BytesReceivedHigh", "BytesReceivedLow",
+                  "PhyConnTimeOutgoing", "OutgoingCalls")
+        paths = {f"{per}_{f}": f"inetstat:status/{per}/{f}"
+                 for per, _ in PERIODS for f in fields}
+        js = self.query_lua(paths)
+        data = {}
+        for per, _ in PERIODS:
+            d = {f: js.get(f"{per}_{f}", "") for f in fields}
+            if not any(str(d[f]).strip() for f in fields[:4]):
+                continue
+            secs = _int(d["PhyConnTimeOutgoing"], None)
+            data[per] = {
+                "BytesSentHigh": d["BytesSentHigh"], "BytesSentLow": d["BytesSentLow"],
+                "BytesReceivedHigh": d["BytesReceivedHigh"], "BytesReceivedLow": d["BytesReceivedLow"],
+                "OnlineTime": None if secs is None else secs // 60,   # Minuten
+                "Connections": d["OutgoingCalls"],
+            }
+        return {"js": js, "data": data}
+
     def rest_get(self, path: str):
         """REST-Schnittstelle der neuen Weboberfläche (FRITZ!OS 8, /api/v0/…)."""
         with self._web_lock:
@@ -490,6 +525,23 @@ class FritzBox:
 
     # ---------------------------------------------------------- Ereignisse
     def get_events(self) -> list[dict]:
+        # 1. TR-064 X_AVM-DE_GetDeviceLogPath: offiziell, strukturiert mit Gruppe und ID
+        #    (so macht es auch fritzconnection).
+        try:
+            path = self.call("DeviceInfo:1", "X_AVM-DE_GetDeviceLogPath")["NewDeviceLogPath"]
+            xml = self._request(self.tr64_base + path)
+            events = parse_log_xml(xml)
+            if events:
+                self.raw["Ereignisse"] = {"quelle": "TR-064 DeviceLogPath", "anzahl": len(events),
+                                          "beispiel": xml[:1500]}
+                return events
+        except (NotSupported, KeyError, ET.ParseError):
+            pass
+        except AuthError:
+            raise
+        except FritzError:
+            pass
+        # 2. Weboberfläche, 3. TR-064 GetDeviceLog (Text ohne Kategorien)
         try:
             js = self.data_lua("log", filter="all")
             self.raw["Ereignisse"] = js
@@ -509,6 +561,18 @@ class FritzBox:
         """Onlinezähler. Bis FRITZ!OS 8.2x über data.lua (page=netCnt); neuere Versionen
         laden ihn über /api/v0 – dafür werden bekannte Kandidaten der Reihe nach probiert."""
         tried = {}
+        try:
+            q = self._usage_query_lua()
+            tried["query.lua inetstat:status"] = q["js"]
+            result = parse_netcnt(q["data"])
+            if result["periods"]:
+                result["source"] = "query.lua"
+                self.raw["Verbrauch"] = tried
+                return result
+        except AuthError:
+            raise
+        except FritzError as e:
+            tried["query.lua inetstat:status"] = str(e)
         try:
             js = self.data_lua("netCnt")
             result = parse_netcnt(js.get("data", js))
@@ -650,6 +714,22 @@ def parse_log(data) -> list[dict]:
                     "text": str(msg), "group": group,
                     "category": LOG_GROUPS.get(group, group.capitalize() or "System"),
                     "code": str(code)})
+    return out
+
+
+def parse_log_xml(xml_text: str) -> list[dict]:
+    """<DeviceLog><Event><id/><group/><date/><time/><msg/></Event>…</DeviceLog>"""
+    root = ET.fromstring(xml_text)
+    out = []
+    for ev in root.iter():
+        if _tag(ev) != "Event":
+            continue
+        f = {_tag(c): (c.text or "").strip() for c in ev}
+        group = f.get("group", "")
+        out.append({"dt": _parse_dt(f.get("date", ""), f.get("time", "")), "date": f.get("date", ""),
+                    "time": f.get("time", ""), "text": f.get("msg", ""), "group": group,
+                    "category": LOG_GROUPS.get(group, group.capitalize() or guess_category(f.get("msg", ""))),
+                    "code": f.get("id", "")})
     return out
 
 

@@ -2,6 +2,12 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.3] – 2026-12-11
+
+### Neu
+- Verbrauch: Der Onlinezähler wird zuerst über `query.lua` gelesen (ctlmgr-Werte `inetstat:status/…`). Diese alte Schnittstelle nutzt auch das Python-Paket fritzconnection noch. Damit soll der Onlinezähler auch unter FRITZ!OS 8.25 wieder erscheinen, jetzt mit Onlinezeit und Anzahl der Verbindungen. Danach probiert die App `data.lua` und `/api/v0`.
+- Ereignisse: Das Protokoll kommt jetzt bevorzugt über den offiziellen TR-064-Weg `X_AVM-DE_GetDeviceLogPath` (wie bei fritzconnection) – mit Kategorie und Ereignisnummer, unabhängig von Änderungen an der Weboberfläche.
+
 ## [1.0.2] – 2026-12-11
 
 ### Behoben

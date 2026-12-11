@@ -24,6 +24,7 @@ IGDDESC = """<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0">
 ACTIONS = {
     ("DeviceInfo", "GetInfo"): {"NewModelName": "FRITZ!Box 6591 Cable", "NewSoftwareVersion": "161.08.03",
                                 "NewSerialNumber": "MOCK1", "NewUpTime": "500000", "NewHardwareVersion": "FRITZ!Box 6591 Cable"},
+    ("DeviceInfo", "X_AVM-DE_GetDeviceLogPath"): {"NewDeviceLogPath": "/devicelog.lua?sid=x"},
     ("DeviceInfo", "GetDeviceLog"): {"NewDeviceLog": "11.12.26 14:00:01 Internetverbindung wurde erfolgreich hergestellt.\n11.12.26 13:58:44 WLAN-Gerät angemeldet."},
     ("WANCommonInterfaceConfig", "GetCommonLinkProperties"): {"NewWANAccessType": "X_AVM-DE_Cable",
         "NewLayer1UpstreamMaxBitRate": "50000000", "NewLayer1DownstreamMaxBitRate": "1000000000", "NewPhysicalLinkStatus": "Up"},
@@ -77,6 +78,8 @@ class TR64(BaseHTTPRequestHandler):
             return self._send(200, IGDDESC)
         if self.path.startswith("/devicehostlist.lua"):
             return self._send(200, HOSTS)
+        if self.path.startswith("/devicelog.lua"):
+            return self._send(200, '<?xml version="1.0"?><DeviceLog><Event><id>23</id><group>net</group><date>11.12.26</date><time>20:59:01</time><msg>Internetverbindung &amp; IPv6 hergestellt.</msg></Event><Event><id>501</id><group>wlan</group><date>11.12.26</date><time>20:10:00</time><msg>WLAN-Gerät angemeldet.</msg></Event></DeviceLog>')
         if self.path.startswith("/wlandevicelist.lua"):
             return self._send(200, WLANDEV)
         self._send(404, "")
@@ -105,6 +108,20 @@ class TR64(BaseHTTPRequestHandler):
 
 class Web(TR64):
     def do_GET(self):
+        if self.path.startswith("/query.lua"):
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query))
+            if q.pop("sid", None) != SID:
+                return self._send(403, "")
+            vals = {"Today": (0, 1_500_000_000, 1, 300_000_000, 52_200, 1),
+                    "ThisMonth": (5, 0, 40, 0, 950_000, 3)} if NETCNT_MODE == "query" else {}
+            names = ["BytesSentHigh", "BytesSentLow", "BytesReceivedHigh", "BytesReceivedLow",
+                     "PhyConnTimeOutgoing", "OutgoingCalls"]
+            out = {}
+            for alias, path in q.items():
+                per, field = path.split("/")[1:3]
+                v = vals.get(per)
+                out[alias] = str(v[names.index(field)]) if v else ""
+            return self._send(200, json.dumps(out), "application/json")
         if self.path.startswith("/api/v0/"):
             if self.headers.get("AUTHORIZATION") != f"AVM-SID {SID}":
                 return self._send(401, "")
