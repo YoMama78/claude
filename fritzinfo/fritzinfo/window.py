@@ -2,7 +2,7 @@
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
-from . import config
+from . import config, theme
 from .dialogs import RawDataDialog, SetupDialog
 from .fritzbox import AuthError, FritzBox
 from .pages.connection import ConnectionPage
@@ -65,6 +65,12 @@ class MainWindow(Adw.ApplicationWindow):
         sec1.append("Verbindung einrichten …", "win.setup")
         sec1.append("Demo-Modus", "win.demo")
         menu.append_section(None, sec1)
+        design = Gio.Menu()
+        for key, title in theme.THEMES.items():
+            design.append(title, f"app.theme::{key}")
+        look = Gio.Menu()
+        look.append_submenu("Design", design)
+        menu.append_section(None, look)
         sec2 = Gio.Menu()
         sec2.append("Rohdaten anzeigen (Diagnose)", "win.raw")
         menu.append_section(None, sec2)

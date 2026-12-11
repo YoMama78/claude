@@ -5,12 +5,13 @@ from collections import deque
 
 from gi.repository import Adw, Gtk, Pango, PangoCairo
 
+from . import theme
 from .util import fmt_bits
 
-DOWN_COLOR = (0.18, 0.76, 0.49)   # grün
-UP_COLOR = (0.21, 0.52, 0.89)     # blau
-QUALITY_RGB = {"success": (0.18, 0.76, 0.49), "warning": (0.90, 0.65, 0.04),
-               "error": (0.88, 0.11, 0.14), None: (0.55, 0.55, 0.6)}
+# Farben sind Schlüssel der aktiven Palette (theme.py), damit ein Designwechsel wirkt.
+DOWN_COLOR = "down"
+UP_COLOR = "up"
+QUALITY_RGB = {"success": "green", "warning": "warn", "error": "red", None: "neutral"}
 
 
 def label(text="", css=(), xalign=0.0, wrap=False, selectable=False, ellipsize=False):
@@ -311,15 +312,15 @@ class RateGraph(Gtk.DrawingArea):
             cr.line_to(left + pw, top + ph)
             cr.line_to(left + pw - (n - 1) * step, top + ph)
             cr.close_path()
-            cr.set_source_rgba(*DOWN_COLOR, 0.22)
+            cr.set_source_rgba(*theme.rgb(DOWN_COLOR), 0.22)
             cr.fill()
             path(self.rx)
-            cr.set_source_rgb(*DOWN_COLOR)
+            cr.set_source_rgb(*theme.rgb(DOWN_COLOR))
             cr.set_line_width(2)
             cr.stroke()
         if len(self.tx) > 1:
             path(self.tx)
-            cr.set_source_rgb(*UP_COLOR)
+            cr.set_source_rgb(*theme.rgb(UP_COLOR))
             cr.set_line_width(2)
             cr.stroke()
         if len(self.rx) <= 1:
@@ -380,7 +381,7 @@ class BarChart(Gtk.DrawingArea):
             cr.line_to(left + pw, ypos(0) + 0.5)
             cr.stroke()
         for ref, col in self.refs:
-            cr.set_source_rgba(*col, 0.8)
+            cr.set_source_rgba(*theme.rgb(col), 0.8)
             cr.set_dash([4, 4])
             cr.move_to(left, ypos(ref) + 0.5)
             cr.line_to(left + pw, ypos(ref) + 0.5)
@@ -405,7 +406,7 @@ class BarChart(Gtk.DrawingArea):
                 x = x0 + s * bw
                 r = min(3, bw / 3)
                 _round_rect(cr, x, y1, max(bw - 1, 1), max(y0 - y1, 1), r)
-                cr.set_source_rgb(*col)
+                cr.set_source_rgb(*theme.rgb(col))
                 cr.fill()
                 if self.show_values and n <= 8:
                     _text(self, cr, self.value_fmt(v), x + bw / 2, y1 - 2, align=0.5,
@@ -432,7 +433,7 @@ def legend(items):
 
         def draw(_a, cr, w, h, rgb=rgb):
             cr.arc(w / 2, h / 2, min(w, h) / 2, 0, 2 * math.pi)
-            cr.set_source_rgb(*rgb)
+            cr.set_source_rgb(*theme.rgb(rgb))
             cr.fill()
 
         dot.set_draw_func(draw)
@@ -484,7 +485,7 @@ class LineChart(Gtk.DrawingArea):
                   alpha=0.55, size=8)
             v += step
         for ref, col in self.refs:
-            cr.set_source_rgba(*col, 0.8)
+            cr.set_source_rgba(*theme.rgb(col), 0.8)
             cr.set_dash([4, 4])
             cr.move_to(left, ypos(ref) + 0.5)
             cr.line_to(left + pw, ypos(ref) + 0.5)
@@ -502,12 +503,12 @@ class LineChart(Gtk.DrawingArea):
                     cr.line_to(x, y)
                 cr.line_to(pts[-1][0], top + ph)
                 cr.close_path()
-                cr.set_source_rgba(*col, 0.18)
+                cr.set_source_rgba(*theme.rgb(col), 0.18)
                 cr.fill()
             cr.move_to(*pts[0])
             for x, y in pts[1:]:
                 cr.line_to(x, y)
-            cr.set_source_rgb(*col)
+            cr.set_source_rgb(*theme.rgb(col))
             cr.set_line_width(2)
             cr.stroke()
 
@@ -531,6 +532,8 @@ def level_row(title, fraction, text, subtitle=None, css=None):
     bar.remove_offset_value("low")
     bar.remove_offset_value("high")
     bar.remove_offset_value("full")
+    if css in ("warning", "error"):
+        bar.add_css_class(css)
     box.append(bar)
     box.append(label(text, css=("numeric", css), xalign=1.0))
     row.add_suffix(box)

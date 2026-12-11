@@ -13,7 +13,11 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 | **System** | | |
 | ![System](screenshots/system.png) | | |
 
-Stand: Version 1.1.0 (Demo-Modus, Beispieldaten)
+**Designs** Hell, Dunkel und Gruvbox:
+
+![Designs](screenshots/designs.png)
+
+Stand: Version 1.2.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
@@ -29,6 +33,13 @@ Stand: Version 1.1.0 (Demo-Modus, Beispieldaten)
 | 🔲 Chip | **System** | CPU-Temperatur und -Auslastung mit Verlauf, Taktfrequenz, Arbeitsspeicher (belegt, Cache, frei) sowie interner Speicher und USB-Speicher mit Belegung |
 
 Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand.
+
+## Designs
+
+Über Menü › **Design** wählst du **Hell**, **Dunkel** oder **Gruvbox** (Standard) – dieselben
+Paletten wie in der LED-Steuerung. Auch die Diagramme übernehmen die Farben. Die Wahl wird in
+`~/.config/fritzinfo/config.json` gespeichert. Im Gruvbox-Design ist die Warnfarbe Orange,
+damit sie sich vom Gruvbox-Grün klar abhebt.
 
 ## Installation
 
@@ -108,6 +119,7 @@ fritzinfo/
     ├── dialogs.py        Verbindung einrichten, Rohdaten
     ├── config.py         Einstellungen und Schlüsselbund
     ├── widgets.py, util.py  Diagramme, Tabellen, Formatierung, Richtwerte
+    ├── theme.py          Designs Hell, Dunkel, Gruvbox
     ├── pages/            ein Modul je Reiter
     └── icons/            Reiter-Icons und App-Icon
 ```

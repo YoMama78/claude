@@ -6,7 +6,8 @@ from pathlib import Path
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fritzinfo"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-DEFAULTS = {"host": "fritz.box", "user": "", "interval": 60, "save_password": True}
+DEFAULTS = {"host": "fritz.box", "user": "", "interval": 60, "save_password": True,
+            "theme": "gruvbox"}
 
 try:
     import gi
@@ -34,6 +35,12 @@ def save(cfg: dict):
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     data = {k: cfg.get(k, v) for k, v in DEFAULTS.items()}
     CONFIG_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def save_setting(key: str, value):
+    cfg = load()
+    cfg[key] = value
+    save(cfg)
 
 
 def keyring_available() -> bool:

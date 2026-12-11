@@ -2,6 +2,16 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.0] – 2026-12-11
+
+### Neu
+- Designs **Hell**, **Dunkel** und **Gruvbox** (Standard) über Menü › Design – mit denselben Paletten wie in der LED-Steuerung. Der Wechsel wirkt sofort, auch in allen Diagrammen, und wird gespeichert.
+
+### Geändert
+- Diagramme und Ampelfarben (DOCSIS-Pegel, Durchsatz, Onlinezähler, Temperatur, Arbeitsspeicher) kommen jetzt aus dem aktiven Design. Im Gruvbox-Design ist „Grenzwertig“ orange statt gelb, damit es sich vom Gruvbox-Grün klar unterscheidet.
+- Die Farben haben jetzt Vorrang vor einem eigenen `~/.config/gtk-4.0/gtk.css`.
+- Screenshots im Gruvbox-Design neu aufgenommen, neues Vergleichsbild `designs.png`.
+
 ## [1.1.1] – 2026-12-11
 
 ### Behoben

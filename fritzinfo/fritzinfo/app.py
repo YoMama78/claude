@@ -7,16 +7,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, VERSION  # noqa: E402
+from . import APP_ID, VERSION, config, theme  # noqa: E402
 
 ICON_DIR = Path(__file__).resolve().parent / "icons"
-CSS = """
-image.success { color: @success_color; }
-image.warning { color: @warning_color; }
-image.error { color: @error_color; }
-"""
 
 
 class FritzInfoApp(Adw.Application):
@@ -28,12 +23,18 @@ class FritzInfoApp(Adw.Application):
     def _on_startup(self, _app):
         display = Gdk.Display.get_default()
         Gtk.IconTheme.get_for_display(display).add_search_path(str(ICON_DIR))
-        css = Gtk.CssProvider()
-        if hasattr(css, "load_from_string"):
-            css.load_from_string(CSS)
-        else:
-            css.load_from_data(CSS.encode())
-        Gtk.StyleContext.add_provider_for_display(display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # Design: Gruvbox (Standard), Dunkel oder Hell – wie in der LED-Steuerung.
+        # Über USER-Priorität, damit ein eigenes ~/.config/gtk-4.0/gtk.css nicht dazwischenfunkt.
+        name = theme.set_theme(config.load().get("theme", theme.DEFAULT))
+        self._apply_scheme()
+        self._css = Gtk.CssProvider()
+        self._load_css()
+        Gtk.StyleContext.add_provider_for_display(display, self._css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        act = Gio.SimpleAction.new_stateful("theme", GLib.VariantType.new("s"),
+                                            GLib.Variant("s", name))
+        act.connect("change-state", self._on_theme)
+        self.add_action(act)
         for name, accels, cb in (
             ("about", [], self._about),
             ("quit", ["<Ctrl>q"], lambda *_: self.quit()),
@@ -45,6 +46,35 @@ class FritzInfoApp(Adw.Application):
                 self.set_accels_for_action(f"app.{name}", accels)
         self.set_accels_for_action("win.refresh", ["F5", "<Ctrl>r"])
         self.set_accels_for_action("window.close", ["<Ctrl>w"])
+
+    def _load_css(self):
+        text = theme.css()
+        if hasattr(self._css, "load_from_string"):
+            self._css.load_from_string(text)
+        else:
+            self._css.load_from_data(text.encode())
+
+    @staticmethod
+    def _apply_scheme():
+        Adw.StyleManager.get_default().set_color_scheme(
+            Adw.ColorScheme.FORCE_DARK if theme.is_dark() else Adw.ColorScheme.FORCE_LIGHT)
+
+    def _on_theme(self, action, value):
+        name = theme.set_theme(value.get_string())
+        action.set_state(GLib.Variant("s", name))
+        config.save_setting("theme", name)
+        self._apply_scheme()
+        self._load_css()
+
+        def redraw(widget):  # Diagramme mit den neuen Farben neu zeichnen
+            if isinstance(widget, Gtk.DrawingArea):
+                widget.queue_draw()
+            child = widget.get_first_child()
+            while child is not None:
+                redraw(child)
+                child = child.get_next_sibling()
+        for win in self.get_windows():
+            redraw(win)
 
     def do_activate(self):
         win = self.get_active_window()

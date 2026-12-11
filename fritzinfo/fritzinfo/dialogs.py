@@ -101,7 +101,8 @@ class SetupDialog(Adw.Dialog):
             self.button.set_sensitive(True)
             old_host, old_user = self.cfg.get("host"), self.cfg.get("user")
             self.cfg.update(host=host, user=user, interval=int(self.interval.get_value()),
-                            save_password=self.remember.get_active())
+                            save_password=self.remember.get_active(),
+                            theme=config.load().get("theme", config.DEFAULTS["theme"]))
             config.save(self.cfg)
             if self.remember.get_active():
                 if (old_host, old_user) != (host, user):

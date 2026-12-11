@@ -8,6 +8,8 @@ from fritzinfo.app import FritzInfoApp
 
 outdir = sys.argv[1]
 width = int(sys.argv[2]) if len(sys.argv) > 2 else 1060
+design = sys.argv[3] if len(sys.argv) > 3 else "gruvbox"   # light | dark | gruvbox
+only = sys.argv[4].split(",") if len(sys.argv) > 4 else None
 tabs = ["internet", "docsis", "lan", "wlan", "events", "usage", "system", "internet"]
 app = FritzInfoApp(demo=True)
 
@@ -22,7 +24,8 @@ def shot(win, name):
 def run():
     win = app.get_active_window()
     win.set_default_size(width, 900)
-    seq = list(tabs)
+    app.activate_action("theme", GLib.Variant("s", design))
+    seq = list(only or tabs)
     def step():
         if not seq:
             app.quit(); return False

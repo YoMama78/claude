@@ -6,9 +6,9 @@ from ..util import de_num, fmt_bytes, GOOD, WARN, BAD
 from ..widgets import (Page, LineChart, chart_card, clear_box, group, label,
                        legend, level_row, stat_tile, tile_row, UP_COLOR)
 
-TEMP_COLOR = (0.93, 0.45, 0.20)
-CPU_COLOR = (0.56, 0.35, 0.85)
-CACHE_COLOR = (0.55, 0.55, 0.6)
+TEMP_COLOR = "orange"
+CPU_COLOR = "purple"
+CACHE_COLOR = "neutral"
 
 
 def q_temp(t):
