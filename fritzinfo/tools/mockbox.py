@@ -1,6 +1,10 @@
 """Simulierte FRITZ!Box für Tests: TR-064 mit Digest-Auth (Port 49000) und
 Weboberfläche mit PBKDF2-Login (Port 8080). Nur für Entwicklung."""
-import hashlib, json, re, threading, urllib.parse
+import hashlib, json, os, re, threading, time, urllib.parse
+
+NETCNT_DELAY = float(os.environ.get("MOCK_NETCNT_DELAY", "0"))  # langsame Box simulieren
+ACTIVE = {"n": 0, "max": 0}
+LOCK = threading.Lock()
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 USER, PW = "andy", "geheim"
@@ -114,6 +118,19 @@ class Web(TR64):
         if self.path == "/data.lua":
             if form.get("sid") != SID:
                 return self._send(200, "<!DOCTYPE html><html>login</html>", "text/html")
+            with LOCK:
+                ACTIVE["n"] += 1
+                ACTIVE["max"] = max(ACTIVE["max"], ACTIVE["n"])
+            try:
+                if form.get("page") == "netCnt" and NETCNT_DELAY:
+                    time.sleep(NETCNT_DELAY)
+                elif form.get("page") != "netCnt":
+                    time.sleep(0.3)
+            finally:
+                with LOCK:
+                    ACTIVE["n"] -= 1
+            if form.get("page") == "maxpar":
+                return self._send(200, json.dumps({"max": ACTIVE["max"]}), "application/json")
             page = {"docInfo": DOCINFO, "log": LOG, "netCnt": NETCNT}.get(form.get("page"))
             return self._send(200, json.dumps(page or {"data": {}}), "application/json")
         self._send(404, "")

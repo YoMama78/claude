@@ -2,6 +2,15 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.1] – 2026-12-11
+
+### Behoben
+- Verbrauch: Der Onlinezähler brach mit „Keine Antwort … timed out“ ab. Die App fragt die Seiten der Weboberfläche (DOCSIS, Ereignisse, Onlinezähler) jetzt nacheinander statt gleichzeitig ab, wartet bis zu 45 Sekunden und versucht es bei einer Zeitüberschreitung einmal erneut.
+
+### Geändert
+- Verbrauch: Ist der Onlinezähler nicht erreichbar, bleibt das Live-Datenvolumen der laufenden Verbindung trotzdem sichtbar; der Fehler steht oben mit „Erneut versuchen“.
+- Fehlermeldungen bei Zeitüberschreitung nennen jetzt die Wartezeit und die betroffene Seite.
+
 ## [1.0.0] – 2026-12-11
 
 ### Neu

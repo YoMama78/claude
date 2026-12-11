@@ -1,6 +1,6 @@
 """Reiter „Verbrauch“: Onlinezähler und Datenvolumen der laufenden Verbindung."""
 
-from gi.repository import Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from ..util import fmt_bytes, fmt_online, fmt_rate
 from ..widgets import (Page, BarChart, clear_box, group, info_row, label, legend,
@@ -30,6 +30,7 @@ class UsagePage(Page):
             "Abrechnungsdaten deines Anbieters abweichen.", css=("caption", "dim-label"), wrap=True))
 
     def update(self, usage):
+        self._error_shown = False
         clear_box(self.body)
         periods = usage.get("periods") or []
         if not periods:
@@ -77,6 +78,25 @@ class UsagePage(Page):
             rows.append(r)
         g.add(table(cols, rows))
         self.body.append(g)
+        self.show_content()
+
+    def show_error(self, err):
+        """Fehler des Onlinezählers nur im oberen Bereich zeigen – das Live-Datenvolumen
+        der laufenden Verbindung kommt über TR-064 und bleibt sichtbar."""
+        if self.loaded and self.body.get_first_child() and not getattr(self, "_error_shown", False):
+            super().show_error(err)
+            return
+        clear_box(self.body)
+        self._error_shown = True
+        st = Adw.StatusPage(icon_name="fritz-usage-symbolic", title="Onlinezähler nicht verfügbar",
+                            description=GLib.markup_escape_text(str(err)))
+        st.add_css_class("compact")
+        btn = Gtk.Button(label="Erneut versuchen", halign=Gtk.Align.CENTER)
+        btn.add_css_class("pill")
+        btn.add_css_class("suggested-action")
+        btn.connect("clicked", lambda *_: self.on_retry and self.on_retry())
+        st.set_child(btn)
+        self.body.append(st)
         self.show_content()
 
     def push_rates(self, r):

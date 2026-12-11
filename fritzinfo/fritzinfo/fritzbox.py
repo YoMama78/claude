@@ -29,10 +29,15 @@ from xml.sax.saxutils import escape
 TR064_PORT = 49000
 DSLFORUM = "urn:dslforum-org:service:"
 EMPTY_SID = "0" * 16
+WEB_TIMEOUT = 45  # Seiten der Weboberfläche (z. B. Onlinezähler) brauchen teils lange
 
 
 class FritzError(Exception):
     """Allgemeiner Fehler bei der Kommunikation mit der FRITZ!Box."""
+
+
+class FritzTimeout(FritzError):
+    """Die Box hat nicht rechtzeitig geantwortet."""
 
 
 class AuthError(FritzError):
@@ -88,6 +93,8 @@ class FritzBox:
         self._sid: str | None = None
         self._sid_lock = threading.Lock()
         self._rate_sample = None
+        # Die Weboberfläche verträgt parallele Anfragen schlecht -> nacheinander.
+        self._web_lock = threading.Lock()
         self.raw: dict[str, object] = {}  # letzte Rohdaten je Bereich (Diagnose)
 
     # ------------------------------------------------------------------ HTTP
@@ -118,10 +125,11 @@ class FritzBox:
             self._local.user = (self.user, self.password)
         return op
 
-    def _request(self, url: str, data: bytes | None = None, headers=None) -> str:
+    def _request(self, url: str, data: bytes | None = None, headers=None, timeout=None) -> str:
         req = urllib.request.Request(url, data=data, headers=headers or {})
+        timeout = timeout or self.timeout
         try:
-            with self._opener().open(req, timeout=self.timeout) as resp:
+            with self._opener().open(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace") if e.fp else ""
@@ -140,8 +148,12 @@ class FritzBox:
                 raise FritzError(f"TR-064-Fehler {code}: {desc}") from None
             raise FritzError(f"HTTP-Fehler {e.code} bei {url}") from None
         except urllib.error.URLError as e:
+            if isinstance(e.reason, TimeoutError):
+                raise FritzTimeout(f"Keine Antwort von „{self.host}“ innerhalb von {timeout:.0f} s.") from None
             raise FritzError(f"FRITZ!Box unter „{self.host}“ nicht erreichbar: {e.reason}") from None
-        except (TimeoutError, OSError) as e:
+        except TimeoutError:
+            raise FritzTimeout(f"Keine Antwort von „{self.host}“ innerhalb von {timeout:.0f} s.") from None
+        except OSError as e:
             raise FritzError(f"Keine Antwort von „{self.host}“: {e}") from None
 
     # --------------------------------------------------------------- TR-064
@@ -211,10 +223,10 @@ class FritzBox:
             return {}
 
     # ------------------------------------------------------------ Web-Login
-    def _http(self, url: str, form: dict | None = None) -> str:
+    def _http(self, url: str, form: dict | None = None, timeout=None) -> str:
         data = urllib.parse.urlencode(form).encode() if form is not None else None
         headers = {"Content-Type": "application/x-www-form-urlencoded"} if form else {}
-        return self._request(url, data, headers)
+        return self._request(url, data, headers, timeout=timeout)
 
     def users(self) -> list[tuple[str, bool]]:
         root = ET.fromstring(self._http(f"{self.web_base}/login_sid.lua?version=2"))
@@ -260,20 +272,34 @@ class FritzBox:
             return self._sid
 
     def data_lua(self, page: str, **params) -> dict:
-        last_err = None
-        for attempt in range(2):
-            sid = self._session(renew=attempt > 0)
-            form = {"xhr": "1", "sid": sid, "lang": "de", "page": page,
-                    "xhrId": "all", "no_sidrenew": ""}
-            form.update({k: str(v) for k, v in params.items()})
-            text = self._http(f"{self.web_base}/data.lua", form)
-            try:
-                js = json.loads(text)
-            except ValueError as e:  # HTML-Loginseite = Sitzung abgelaufen
-                last_err = e
-                continue
-            if isinstance(js, dict):
-                return js
+        """Seite der Weboberfläche als JSON. Anfragen laufen nacheinander, bei
+        Zeitüberschreitung wird einmal wiederholt, bei abgelaufener Sitzung neu angemeldet."""
+        with self._web_lock:
+            last_err = None
+            renew = timeouts = 0
+            for _attempt in range(4):
+                sid = self._session(renew=renew > 0)
+                form = {"xhr": "1", "sid": sid, "lang": "de", "page": page,
+                        "xhrId": "all", "no_sidrenew": ""}
+                form.update({k: str(v) for k, v in params.items()})
+                try:
+                    text = self._http(f"{self.web_base}/data.lua", form, timeout=WEB_TIMEOUT)
+                except FritzTimeout as e:
+                    timeouts += 1
+                    last_err = e
+                    if timeouts > 1:
+                        raise FritzTimeout(f"{e} (Seite „{page}“, zweimal versucht)") from None
+                    continue
+                try:
+                    js = json.loads(text)
+                except ValueError as e:  # HTML-Loginseite = Sitzung abgelaufen
+                    last_err = e
+                    renew += 1
+                    if renew > 1:
+                        break
+                    continue
+                if isinstance(js, dict):
+                    return js
         raise FritzError(f"Die Weboberfläche lieferte für „{page}“ keine Daten ({last_err}).")
 
     # -------------------------------------------------------------- Ablauf
