@@ -2,6 +2,15 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.2] – 2026-12-11
+
+### Behoben
+- Verbrauch: Statt „Expecting value: line 1 column 1“ erscheint jetzt eine verständliche Meldung. Ursache: FRITZ!OS 8.25 liefert den Onlinezähler über die alte Seite `data.lua?page=netCnt` nicht mehr aus.
+
+### Neu
+- Verbrauch: Liefert die alte Seite keine Daten, probiert die App die REST-Schnittstelle der neuen Weboberfläche (`/api/v0/…`) mit mehreren möglichen Pfaden und erkennt dabei auch andere Datenformate.
+- Rohdaten-Ansicht: zeigt für den Onlinezähler jeden probierten Weg mit Ergebnis sowie Antworten der Box, die kein JSON waren – als Grundlage für die Anpassung an neue FRITZ!OS-Versionen.
+
 ## [1.0.1] – 2026-12-11
 
 ### Behoben

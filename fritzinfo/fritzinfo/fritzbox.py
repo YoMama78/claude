@@ -292,8 +292,10 @@ class FritzBox:
                     continue
                 try:
                     js = json.loads(text)
-                except ValueError as e:  # HTML-Loginseite = Sitzung abgelaufen
-                    last_err = e
+                except ValueError:  # HTML-Loginseite = Sitzung abgelaufen, oder Seite umgebaut
+                    snippet = text.strip()[:2000]
+                    self.raw.setdefault("Antworten ohne JSON", {})[page] = snippet or "(leere Antwort)"
+                    last_err = "leere Antwort" if not snippet else "HTML statt JSON"
                     renew += 1
                     if renew > 1:
                         break
@@ -301,6 +303,26 @@ class FritzBox:
                 if isinstance(js, dict):
                     return js
         raise FritzError(f"Die Weboberfläche lieferte für „{page}“ keine Daten ({last_err}).")
+
+    def rest_get(self, path: str):
+        """REST-Schnittstelle der neuen Weboberfläche (FRITZ!OS 8, /api/v0/…)."""
+        with self._web_lock:
+            for attempt in range(2):
+                sid = self._session(renew=attempt > 0)
+                try:
+                    text = self._request(f"{self.web_base}/api/v0/{path.lstrip('/')}",
+                                         headers={"AUTHORIZATION": f"AVM-SID {sid}",
+                                                  "Accept": "application/json"},
+                                         timeout=WEB_TIMEOUT)
+                except AuthError:
+                    if attempt == 0:
+                        continue
+                    raise
+                try:
+                    return json.loads(text)
+                except ValueError:
+                    raise FritzError(f"/api/v0/{path} lieferte kein JSON") from None
+        raise FritzError(f"/api/v0/{path}: Anmeldung abgelehnt")
 
     # -------------------------------------------------------------- Ablauf
     def connect(self):
@@ -484,9 +506,37 @@ class FritzBox:
 
     # --------------------------------------------------------- Onlinezähler
     def get_usage(self) -> dict:
-        js = self.data_lua("netCnt")
-        self.raw["Verbrauch"] = js
-        return parse_netcnt(js.get("data", js))
+        """Onlinezähler. Bis FRITZ!OS 8.2x über data.lua (page=netCnt); neuere Versionen
+        laden ihn über /api/v0 – dafür werden bekannte Kandidaten der Reihe nach probiert."""
+        tried = {}
+        try:
+            js = self.data_lua("netCnt")
+            result = parse_netcnt(js.get("data", js))
+            tried["data.lua?page=netCnt"] = js
+            if result["periods"]:
+                self.raw["Verbrauch"] = tried
+                return result
+        except AuthError:
+            raise
+        except FritzError as e:
+            tried["data.lua?page=netCnt"] = str(e)
+        for path in REST_USAGE_PATHS:
+            try:
+                js = self.rest_get(path)
+            except FritzError as e:
+                tried[f"/api/v0/{path}"] = str(e)
+                continue
+            tried[f"/api/v0/{path}"] = js
+            result = parse_netcnt(js)
+            if result["periods"]:
+                result["source"] = f"/api/v0/{path}"
+                self.raw["Verbrauch"] = tried
+                return result
+        self.raw["Verbrauch"] = tried
+        raise NotSupported(
+            "Dein FRITZ!OS liefert den Onlinezähler nicht mehr über die bisher bekannten "
+            "Schnittstellen (FRITZ!OS 8.25 hat das umgestellt). Das Datenvolumen der laufenden "
+            "Verbindung unten funktioniert weiterhin. Details: Menü › Rohdaten anzeigen.")
 
 
 # ====================================================================== Parser
@@ -633,6 +683,10 @@ def guess_category(msg: str) -> str:
     return "System"
 
 
+# Mögliche REST-Pfade des Onlinezählers ab FRITZ!OS 8.25 (nicht dokumentiert).
+REST_USAGE_PATHS = ["generic/netcnt", "generic/netCnt", "generic/inetstat",
+                    "generic/onlinecounter", "monitor/counter", "netcnt"]
+
 PERIODS = [
     ("Today", "Heute"), ("Yesterday", "Gestern"), ("ThisWeek", "Aktuelle Woche"),
     ("ThisMonth", "Aktueller Monat"), ("LastMonth", "Vormonat"),
@@ -646,10 +700,17 @@ def _bytes(d: dict, name: str):
     return None
 
 
+def _is_period(d) -> bool:
+    keys = [str(x).lower() for x in d]
+    return any(k.startswith("bytessent") for k in keys) or (
+        any("sent" in k or k in ("tx", "upload") for k in keys)
+        and any("rec" in k or k in ("rx", "download") for k in keys))
+
+
 def _find_periods(obj, found: dict):
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if isinstance(v, dict) and any(str(x).startswith("BytesSent") for x in v):
+            if isinstance(v, dict) and _is_period(v):
                 found.setdefault(k, v)
             else:
                 _find_periods(v, found)
@@ -662,12 +723,20 @@ def parse_netcnt(data) -> dict:
     found: dict = {}
     _find_periods(data, found)
     rows = []
-    known = {k for k, _ in PERIODS}
-    order = [(k, label) for k, label in PERIODS if k in found]
-    order += [(k, k) for k in found if k not in known]
+    labels = {k.lower(): label for k, label in PERIODS}
+    rank = {k.lower(): i for i, (k, _) in enumerate(PERIODS)}
+    keys = sorted(found, key=lambda k: rank.get(k.lower(), 99))
+    order = [(k, labels.get(k.lower(), k)) for k in keys]
     for key, label in order:
         d = found[key]
         rx, tx = _bytes(d, "BytesReceived"), _bytes(d, "BytesSent")
+        if rx is None and tx is None:  # anderes Format: erstes passendes Zahlenfeld
+            for k, v in d.items():
+                kl = k.lower()
+                if rx is None and ("rec" in kl or kl in ("rx", "download")):
+                    rx = _int(v, None)
+                if tx is None and ("sent" in kl or kl in ("tx", "upload")):
+                    tx = _int(v, None)
         online = None
         for k, v in d.items():
             if "time" in k.lower():

@@ -2,6 +2,7 @@
 Weboberfläche mit PBKDF2-Login (Port 8080). Nur für Entwicklung."""
 import hashlib, json, os, re, threading, time, urllib.parse
 
+NETCNT_MODE = os.environ.get("MOCK_NETCNT", "old")  # old | html | rest | none
 NETCNT_DELAY = float(os.environ.get("MOCK_NETCNT_DELAY", "0"))  # langsame Box simulieren
 ACTIVE = {"n": 0, "max": 0}
 LOCK = threading.Lock()
@@ -104,6 +105,13 @@ class TR64(BaseHTTPRequestHandler):
 
 class Web(TR64):
     def do_GET(self):
+        if self.path.startswith("/api/v0/"):
+            if self.headers.get("AUTHORIZATION") != f"AVM-SID {SID}":
+                return self._send(401, "")
+            if NETCNT_MODE == "rest" and self.path == "/api/v0/generic/inetstat":
+                return self._send(200, json.dumps({"today": {"bytesReceived": 5_000_000_000, "bytesSent": 400_000_000},
+                                                   "thisMonth": {"bytesReceived": 90_000_000_000, "bytesSent": 7_000_000_000}}), "application/json")
+            return self._send(404, '{"error":"bad path"}', "application/json")
         if self.path.startswith("/login_sid.lua"):
             return self._send(200, f"<SessionInfo><SID>{'0'*16}</SID><Challenge>2${IT1}${SALT1}${IT2}${SALT2}</Challenge><BlockTime>0</BlockTime><Users><User last=\"1\">{USER}</User><User>admin</User></Users></SessionInfo>")
         self._send(404, "")
@@ -131,6 +139,8 @@ class Web(TR64):
                     ACTIVE["n"] -= 1
             if form.get("page") == "maxpar":
                 return self._send(200, json.dumps({"max": ACTIVE["max"]}), "application/json")
+            if form.get("page") == "netCnt" and NETCNT_MODE != "old":
+                return self._send(200, "", "text/html")  # wie FRITZ!OS 8.25
             page = {"docInfo": DOCINFO, "log": LOG, "netCnt": NETCNT}.get(form.get("page"))
             return self._send(200, json.dumps(page or {"data": {}}), "application/json")
         self._send(404, "")
