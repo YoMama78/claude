@@ -70,7 +70,9 @@ class ConnectionPage(Page):
         if c.get("uptime"):
             start = datetime.now() - timedelta(seconds=c["uptime"])
             since = f"Online seit {fmt_duration(c['uptime'])} (seit {start:%d.%m.%Y, %H:%M} Uhr)"
-        sub = " · ".join(x for x in (since, c.get("ipv4") and f"IPv4 {c['ipv4']}") if x)
+        addr_hint = (f"IPv4 {c['ipv4']}" if c.get("ipv4")
+                     else (f"IPv6 {c['ipv6']}" if c.get("ipv6") else ""))
+        sub = " · ".join(x for x in (since, addr_hint) if x)
         self.status_holder.append(status_card(
             "fritz-internet-symbolic" if online else "network-offline-symbolic",
             f"{STATUS.get(c.get('status'), c.get('status') or 'Status unbekannt')} – "
@@ -92,7 +94,16 @@ class ConnectionPage(Page):
             line.append(info_row("Letzter Verbindungsfehler", c["last_error"], css="warning"))
         self.details.append(group("Internetanschluss", rows=line))
 
-        addr = [info_row("Öffentliche IPv4-Adresse", c.get("ipv4"))]
+        mode = c.get("ipv4_mode", "public" if c.get("ipv4") else "none")
+        if mode == "public":
+            addr = [info_row("Öffentliche IPv4-Adresse", c["ipv4"])]
+        elif mode == "cgnat":
+            addr = [info_row("IPv4-Adresse", c["ipv4"],
+                             subtitle="nicht öffentlich – Adresse im Netz des Anbieters (Carrier-NAT)")]
+        else:
+            addr = [info_row("Öffentliche IPv4-Adresse", "Keine eigene",
+                             subtitle="vermutlich DS-Lite: IPv4 läuft über einen Tunnel des Anbieters, "
+                                      "erreichbar von außen ist nur IPv6")]
         if c.get("ipv6"):
             addr.append(info_row("IPv6-Adresse", c["ipv6"]))
         if c.get("ipv6_prefix"):

@@ -29,7 +29,7 @@ ACTIONS = {
     ("WANCommonInterfaceConfig", "GetCommonLinkProperties"): {"NewWANAccessType": "X_AVM-DE_Cable",
         "NewLayer1UpstreamMaxBitRate": "50000000", "NewLayer1DownstreamMaxBitRate": "1000000000", "NewPhysicalLinkStatus": "Up"},
     ("WANIPConnection", "GetStatusInfo"): {"NewConnectionStatus": "Connected", "NewUptime": "4000", "NewLastConnectionError": "ERROR_NONE"},
-    ("WANIPConnection", "GetExternalIPAddress"): {"NewExternalIPAddress": "203.0.113.7"},
+    ("WANIPConnection", "GetExternalIPAddress"): {"NewExternalIPAddress": os.environ.get("MOCK_IPV4", "203.0.113.7")},
     ("WANIPConnection", "X_AVM_DE_GetExternalIPv6Address"): {"NewExternalIPv6Address": "2001:db8::1", "NewPrefixLength": "64"},
     ("WANIPConnection", "X_AVM_DE_GetIPv6Prefix"): {"NewIPv6Prefix": "2001:db8:1::", "NewPrefixLength": "56"},
     ("WANIPConnection", "X_AVM_DE_GetDNSServer"): {"NewIPv4DNSServer1": "1.1.1.1", "NewIPv4DNSServer2": "9.9.9.9"},

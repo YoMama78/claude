@@ -2,6 +2,15 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.1] – 2026-12-12
+
+### Behoben
+- Internet: Bei Anschlüssen ohne eigene IPv4-Adresse (DS-Lite, z. B. Vodafone-Kabel) stand die IPv6-Adresse als „Öffentliche IPv4-Adresse“ da, auch in der Statuszeile oben. Ursache: TR-064 liefert dort in `NewExternalIPAddress` die IPv6-Adresse. Die App prüft Adressen jetzt nach ihrem tatsächlichen Typ und zeigt „Keine eigene“ mit dem Hinweis auf DS-Lite. Die Statuszeile nennt dann die IPv6-Adresse.
+- Internet: DNS-Server werden ebenfalls nach IPv4 und IPv6 einsortiert, egal in welchem Feld die Box sie liefert.
+
+### Neu
+- Internet: Liegt die IPv4-Adresse im Bereich des Anbieters (Carrier-NAT, 100.64.0.0/10) oder in einem privaten Netz, steht das als Hinweis dabei.
+
 ## [1.2.0] – 2026-12-11
 
 ### Neu

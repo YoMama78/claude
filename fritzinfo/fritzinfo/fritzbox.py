@@ -15,6 +15,7 @@ Nur Python-Standardbibliothek, damit keine Zusatzpakete nötig sind.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import re
 import threading
@@ -415,6 +416,7 @@ class FritzBox:
             out["dns4"] = [v for k, v in sorted(dns.items()) if v and "DNS" in k]
             dns6 = self._try(conn, "X_AVM_DE_GetIPv6DNSServer")
             out["dns6"] = [v for k, v in sorted(dns6.items()) if v and "DNS" in k]
+            normalize_addresses(out)
         self.raw["Verbindung"] = out
         return out
 
@@ -698,6 +700,43 @@ class FritzBox:
 
 
 # ====================================================================== Parser
+def _ip(value):
+    try:
+        return ipaddress.ip_address(str(value).strip().split("%")[0])
+    except ValueError:
+        return None
+
+
+# Carrier-NAT und private Bereiche (RFC 6598, RFC 1918)
+NON_PUBLIC_V4 = ("100.64.0.0/10", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+
+def normalize_addresses(out: dict) -> dict:
+    """Adressen nach ihrem tatsächlichen Typ einsortieren.
+
+    Bei DS-Lite (z. B. Vodafone-Kabel) hat die Box keine eigene öffentliche IPv4-Adresse;
+    TR-064 liefert in NewExternalIPAddress dann die IPv6-Adresse oder 0.0.0.0."""
+    ip4 = _ip(out.get("ipv4"))
+    if ip4 is not None and ip4.version == 6:
+        out.setdefault("ipv6", "")
+        if not out["ipv6"]:
+            out["ipv6"] = str(ip4)
+        ip4 = None
+    if ip4 is not None and ip4.is_unspecified:
+        ip4 = None
+    out["ipv4"] = str(ip4) if ip4 else ""
+    if ip4 is None:
+        out["ipv4_mode"] = "none"          # vermutlich DS-Lite
+    elif any(ip4 in ipaddress.ip_network(n) for n in NON_PUBLIC_V4):
+        out["ipv4_mode"] = "cgnat"         # nur Adresse im Netz des Anbieters
+    else:
+        out["ipv4_mode"] = "public"
+    dns = list(dict.fromkeys((out.get("dns4") or []) + (out.get("dns6") or [])))
+    out["dns4"] = [d for d in dns if (_ip(d) and _ip(d).version == 4)]
+    out["dns6"] = [d for d in dns if (_ip(d) and _ip(d).version == 6)]
+    return out
+
+
 def _series(v) -> list:
     """„54,53,53,…“ -> [54.0, 53.0, …] (erster Wert = aktuellster)."""
     if v in (None, "", "er"):
