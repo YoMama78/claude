@@ -2,6 +2,13 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.1] – 2026-12-12
+
+### Behoben
+- WLAN: Alle Geräte erschienen im Funknetz „Gastzugang“. Ursache: Die Geräteliste der Box (`X_AVM-DE_GetWLANDeviceListPath`) enthält bei neueren FRITZ!OS-Versionen alle WLAN-Geräte, egal für welches Funknetz man sie abruft, und das zuletzt abgefragte Gastnetz überschrieb die Zuordnung. Die App fragt die Geräte jetzt pro Funknetz einzeln ab (`GetTotalAssociations`/`GetGenericAssociatedDeviceInfo`, wie fritzconnection). Die Geräteliste liefert nur noch Zusatzwerte wie die Kanalbandbreite.
+- WLAN: Statt „unknown“ steht beim Frequenzband jetzt das tatsächliche Band. Der Gastzugang meldet sein Band als „unknown“; die App leitet es dann aus dem Funkkanal ab.
+- WLAN: Die Geräteanzahl je Funknetz unter „Funknetze“ stimmt jetzt.
+
 ## [1.3.0] – 2026-12-12
 
 ### Neu

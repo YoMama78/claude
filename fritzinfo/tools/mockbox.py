@@ -40,8 +40,12 @@ ACTIONS = {
         "NewX_AVM_DE_TotalBytesSent64": "123456789", "NewX_AVM_DE_TotalBytesReceived64": "9876543210"},
 }
 HOSTS = """<?xml version="1.0"?><List><Item><Index>1</Index><IPAddress>192.168.178.20</IPAddress><MACAddress>AA:BB:CC:00:00:01</MACAddress><Active>1</Active><HostName>pc</HostName><InterfaceType>Ethernet</InterfaceType><X_AVM-DE_Port>2</X_AVM-DE_Port><X_AVM-DE_Speed>1000</X_AVM-DE_Speed><X_AVM-DE_WANAccess>granted</X_AVM-DE_WANAccess></Item>
-<Item><Index>2</Index><IPAddress>192.168.178.50</IPAddress><MACAddress>aa:bb:cc:00:00:02</MACAddress><Active>1</Active><HostName>handy &amp; co</HostName><InterfaceType>802.11</InterfaceType><X_AVM-DE_Port>0</X_AVM-DE_Port><X_AVM-DE_Speed>0</X_AVM-DE_Speed></Item></List>"""
-WLANDEV = """<?xml version="1.0"?><List><Item><AssociatedDeviceIndex>0</AssociatedDeviceIndex><AssociatedDeviceMACAddress>AA:BB:CC:00:00:02</AssociatedDeviceMACAddress><X_AVM-DE_SignalStrength>67</X_AVM-DE_SignalStrength><X_AVM-DE_Speed>866</X_AVM-DE_Speed></Item></List>"""
+<Item><Index>2</Index><IPAddress>192.168.178.50</IPAddress><MACAddress>aa:bb:cc:00:00:02</MACAddress><Active>1</Active><HostName>handy &amp; co</HostName><InterfaceType>802.11</InterfaceType><X_AVM-DE_Port>0</X_AVM-DE_Port><X_AVM-DE_Speed>0</X_AVM-DE_Speed></Item>
+<Item><Index>3</Index><IPAddress>192.168.178.51</IPAddress><MACAddress>AA:BB:CC:00:00:03</MACAddress><Active>1</Active><HostName>laptop</HostName><InterfaceType>802.11</InterfaceType></Item>
+<Item><Index>4</Index><IPAddress>192.168.179.21</IPAddress><MACAddress>AA:BB:CC:00:00:04</MACAddress><Active>1</Active><HostName>TAPO P110 Gast</HostName><InterfaceType>802.11</InterfaceType><X_AVM-DE_Guest>1</X_AVM-DE_Guest></Item></List>"""
+WLANDEV = """<?xml version="1.0"?><List>""" + "".join(
+    f"<Item><AssociatedDeviceMACAddress>{m}</AssociatedDeviceMACAddress><X_AVM-DE_SignalStrength>{s}</X_AVM-DE_SignalStrength><X_AVM-DE_Speed>{v}</X_AVM-DE_Speed><X_AVM-DE_ChannelWidth>{w}</X_AVM-DE_ChannelWidth></Item>"
+    for m, s, v, w in (("AA:BB:CC:00:00:02", 67, 144, 20), ("AA:BB:CC:00:00:03", 81, 1201, 80), ("AA:BB:CC:00:00:04", 73, 1, 20))) + "</List>"
 DOCINFO = {"pid": "docInfo", "data": {"channelUs": {"docsis30": [{"powerLevel": "43.5", "type": "64QAM", "channel": 1, "multiplex": "ATDMA", "channelID": 3, "frequency": "51.000"}],
     "docsis31": [{"powerLevel": "40.0", "type": "4K", "channel": 2, "channelID": 9, "frequency": "29.8 - 64.8"}]},
     "channelDs": {"docsis30": [{"type": "256QAM", "corrErrors": 12, "mse": "-37.6", "powerLevel": "5.4", "channel": 1, "nonCorrErrors": 0, "latency": 0.32, "channelID": 10, "frequency": "602.000"}],
@@ -85,7 +89,7 @@ class TR64(BaseHTTPRequestHandler):
         self._send(404, "")
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         st, action = self.headers["SOAPAction"].strip('"').split("#")
         igd = "igdupnp" in self.path
         if not igd:
@@ -100,6 +104,26 @@ class TR64(BaseHTTPRequestHandler):
                 return self._send(401, "", extra={"WWW-Authenticate": f'Digest realm="{REALM}", nonce="{NONCE}", algorithm=MD5, qop="auth"'})
         svc = st.split(":")[-2]
         res = ACTIONS.get((svc, action))
+        if svc == "WLANConfiguration":  # wie echte Box: drei Funknetze, Geräteliste global
+            n = int(st.split(":")[-1])
+            nets = {1: ("Andys WLAN", "1", "2400"), 2: ("Andys WLAN", "36", "5000"),
+                    3: ("FRITZ! Gastzugang", "1", "unknown")}
+            members = {1: [("AA:BB:CC:00:00:02", "67", "144")], 2: [("AA:BB:CC:00:00:03", "81", "1201")],
+                       3: [("AA:BB:CC:00:00:04", "73", "1")]}
+            if action == "GetInfo":
+                ssid, ch, band = nets[n]
+                res = {"NewEnable": "1", "NewStatus": "Up", "NewSSID": ssid, "NewChannel": ch,
+                       "NewStandard": "ax", "NewX_AVM-DE_FrequencyBand": band}
+            elif action == "GetTotalAssociations":
+                res = {"NewTotalAssociations": str(len(members[n]))}
+            elif action == "GetGenericAssociatedDeviceInfo":
+                i = int(re.search(r"<NewAssociatedDeviceIndex>(\d+)<", body).group(1))
+                if i >= len(members[n]):
+                    return self._send(500, "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>713</errorCode><errorDescription>SpecifiedArrayIndexInvalid</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>")
+                mac, sig, spd = members[n][i]
+                res = {"NewAssociatedDeviceMACAddress": mac, "NewAssociatedDeviceIPAddress": "",
+                       "NewAssociatedDeviceAuthState": "1", "NewX_AVM-DE_SignalStrength": sig,
+                       "NewX_AVM-DE_Speed": spd}
         if res is None:
             return self._send(500, "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>401</errorCode><errorDescription>Invalid Action</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>")
         inner = "".join(f"<{k}>{v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}</{k}>" for k, v in res.items())

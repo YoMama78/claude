@@ -492,39 +492,53 @@ class FritzBox:
                 e = self.call("Hosts:1", "GetGenericHostEntry", NewIndex=i)
                 hosts.append({k.removeprefix("New"): v for k, v in e.items()})
 
-        wlans, assoc = [], {}
+        # WLAN: Zuordnung Gerät -> Funknetz pro WLANConfiguration über
+        # GetTotalAssociations/GetGenericAssociatedDeviceInfo (wie fritzconnection).
+        # Die Geräteliste (X_AVM-DE_GetWLANDeviceListPath) enthält bei neueren FRITZ!OS
+        # alle WLAN-Geräte, egal über welchen Dienst man sie abruft – sie liefert daher
+        # nur Zusatzwerte, nicht die Zuordnung.
+        wlans, assoc, details, list_loaded = [], {}, {}, False
         for idx in range(1, 5):
             svc = f"WLANConfiguration:{idx}"
             if not self.has(svc):
                 continue
             info = self._try(svc, "GetInfo")
             band = _wlan_band(info, idx)
-            devices = []
-            try:
-                p = self.call(svc, "X_AVM-DE_GetWLANDeviceListPath")["NewX_AVM-DE_WLANDeviceListPath"]
-                devices = _items(self._request(self.tr64_base + p))
-            except (NotSupported, KeyError, FritzError):
-                total = _int(self._try(svc, "GetTotalAssociations").get("NewTotalAssociations"))
-                for i in range(min(total, 64)):
-                    d = self._try(svc, "GetGenericAssociatedDeviceInfo", NewAssociatedDeviceIndex=i)
-                    devices.append({k.removeprefix("New"): v for k, v in d.items()})
-            for d in devices:
+            if not list_loaded:
+                list_loaded = True
+                try:
+                    p = self.call(svc, "X_AVM-DE_GetWLANDeviceListPath")["NewX_AVM-DE_WLANDeviceListPath"]
+                    for d in _items(self._request(self.tr64_base + p)):
+                        mac = _pick(d, "AssociatedDeviceMACAddress", "MACAddress").upper()
+                        if mac:
+                            details[mac] = d
+                except (KeyError, FritzError, ET.ParseError):
+                    pass
+            members = []
+            total = _int(self._try(svc, "GetTotalAssociations").get("NewTotalAssociations"))
+            for i in range(min(total, 128)):
+                try:
+                    d = self.call(svc, "GetGenericAssociatedDeviceInfo", NewAssociatedDeviceIndex=i)
+                except FritzError:
+                    break
+                members.append({k.removeprefix("New"): v for k, v in d.items()})
+            for d in members:
                 mac = _pick(d, "AssociatedDeviceMACAddress", "MACAddress").upper()
-                if mac:
-                    assoc[mac] = {
-                        "signal": _int(_pick(d, "X_AVM-DE_SignalStrength", "SignalStrength"), None),
-                        "wlan_speed": _int(_pick(d, "X_AVM-DE_Speed", "Speed"), None),
-                        "standard": _pick(d, "X_AVM-DE_Standard", "Standard",
-                                          "X_AVM-DE_AssociatedDeviceStandard"),
-                        "band": band, "ssid": info.get("NewSSID", ""),
-                        "channel_width": _pick(d, "X_AVM-DE_ChannelWidth", "ChannelWidth"),
-                    }
+                if not mac:
+                    continue
+                m = {**details.get(mac, {}), **{k: v for k, v in d.items() if v not in ("", None)}}
+                assoc[mac] = _wlan_device(m, _item_band(m) or band, info.get("NewSSID", ""))
             wlans.append({
                 "index": idx, "ssid": info.get("NewSSID", ""), "band": band,
                 "enabled": info.get("NewEnable") == "1", "status": info.get("NewStatus", ""),
                 "channel": info.get("NewChannel", ""), "standard": info.get("NewStandard", ""),
-                "clients": len(devices),
+                "clients": len(members),
             })
+        # Fallback: Box kennt GetGenericAssociatedDeviceInfo nicht -> nur Geräteliste,
+        # ohne sichere Zuordnung zum Funknetz.
+        for mac, d in details.items():
+            if mac not in assoc:
+                assoc[mac] = _wlan_device(d, _item_band(d), "")
 
         out = []
         for h in hosts:
@@ -812,14 +826,41 @@ def _pick(d: dict, *keys, default=""):
     return default
 
 
+BANDS = {"2400": "2,4 GHz", "2.4": "2,4 GHz", "2,4": "2,4 GHz", "5000": "5 GHz", "5": "5 GHz",
+         "6000": "6 GHz", "6": "6 GHz"}
+
+
+def _band_text(v):
+    v = str(v or "").strip().lower().replace("ghz", "").replace("mhz", "").strip()
+    return BANDS.get(v)
+
+
+def _item_band(d: dict):
+    """Frequenzband aus einem Geräte-Eintrag, falls die Box es dort mitliefert."""
+    for k, v in d.items():
+        if ("band" in k.lower() or "frequency" in k.lower()) and _band_text(v):
+            return _band_text(v)
+    return None
+
+
+def _wlan_device(d: dict, band, ssid) -> dict:
+    return {
+        "signal": _int(_pick(d, "X_AVM-DE_SignalStrength", "SignalStrength"), None),
+        "wlan_speed": _int(_pick(d, "X_AVM-DE_Speed", "Speed"), None),
+        "standard": _pick(d, "X_AVM-DE_Standard", "Standard", "X_AVM-DE_AssociatedDeviceStandard"),
+        "band": band or "", "ssid": ssid,
+        "channel_width": _pick(d, "X_AVM-DE_ChannelWidth", "ChannelWidth"),
+    }
+
+
 def _wlan_band(info: dict, idx: int) -> str:
     for k, v in info.items():
-        if "FrequencyBand" in k and v:
-            return {"2400": "2,4 GHz", "5000": "5 GHz", "6000": "6 GHz"}.get(v, v)
+        if "FrequencyBand" in k and _band_text(v):   # „unknown“ z. B. beim Gastzugang
+            return _band_text(v)
     ch = _int(info.get("NewChannel"))
     if ch:
         return "2,4 GHz" if ch <= 14 else "5 GHz"
-    return {1: "2,4 GHz", 2: "5 GHz"}.get(idx, "Gast/Weitere")
+    return {1: "2,4 GHz", 2: "5 GHz"}.get(idx, "")
 
 
 # Zielfeld -> mögliche Schlüssel im JSON (in absteigender Priorität). Ältere
