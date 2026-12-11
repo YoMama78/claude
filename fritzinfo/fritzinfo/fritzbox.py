@@ -556,6 +556,48 @@ class FritzBox:
         self.raw["Ereignisse"] = r
         return parse_plain_log(r.get("NewDeviceLog", ""))
 
+    # ------------------------------------------------------------- System
+    def get_system(self) -> dict:
+        """Hardware-Werte über query.lua (ctlmgr-Modul „cpu“). Die Werte sind Verläufe
+        als Kommaliste, der erste Wert ist der aktuellste."""
+        keys = {"temp": "cpu:status/StatTemperature", "cpu": "cpu:status/StatCPU",
+                "freq": "cpu:status/StatCPUFrequency", "interval": "cpu:status/StatCurrentInterval",
+                "ram_free": "cpu:status/StatRAMPhysFree", "ram_cache": "cpu:status/StatRAMCacheUsed",
+                "ram_used": "cpu:status/StatRAMStrictlyUsed"}
+        js = self.query_lua(keys)
+        out = {k: _series(js.get(k)) for k in keys if k != "interval"}
+        out["interval"] = _int(js.get("interval"), None)
+        out["storage"] = self._storage()
+        self.raw["System"] = {"query.lua": js, "speicher": out["storage"]}
+        if not any(out[k] for k in ("temp", "cpu", "ram_used", "ram_free")) and not out["storage"]:
+            raise NotSupported("Die FRITZ!Box liefert über query.lua keine Hardware-Werte.")
+        return out
+
+    def _storage(self) -> list[dict]:
+        """Interner Speicher / USB-Speicher – nicht dokumentiert, daher nur ein Versuch."""
+        fields = ("name", "type", "capacity", "size", "free", "usedspace", "used", "usable")
+        try:
+            js = self.query_lua({"parts": "ctlusb:settings/storage-part/list(%s)" % ",".join(fields),
+                                 "internal": "ctlusb:settings/internalflash_enabled"})
+        except FritzError:
+            return []
+        out = []
+        parts = js.get("parts") if isinstance(js.get("parts"), list) else []
+        for p in parts:
+            if not isinstance(p, dict):
+                continue
+            total = _int(_pick(p, "capacity", "size"), None)
+            free = _int(p.get("free"), None)
+            used = _int(_pick(p, "usedspace", "used"), None)
+            if used is None and total is not None and free is not None:
+                used = total - free
+            if free is None and total is not None and used is not None:
+                free = total - used
+            if total or used or free:
+                out.append({"name": p.get("name") or "Speicher", "type": p.get("type", ""),
+                            "total": total, "used": used, "free": free})
+        return out
+
     # --------------------------------------------------------- Onlinezähler
     def get_usage(self) -> dict:
         """Onlinezähler. Bis FRITZ!OS 8.2x über data.lua (page=netCnt); neuere Versionen
@@ -604,6 +646,18 @@ class FritzBox:
 
 
 # ====================================================================== Parser
+def _series(v) -> list:
+    """„54,53,53,…“ -> [54.0, 53.0, …] (erster Wert = aktuellster)."""
+    if v in (None, "", "er"):
+        return []
+    out = []
+    for x in str(v).split(","):
+        f = _float(x)
+        if f is not None:
+            out.append(f)
+    return out
+
+
 def _pick(d: dict, *keys, default=""):
     for k in keys:
         if d.get(k) not in (None, ""):

@@ -10,6 +10,7 @@ from .pages.devices import DevicesPage
 from .pages.docsis import DocsisPage
 from .pages.events import EventsPage
 from .pages.usage import UsagePage
+from .pages.system import SystemPage
 from .util import run_async
 
 RATE_INTERVAL = 2  # Sekunden
@@ -33,6 +34,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.p_wlan = DevicesPage("wlan")
         self.p_events = EventsPage()
         self.p_usage = UsagePage()
+        self.p_system = SystemPage()
         self.pages = {}
         for name, title, icon, page in (
             ("internet", "Internet", "fritz-internet-symbolic", self.p_conn),
@@ -41,6 +43,7 @@ class MainWindow(Adw.ApplicationWindow):
             ("wlan", "WLAN", "network-wireless-symbolic", self.p_wlan),
             ("events", "Ereignisse", "fritz-events-symbolic", self.p_events),
             ("usage", "Verbrauch", "fritz-usage-symbolic", self.p_usage),
+            ("system", "System", "fritz-system-symbolic", self.p_system),
         ):
             self.pages[name] = self.view.add_titled_with_icon(page, name, title, icon)
             page.on_retry = self.refresh
@@ -99,7 +102,7 @@ class MainWindow(Adw.ApplicationWindow):
         tv.add_bottom_bar(self.switcher_bar)
         self.set_content(tv)
 
-        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 640sp"))
+        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
         bp.add_setter(self.switcher_bar, "reveal", GObject.Value(bool, True))
         bp.add_setter(self.switcher, "visible", GObject.Value(bool, False))
         self.add_breakpoint(bp)
@@ -147,7 +150,8 @@ class MainWindow(Adw.ApplicationWindow):
     def use_backend(self, backend, model):
         self._stop_busy()
         self.backend = backend
-        for p in (self.p_conn, self.p_docsis, self.p_lan, self.p_wlan, self.p_events, self.p_usage):
+        for p in (self.p_conn, self.p_docsis, self.p_lan, self.p_wlan, self.p_events, self.p_usage,
+                  self.p_system):
             p.reset()
         self.p_conn.graph.rx.clear()
         self.p_conn.graph.tx.clear()
@@ -190,6 +194,7 @@ class MainWindow(Adw.ApplicationWindow):
             (b.get_hosts, [self.p_lan.update, self.p_wlan.update], [self.p_lan, self.p_wlan]),
             (b.get_events, [self.p_events.update], [self.p_events]),
             (b.get_usage, [self.p_usage.update], [self.p_usage]),
+            (b.get_system, [self.p_system.update], [self.p_system]),
         ]
         self._pending = len(jobs)
         self.busy.set_visible(True)

@@ -441,3 +441,97 @@ def legend(items):
         item.append(label(name, css="caption"))
         box.append(item)
     return box
+
+
+class LineChart(Gtk.DrawingArea):
+    """Liniendiagramm für Verläufe (Werte chronologisch, neuester rechts)."""
+
+    def __init__(self, height=170, axis_fmt=str, fill=True):
+        super().__init__(content_height=height, hexpand=True)
+        self.series, self.refs, self.vrange = [], [], None
+        self.axis_fmt = axis_fmt
+        self.fill = fill
+        self.set_draw_func(self._draw)
+
+    def set_data(self, series, refs=(), vrange=None):
+        """series: [(Name, [Werte], (r,g,b))]"""
+        self.series, self.refs, self.vrange = list(series), list(refs), vrange
+        self.queue_draw()
+
+    def _draw(self, area, cr, w, h):
+        vals = [v for _, s, _ in self.series for v in s if v is not None]
+        if not vals:
+            _text(self, cr, "Keine Werte", w / 2, h / 2, align=0.5, valign=0.5, alpha=0.5)
+            return
+        left, right, top, bottom = 64, 10, 10, 8
+        pw, ph = max(w - left - right, 10), max(h - top - bottom, 10)
+        extra = [r for r, _ in self.refs] + (list(self.vrange) if self.vrange else [])
+        lo, hi, step = nice_scale(min(vals + extra), max(vals + extra))
+        span = hi - lo or 1
+
+        def ypos(v):
+            return top + ph - (v - lo) / span * ph
+
+        fr, fg, fb = _fg(self)
+        cr.set_line_width(1)
+        v = lo
+        while v <= hi + step / 2:
+            cr.set_source_rgba(fr, fg, fb, 0.12)
+            cr.move_to(left, ypos(v) + 0.5)
+            cr.line_to(left + pw, ypos(v) + 0.5)
+            cr.stroke()
+            _text(self, cr, self.axis_fmt(v), left - 8, ypos(v), align=1.0, valign=0.5,
+                  alpha=0.55, size=8)
+            v += step
+        for ref, col in self.refs:
+            cr.set_source_rgba(*col, 0.8)
+            cr.set_dash([4, 4])
+            cr.move_to(left, ypos(ref) + 0.5)
+            cr.line_to(left + pw, ypos(ref) + 0.5)
+            cr.stroke()
+            cr.set_dash([])
+        n = max(len(s) for _, s, _ in self.series)
+        stepx = pw / max(n - 1, 1)
+        for _name, values, col in self.series:
+            pts = [(left + i * stepx, ypos(v)) for i, v in enumerate(values) if v is not None]
+            if len(pts) < 2:
+                continue
+            if self.fill:
+                cr.move_to(pts[0][0], top + ph)
+                for x, y in pts:
+                    cr.line_to(x, y)
+                cr.line_to(pts[-1][0], top + ph)
+                cr.close_path()
+                cr.set_source_rgba(*col, 0.18)
+                cr.fill()
+            cr.move_to(*pts[0])
+            for x, y in pts[1:]:
+                cr.line_to(x, y)
+            cr.set_source_rgb(*col)
+            cr.set_line_width(2)
+            cr.stroke()
+
+
+def chart_card(chart):
+    card = Gtk.Box(css_classes=["card"])
+    inner = Gtk.Box(margin_top=10, margin_bottom=8, margin_start=6, margin_end=12, hexpand=True)
+    inner.append(chart)
+    card.append(inner)
+    return card
+
+
+def level_row(title, fraction, text, subtitle=None, css=None):
+    """Zeile mit Füllstandsbalken (0…1)."""
+    row = plain_row(Adw.ActionRow, title)
+    if subtitle:
+        row.set_subtitle(subtitle)
+    box = Gtk.Box(spacing=12, valign=Gtk.Align.CENTER)
+    bar = Gtk.LevelBar(min_value=0, max_value=1, value=max(0.0, min(fraction or 0, 1)),
+                       width_request=160, valign=Gtk.Align.CENTER)
+    bar.remove_offset_value("low")
+    bar.remove_offset_value("high")
+    bar.remove_offset_value("full")
+    box.append(bar)
+    box.append(label(text, css=("numeric", css), xalign=1.0))
+    row.add_suffix(box)
+    return row

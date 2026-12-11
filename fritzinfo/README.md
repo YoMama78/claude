@@ -10,8 +10,10 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 | ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
 | **LAN** | **Ereignisse** | **Verbrauch** |
 | ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/ereignisse.png) | ![Verbrauch](screenshots/verbrauch.png) |
+| **System** | | |
+| ![System](screenshots/system.png) | | |
 
-Stand: Version 1.0.0 (Demo-Modus, Beispieldaten)
+Stand: Version 1.1.0 (Demo-Modus, Beispieldaten)
 
 ## Reiter
 
@@ -23,6 +25,8 @@ Stand: Version 1.0.0 (Demo-Modus, Beispieldaten)
 | 📶 WLAN | **WLAN** | Funknetze (SSID, Band, Kanal, Standard) und WLAN-Geräte mit Signalstärke, Band, Datenrate |
 | 📋 Liste | **Ereignisse** | Ereignisprotokoll nach Tagen gruppiert, Kategorien-Filter (Internet, WLAN, System, Telefonie, USB …) und Suche |
 | 📊 Balken | **Verbrauch** | Onlinezähler (Heute, Gestern, Woche, Monat, Vormonat) als Diagramm und Tabelle, Datenvolumen der laufenden Verbindung live |
+
+| 🔲 Chip | **System** | CPU-Temperatur und -Auslastung mit Verlauf, Taktfrequenz, Arbeitsspeicher (belegt, Cache, frei) sowie interner Speicher und USB-Speicher mit Belegung |
 
 Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand.
 
@@ -67,6 +71,8 @@ Einstellungen in `~/.config/fritzinfo/config.json`.
 | LAN/WLAN-Geräte | TR-064 `Hosts` (Hostliste) + `WLANConfiguration:1–4` (Signal, Datenrate) |
 | DOCSIS | Weboberfläche `data.lua?page=docInfo` (Login über `login_sid.lua?version=2`, PBKDF2) |
 | Ereignisse | TR-064 `X_AVM-DE_GetDeviceLogPath`, Fallback `data.lua?page=log` und TR-064 `GetDeviceLog` |
+| System (Temperatur, CPU, RAM) | `query.lua` (`cpu:status/StatTemperature`, `StatCPU`, `StatRAM…`) |
+| Speicher (NAS) | `query.lua` (`ctlusb:settings/storage-part/list(…)`) – Versuch, unter FRITZ!OS 8 nicht gesichert |
 | Onlinezähler | `query.lua` (`inetstat:status/…`), Fallback `data.lua?page=netCnt` und `/api/v0` (FRITZ!OS 8.25+) |
 
 Die Weboberflächen-Seiten sind keine offizielle API und ändern sich gelegentlich mit FRITZ!OS-Updates.

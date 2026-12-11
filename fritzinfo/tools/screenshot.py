@@ -8,7 +8,7 @@ from fritzinfo.app import FritzInfoApp
 
 outdir = sys.argv[1]
 width = int(sys.argv[2]) if len(sys.argv) > 2 else 1060
-tabs = ["internet", "docsis", "lan", "wlan", "events", "usage", "internet"]
+tabs = ["internet", "docsis", "lan", "wlan", "events", "usage", "system", "internet"]
 app = FritzInfoApp(demo=True)
 
 def shot(win, name):

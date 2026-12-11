@@ -62,6 +62,14 @@ svg("fritz-usage-symbolic",
     "M1 13.6h14V15H1z",
     "M2.2 8.5h2.8v4.3H2.2zM6.6 3h2.8v9.8H6.6zM11 6h2.8v6.8H11z")
 
+# 6) System: Chip mit Anschlüssen
+pins = "".join(f"M{x}.0 0.6h1.2v2.4h-1.2zM{x}.0 13h1.2v2.4h-1.2z" for x in (4, 7, 10))
+pins += "".join(f"M0.6 {y}.0h2.4v1.2h-2.4zM13 {y}.0h2.4v1.2h-2.4z" for y in (4, 7, 10))
+svg("fritz-system-symbolic",
+    "M4.5 3h7A1.5 1.5 0 0 1 13 4.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 11.5v-7A1.5 1.5 0 0 1 4.5 3z"
+    "M4.6 4.6v6.8h6.8V4.6z",
+    "M6.3 6.3h3.4v3.4H6.3z", pins)
+
 # App-Icon (farbig)
 (apps / "io.github.fritzinfo.FritzInfo.svg").write_text('''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
  <defs>

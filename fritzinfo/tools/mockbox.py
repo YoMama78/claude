@@ -117,6 +117,21 @@ class Web(TR64):
             names = ["BytesSentHigh", "BytesSentLow", "BytesReceivedHigh", "BytesReceivedLow",
                      "PhyConnTimeOutgoing", "OutgoingCalls"]
             out = {}
+            cpu = {"cpu:status/StatTemperature": "61,60,60,59,62,64,63,61,58,57,57,58",
+                   "cpu:status/StatCPU": "12,8,30,22,9,7,15,11,10,6,5,9",
+                   "cpu:status/StatCPUFrequency": "1500", "cpu:status/StatCurrentInterval": "300",
+                   "cpu:status/StatRAMPhysFree": "31,32,30,31,33,32,31,30,31,32,31,30",
+                   "cpu:status/StatRAMCacheUsed": "29,28,30,29,28,28,29,30,29,28,29,30",
+                   "cpu:status/StatRAMStrictlyUsed": "40,40,40,40,39,40,40,40,40,40,40,40",
+                   "ctlusb:settings/internalflash_enabled": "1"}
+            for alias, path in list(q.items()):
+                if path in cpu:
+                    out[alias] = cpu[path]
+                    q.pop(alias)
+                elif path.startswith("ctlusb:settings/storage-part/list"):
+                    out[alias] = [{"name": "Interner Speicher", "type": "", "capacity": "512000000",
+                                   "free": "400000000", "size": "", "usedspace": "", "used": "", "usable": ""}]
+                    q.pop(alias)
             for alias, path in q.items():
                 per, field = path.split("/")[1:3]
                 v = vals.get(per)

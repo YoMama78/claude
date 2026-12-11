@@ -2,6 +2,15 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-11
+
+### Neu
+- Neuer Reiter **System** (Chip-Icon): CPU-Temperatur aktuell und als Verlauf, CPU-Auslastung mit Verlauf und Taktfrequenz, Arbeitsspeicher aufgeteilt in fest belegt, Cache und frei (mit Verlauf). Die Werte kommen über `query.lua` aus dem ctlmgr-Modul `cpu`, wie bei der Energieübersicht der Weboberfläche.
+- System: interner Speicher und USB-Speicher mit Belegung, sofern die Box sie über `query.lua` herausgibt (unter FRITZ!OS 8 nicht gesichert; sonst erscheint ein Hinweis, Details in den Rohdaten).
+
+### Geändert
+- Die Reiterleiste wechselt jetzt schon unter 760 px Breite an den unteren Fensterrand, weil sieben Reiter mehr Platz brauchen.
+
 ## [1.0.3] – 2026-12-11
 
 ### Neu

@@ -144,6 +144,22 @@ class DemoBox:
                         "code": str(100 + i)})
         return out
 
+    def get_system(self):
+        r = random.Random(3)
+        n = 96
+        temp = [round(58 + 6 * math.sin(i / 12) + r.uniform(-1.5, 1.5)) for i in range(n)]
+        cpu = [max(2, round(14 + 10 * math.sin(i / 7) + r.uniform(-5, 12))) for i in range(n)]
+        used = [round(38 + 3 * math.sin(i / 20) + r.uniform(-1, 1)) for i in range(n)]
+        cache = [round(29 + 2 * math.cos(i / 15) + r.uniform(-1, 1)) for i in range(n)]
+        free = [max(0, 100 - a - b) for a, b in zip(used, cache)]
+        G = 1_000_000_000
+        return {"temp": temp, "cpu": cpu, "freq": [1500], "interval": 900,
+                "ram_used": used, "ram_cache": cache, "ram_free": free,
+                "storage": [{"name": "Interner Speicher", "type": "FRITZ!Box", "total": int(0.45 * G),
+                             "used": int(0.12 * G), "free": int(0.33 * G)},
+                            {"name": "SanDisk Ultra", "type": "USB 3.0 · ext4", "total": 64 * G,
+                             "used": int(51.8 * G), "free": int(12.2 * G)}]}
+
     def get_usage(self):
         G = 1_000_000_000
         rows = [
