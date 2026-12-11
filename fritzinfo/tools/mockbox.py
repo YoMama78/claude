@@ -128,6 +128,21 @@ class Web(TR64):
                 if path in cpu:
                     out[alias] = cpu[path]
                     q.pop(alias)
+                elif path.startswith("dnsserver:status/dnsserver/list"):
+                    out[alias] = [{"addr": "1.1.1.1", "domains": "", "dot": "1", "state": "1"},
+                                  {"addr": "2606:4700:4700::1111", "domains": "", "dot": "1", "state": "1"},
+                                  {"addr": "192.168.178.53", "domains": "fritz.box", "dot": "0", "state": "1"}]
+                    q.pop(alias)
+                elif path.startswith(("dnscfg:", "ipv6:settings/")):
+                    out[alias] = {"dnscfg:settings/dns_over_tls_enabled": "1",
+                                  "dnscfg:settings/dns_over_tls_fqdns": "one.one.one.one,dns.quad9.net",
+                                  "dnscfg:settings/dns_over_tls_strict": "1",
+                                  "dnscfg:settings/dns_over_tls_udp_fallback": "0",
+                                  "dnscfg:settings/ipv4_firstdns": "1.1.1.1",
+                                  "dnscfg:settings/ipv4_seconddns": "0.0.0.0",
+                                  "ipv6:settings/first_dns": "2606:4700:4700::1111",
+                                  "ipv6:settings/second_dns": ""}.get(path, "")
+                    q.pop(alias)
                 elif path.startswith("ctlusb:settings/storage-part/list"):
                     out[alias] = [{"name": "Interner Speicher", "type": "", "capacity": "512000000",
                                    "free": "400000000", "size": "", "usedspace": "", "used": "", "usable": ""}]

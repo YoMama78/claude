@@ -10,20 +10,20 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 | ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
 | **LAN** | **Ereignisse** | **Verbrauch** |
 | ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/ereignisse.png) | ![Verbrauch](screenshots/verbrauch.png) |
-| **System** | | |
-| ![System](screenshots/system.png) | | |
+| **System** | **Internet: DNS** | |
+| ![System](screenshots/system.png) | ![DNS](screenshots/dns.png) | |
 
 **Designs** Hell, Dunkel und Gruvbox:
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.2.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.3.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
 | Icon | Reiter | Inhalt |
 |---|---|---|
-| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, DNS, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
+| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, aktuell genutzte DNS-Server (IPv4/IPv6, verschlüsselt oder Klartext), DNS over TLS mit Auflösungsnamen, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
 | 〰 Welle | **DOCSIS** | Alle Down-/Upstream-Kanäle (DOCSIS 3.0 und 3.1): Frequenz, Modulation, Pegel, MSE/MER, Latenz, korrigierbare/nicht korrigierbare Fehler, Pegeldiagramme mit farbiger Bewertung nach Richtwerten |
 | 🔌 Netzwerkbuchse | **LAN** | Kabelgebundene Geräte mit IP, MAC, LAN-Port, Verbindungsgeschwindigkeit, Internetzugang; Suche, inaktive Geräte einblendbar |
 | 📶 WLAN | **WLAN** | Funknetze (SSID, Band, Kanal, Standard) und WLAN-Geräte mit Signalstärke, Band, Datenrate |
@@ -79,7 +79,8 @@ Einstellungen in `~/.config/fritzinfo/config.json`.
 
 | Daten | Quelle |
 |---|---|
-| Verbindung, IP-Adressen, DNS, Box-Infos | TR-064 (`DeviceInfo`, `WANCommonInterfaceConfig`, `WANIPConnection`) |
+| Verbindung, IP-Adressen, Box-Infos | TR-064 (`DeviceInfo`, `WANCommonInterfaceConfig`, `WANIPConnection`) |
+| Genutzte DNS-Server, DNS over TLS | `query.lua` (`dnsserver:status/dnsserver/list(…)`, `dnscfg:settings/dns_over_tls_…`, `ipv6:settings/…_dns`), Fallback TR-064 `X_AVM_DE_GetDNSServer` |
 | Live-Durchsatz | IGD-UPnP `GetAddonInfos`, Fallback TR-064-Byte-Zähler |
 | LAN/WLAN-Geräte | TR-064 `Hosts` (Hostliste) + `WLANConfiguration:1–4` (Signal, Datenrate) |
 | DOCSIS | Weboberfläche `data.lua?page=docInfo` (Login über `login_sid.lua?version=2`, PBKDF2) |

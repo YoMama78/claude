@@ -417,8 +417,31 @@ class FritzBox:
             dns6 = self._try(conn, "X_AVM_DE_GetIPv6DNSServer")
             out["dns6"] = [v for k, v in sorted(dns6.items()) if v and "DNS" in k]
             normalize_addresses(out)
+        try:
+            out["dns"] = self.get_dns()
+        except AuthError:
+            raise
+        except FritzError as e:
+            out["dns"] = {"error": str(e)}
         self.raw["Verbindung"] = out
         return out
+
+    def get_dns(self) -> dict:
+        """Aktuell genutzte DNS-Server und DNS over TLS über query.lua (ctlmgr-Module
+        dnsserver, dnscfg, ipv6). Nicht dokumentiert, daher tolerant ausgewertet."""
+        js = self.query_lua({
+            "servers": "dnsserver:status/dnsserver/list(addr,domains,dot,state)",
+            "dot_enabled": "dnscfg:settings/dns_over_tls_enabled",
+            "dot_fqdns": "dnscfg:settings/dns_over_tls_fqdns",
+            "dot_strict": "dnscfg:settings/dns_over_tls_strict",
+            "dot_fallback": "dnscfg:settings/dns_over_tls_udp_fallback",
+            "v4_first": "dnscfg:settings/ipv4_firstdns",
+            "v4_second": "dnscfg:settings/ipv4_seconddns",
+            "v6_first": "ipv6:settings/first_dns",
+            "v6_second": "ipv6:settings/second_dns",
+        })
+        self.raw["DNS"] = js
+        return parse_dns(js)
 
     def get_rates(self) -> dict:
         """Aktueller Durchsatz in Byte/s und Summen seit Verbindungsaufbau."""
@@ -705,6 +728,39 @@ def _ip(value):
         return ipaddress.ip_address(str(value).strip().split("%")[0])
     except ValueError:
         return None
+
+
+def _flag(v):
+    v = str(v if v is not None else "").strip().lower()
+    if v in ("1", "true", "yes", "on"):
+        return True
+    if v in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
+def parse_dns(js: dict) -> dict:
+    servers = []
+    for e in js.get("servers") if isinstance(js.get("servers"), list) else []:
+        if not isinstance(e, dict):
+            continue
+        addr = str(e.get("addr") or "").strip()
+        ip = _ip(addr)
+        if not addr:
+            continue
+        servers.append({"addr": addr, "version": ip.version if ip else None,
+                        "dot": _flag(e.get("dot")), "state": str(e.get("state") or "").strip(),
+                        "domains": str(e.get("domains") or "").strip()})
+    fqdns = [x.strip() for x in re.split(r"[\s,;]+", str(js.get("dot_fqdns") or "")) if x.strip()]
+    configured = [str(js.get(k) or "").strip() for k in ("v4_first", "v4_second", "v6_first", "v6_second")]
+    return {
+        "servers": servers,
+        "dot_enabled": _flag(js.get("dot_enabled")),
+        "dot_names": fqdns,
+        "dot_strict": _flag(js.get("dot_strict")),
+        "dot_fallback": _flag(js.get("dot_fallback")),
+        "configured": [c for c in configured if c and c not in ("0.0.0.0", "::")],
+    }
 
 
 # Carrier-NAT und private Bereiche (RFC 6598, RFC 1918)

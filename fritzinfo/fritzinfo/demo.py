@@ -39,6 +39,18 @@ class DemoBox:
             "ipv4": "203.0.113.42", "ipv6": "2001:db8:1234:5600::1",
             "ipv6_prefix": "2001:db8:1234:5600::/56",
             "dns4": ["198.51.100.53", "198.51.100.54"], "dns6": ["2001:db8:ff00::53"],
+            "ipv4_mode": "public",
+            "dns": {
+                "servers": [
+                    {"addr": "1.1.1.1", "version": 4, "dot": True, "state": "1", "domains": ""},
+                    {"addr": "9.9.9.9", "version": 4, "dot": True, "state": "1", "domains": ""},
+                    {"addr": "2606:4700:4700::1111", "version": 6, "dot": True, "state": "1", "domains": ""},
+                    {"addr": "2620:fe::fe", "version": 6, "dot": True, "state": "1", "domains": ""},
+                ],
+                "dot_enabled": True, "dot_names": ["one.one.one.one", "dns.quad9.net"],
+                "dot_strict": True, "dot_fallback": False,
+                "configured": ["1.1.1.1", "9.9.9.9", "2606:4700:4700::1111", "2620:fe::fe"],
+            },
         }
 
     def get_rates(self):

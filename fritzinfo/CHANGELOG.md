@@ -2,6 +2,16 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.0] – 2026-12-12
+
+### Neu
+- Internet: Gruppe **DNS-Server** mit den Servern, die die FRITZ!Box aktuell nutzt, getrennt nach IPv4 und IPv6. Jeder Server ist als verschlüsselt (DoT, geschlossenes Schloss) oder Klartext gekennzeichnet, mit Status und gegebenenfalls der Domain, für die er gilt. Quelle: `query.lua` (`dnsserver:status/dnsserver/list`).
+- Internet: Gruppe **DNS over TLS (DoT)** mit Status der verschlüsselten Namensauflösung, den Auflösungsnamen der DoT-Server, erzwungener Zertifikatsprüfung, Rückgriff auf unverschlüsseltes DNS (orange markiert, wenn erlaubt) und den eingestellten DNS-Servern. Quelle: `query.lua` (`dnscfg`, `ipv6`).
+
+### Geändert
+- Internet: Die DNS-Server stehen nicht mehr unter „Adressen“. Liefert die Box die genutzten Server nicht, zeigt die Gruppe „DNS-Server“ wie bisher die vom Anbieter zugewiesenen Server (TR-064).
+- Neuer Screenshot `dns.png`, übrige Screenshots neu aufgenommen.
+
 ## [1.2.1] – 2026-12-12
 
 ### Behoben

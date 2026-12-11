@@ -27,6 +27,73 @@ def access_text(raw):
     return raw or "–"
 
 
+DNS_STATE = {"1": "aktiv", "0": "inaktiv", "used": "in Benutzung", "active": "aktiv",
+             "inactive": "inaktiv", "unreachable": "nicht erreichbar", "failed": "gestört"}
+
+
+def _yes(v, yes="Ja", no="Nein"):
+    return "–" if v is None else (yes if v else no)
+
+
+def dns_groups(c):
+    """Gruppen „DNS-Server“ und „DNS over TLS“ für den Reiter Internet."""
+    d = c.get("dns") or {}
+    servers = d.get("servers") or []
+    rows = []
+    for version in (4, 6):
+        for srv in (x for x in servers if x.get("version") == version):
+            sub = [f"IPv{version}"]
+            if srv.get("dot") is True:
+                sub.append("verschlüsselt (DNS over TLS)")
+            elif srv.get("dot") is False:
+                sub.append("unverschlüsselt")
+            state = DNS_STATE.get(srv.get("state", "").lower(), srv.get("state"))
+            if state:
+                sub.append(state)
+            if srv.get("domains"):
+                sub.append(f"nur für {srv['domains']}")
+            dot = srv.get("dot")
+            rows.append(info_row(srv["addr"],
+                                 "DoT" if dot else ("Klartext" if dot is False else ""),
+                                 subtitle=" · ".join(sub), css="success" if dot else "dim-label",
+                                 icon="channel-secure-symbolic" if dot else "channel-insecure-symbolic"))
+    for srv in (x for x in servers if x.get("version") not in (4, 6)):
+        rows.append(info_row(srv["addr"], "DoT" if srv.get("dot") else "",
+                             subtitle="verschlüsselt (DNS over TLS)" if srv.get("dot") else None,
+                             css="success" if srv.get("dot") else None))
+    if rows:
+        desc = "Von der FRITZ!Box aktuell genutzt"
+    else:  # Fallback: vom Anbieter per TR-064 gemeldete Server
+        desc = "Vom Anbieter zugewiesen – die aktuell genutzten Server liefert die Box nicht"
+        if c.get("dns4"):
+            rows.append(info_row("IPv4", "\n".join(c["dns4"])))
+        if c.get("dns6"):
+            rows.append(info_row("IPv6", "\n".join(c["dns6"])))
+    out = []
+    if rows:
+        out.append(group("DNS-Server", description=desc, rows=rows))
+
+    if d.get("dot_enabled") is not None or d.get("dot_names"):
+        on = d.get("dot_enabled")
+        dot_rows = [info_row("Verschlüsselte Namensauflösung", _yes(on, "Eingeschaltet", "Ausgeschaltet"),
+                             css="success" if on else None,
+                             icon="channel-secure-symbolic" if on else "channel-insecure-symbolic")]
+        names = d.get("dot_names") or []
+        dot_rows.append(info_row("Auflösungsnamen der DoT-Server", "\n".join(names) if names else "–"))
+        if d.get("dot_strict") is not None:
+            dot_rows.append(info_row("Zertifikatsprüfung erzwingen", _yes(d["dot_strict"])))
+        if d.get("dot_fallback") is not None:
+            dot_rows.append(info_row("Rückgriff auf unverschlüsseltes DNS",
+                                     _yes(d["dot_fallback"], "Erlaubt", "Nicht erlaubt"),
+                                     css="warning" if (on and d["dot_fallback"]) else None))
+        configured = d.get("configured") or []
+        if configured:
+            dot_rows.append(info_row("Eingestellte DNS-Server", "\n".join(configured),
+                                     subtitle="unter Internet › Zugangsdaten › DNS-Server"))
+        out.append(group("DNS over TLS (DoT)", rows=dot_rows))
+    return out
+
+
 class ConnectionPage(Page):
     def __init__(self):
         super().__init__(error_icon="network-offline-symbolic")
@@ -108,11 +175,9 @@ class ConnectionPage(Page):
             addr.append(info_row("IPv6-Adresse", c["ipv6"]))
         if c.get("ipv6_prefix"):
             addr.append(info_row("IPv6-Präfix", c["ipv6_prefix"]))
-        if c.get("dns4"):
-            addr.append(info_row("DNS-Server (IPv4)", "\n".join(c["dns4"])))
-        if c.get("dns6"):
-            addr.append(info_row("DNS-Server (IPv6)", "\n".join(c["dns6"])))
         self.details.append(group("Adressen", rows=addr))
+        for g in dns_groups(c):
+            self.details.append(g)
 
         box = [
             info_row("Modell", c.get("model")),
