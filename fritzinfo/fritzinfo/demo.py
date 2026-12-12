@@ -44,7 +44,8 @@ class DemoBox:
                 "servers": [
                     {"addr": "1.1.1.1", "version": 4, "dot": True, "state": "1", "domains": ""},
                     {"addr": "9.9.9.9", "version": 4, "dot": True, "state": "1", "domains": ""},
-                    {"addr": "2606:4700:4700::1111", "version": 6, "dot": True, "state": "1", "domains": ""},
+                    {"addr": "2606:4700:4700::1111", "version": 6, "dot": True, "state": "best", "domains": "",
+                     "best": True},
                     {"addr": "2620:fe::fe", "version": 6, "dot": True, "state": "1", "domains": ""},
                 ],
                 "dot_enabled": True, "dot_names": ["one.one.one.one", "dns.quad9.net"],

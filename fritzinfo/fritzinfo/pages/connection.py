@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 
 from gi.repository import Gtk
 
+from ..fritzbox import DNS_STATE
+
 from ..util import (fmt_bits, fmt_bytes, fmt_duration, fmt_rate, de_num,
                     q_ds_power, q_us_power, q_errors, worst, QUALITY_TEXT)
 from ..widgets import (Page, RateGraph, clear_box, group, info_row, legend, stat_tile,
@@ -27,10 +29,6 @@ def access_text(raw):
     return raw or "–"
 
 
-DNS_STATE = {"1": "aktiv", "0": "inaktiv", "used": "in Benutzung", "active": "aktiv",
-             "inactive": "inaktiv", "unreachable": "nicht erreichbar", "failed": "gestört"}
-
-
 def _yes(v, yes="Ja", no="Nein"):
     return "–" if v is None else (yes if v else no)
 
@@ -40,27 +38,29 @@ def dns_groups(c):
     d = c.get("dns") or {}
     servers = d.get("servers") or []
     rows = []
-    for version in (4, 6):
-        for srv in (x for x in servers if x.get("version") == version):
-            sub = [f"IPv{version}"]
-            if srv.get("dot") is True:
-                sub.append("verschlüsselt (DNS over TLS)")
-            elif srv.get("dot") is False:
-                sub.append("unverschlüsselt")
-            state = DNS_STATE.get(srv.get("state", "").lower(), srv.get("state"))
-            if state:
-                sub.append(state)
-            if srv.get("domains"):
-                sub.append(f"nur für {srv['domains']}")
-            dot = srv.get("dot")
-            rows.append(info_row(srv["addr"],
-                                 "DoT" if dot else ("Klartext" if dot is False else ""),
-                                 subtitle=" · ".join(sub), css="success" if dot else "dim-label",
-                                 icon="channel-secure-symbolic" if dot else "channel-insecure-symbolic"))
-    for srv in (x for x in servers if x.get("version") not in (4, 6)):
-        rows.append(info_row(srv["addr"], "DoT" if srv.get("dot") else "",
-                             subtitle="verschlüsselt (DNS over TLS)" if srv.get("dot") else None,
-                             css="success" if srv.get("dot") else None))
+    ordered = sorted(servers, key=lambda x: (not x.get("best"), x.get("version") or 9))
+    for srv in ordered:
+        dot = srv.get("dot")
+        sub = [f"IPv{srv['version']}"] if srv.get("version") else []
+        if dot is True:
+            sub.append("verschlüsselt (DNS over TLS)")
+        elif dot is False:
+            sub.append("unverschlüsselt")
+        else:
+            sub.append("Verschlüsselung von der Box nicht gemeldet")
+        state = DNS_STATE.get(srv.get("state", "").lower(), srv.get("state"))
+        if state:
+            sub.append(state)
+        if srv.get("domains"):
+            sub.append(f"nur für {srv['domains']}")
+        icon = ("channel-secure-symbolic" if dot else
+                "channel-insecure-symbolic" if dot is False else "network-server-symbolic")
+        value = "DoT" if dot else ("Klartext" if dot is False else "")
+        if srv.get("best"):
+            value = (value + " · " if value else "") + "Standard"
+        rows.append(info_row(srv["addr"], value, subtitle=" · ".join(sub),
+                             css="success" if dot else ("accent" if srv.get("best") else "dim-label"),
+                             icon=icon))
     if rows:
         desc = "Von der FRITZ!Box aktuell genutzt"
     else:  # Fallback: vom Anbieter per TR-064 gemeldete Server

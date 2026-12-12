@@ -153,9 +153,11 @@ class Web(TR64):
                     out[alias] = cpu[path]
                     q.pop(alias)
                 elif path.startswith("dnsserver:status/dnsserver/list"):
-                    out[alias] = [{"addr": "1.1.1.1", "domains": "", "dot": "1", "state": "1"},
-                                  {"addr": "2606:4700:4700::1111", "domains": "", "dot": "1", "state": "1"},
-                                  {"addr": "192.168.178.53", "domains": "fritz.box", "dot": "0", "state": "1"}]
+                    # wie FRITZ!OS 8.25: Feld „dot“ leer, state enabled/best, doppelte Einträge
+                    out[alias] = [{"_node": f"dnsserver{i}", "addr": a, "domains": "", "dot": "", "state": st}
+                                  for i, (a, st) in enumerate((("2a09::", "enabled"), ("86.54.11.13", "enabled"),
+                                                               ("45.11.45.11", "enabled"), ("86.54.11.13", "enabled"),
+                                                               ("2a10:50c0::ad2:ff", "best"), ("94.140.14.14", "enabled")))]
                     q.pop(alias)
                 elif path.startswith(("dnscfg:", "ipv6:settings/")):
                     out[alias] = {"dnscfg:settings/dns_over_tls_enabled": "1",
@@ -220,6 +222,10 @@ class Web(TR64):
                 return self._send(200, json.dumps({"max": ACTIVE["max"]}), "application/json")
             if form.get("page") == "netCnt" and NETCNT_MODE != "old":
                 return self._send(200, "", "text/html")  # wie FRITZ!OS 8.25
+            if form.get("page") == "netMoni":  # angenommenes Format, nur zum Testen
+                return self._send(200, json.dumps({"data": {"dns": ["2a09::", "45.11.45.11",
+                    "86.54.11.13 (verschlüsselt mit DoT)", "2a10:50c0::ad2:ff (aktuell genutzt für Standardanfragen - verschlüsselt mit DoT)",
+                    "94.140.14.14 (verschlüsselt mit DoT)"]}}), "application/json")
             page = {"docInfo": DOCINFO, "log": LOG, "netCnt": NETCNT}.get(form.get("page"))
             return self._send(200, json.dumps(page or {"data": {}}), "application/json")
         self._send(404, "")

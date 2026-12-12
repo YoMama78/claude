@@ -441,7 +441,43 @@ class FritzBox:
             "v6_second": "ipv6:settings/second_dns",
         })
         self.raw["DNS"] = js
-        return parse_dns(js)
+        result = parse_dns(js)
+        # FRITZ!OS 8.25 lässt das Feld „dot“ leer. Die Weboberfläche kennt die
+        # Kennzeichnung aber (Online-Monitor) – passende Seiten durchsuchen.
+        if any(srv["dot"] is None for srv in result["servers"]):
+            flags = self._dns_dot_flags()
+            for srv in result["servers"]:
+                if srv["dot"] is None and srv["addr"].lower() in flags:
+                    srv["dot"] = flags[srv["addr"].lower()]
+                    srv["dot_source"] = "weboberfläche"
+        return result
+
+    def _dns_dot_flags(self) -> dict:
+        """addr -> True/False aus Seiten der Weboberfläche, sofern dort vorhanden."""
+        tried = getattr(self, "_dns_probe", None)
+        if tried is None:
+            tried = self._dns_probe = {}
+        flags, log = {}, {}
+        for name, fetch in (("data.lua?page=netMoni", lambda: self.data_lua("netMoni")),
+                            ("data.lua?page=dnsSrv", lambda: self.data_lua("dnsSrv"))):
+            if tried.get(name) is False:   # in dieser Sitzung schon ohne Ergebnis
+                continue
+            try:
+                js = fetch()
+            except AuthError:
+                raise
+            except FritzError as e:
+                log[name] = str(e)
+                tried[name] = False
+                continue
+            found = find_dot_flags(js)
+            log[name] = {"gefunden": found} if found else {"antwort": _shorten(js)}
+            tried[name] = bool(found)
+            for addr, flag in found.items():
+                flags.setdefault(addr, flag)
+        if log:
+            self.raw["DNS-Quellen"] = log
+        return flags
 
     def get_rates(self) -> dict:
         """Aktueller Durchsatz in Byte/s und Summen seit Verbindungsaufbau."""
@@ -753,6 +789,64 @@ def _flag(v):
     return None
 
 
+def _shorten(obj, depth=0):
+    """Rohdaten für die Diagnose kürzen (große Listen/Strings)."""
+    if depth > 6:
+        return "…"
+    if isinstance(obj, dict):
+        return {k: _shorten(v, depth + 1) for k, v in list(obj.items())[:60]}
+    if isinstance(obj, list):
+        return [_shorten(v, depth + 1) for v in obj[:25]]
+    if isinstance(obj, str) and len(obj) > 300:
+        return obj[:300] + "…"
+    return obj
+
+
+_DOT_WORDS = ("dot", "tls", "verschlüssel", "encrypt")
+
+
+def find_dot_flags(obj) -> dict:
+    """Durchsucht beliebiges JSON nach Einträgen mit IP-Adresse und DoT-Kennzeichen."""
+    out = {}
+
+    def visit(o):
+        if isinstance(o, dict):
+            addrs = [v for v in o.values() if isinstance(v, str) and _ip(v)]
+            if addrs:
+                flag = None
+                for k, v in o.items():
+                    kl = str(k).lower()
+                    if any(w in kl for w in ("dot", "tls", "encrypt", "secure")):
+                        f = _flag(v) if not isinstance(v, bool) else v
+                        if f is not None:
+                            flag = f
+                    elif isinstance(v, str) and not _ip(v) and any(w in v.lower() for w in _DOT_WORDS):
+                        flag = True
+                if flag is not None:
+                    for a in addrs:
+                        out[a.lower()] = out.get(a.lower(), False) or flag
+            for v in o.values():
+                visit(v)
+        elif isinstance(o, list):
+            for v in o:
+                visit(v)
+        elif isinstance(o, str):  # z. B. „86.54.11.13 (verschlüsselt mit DoT)“
+            m = re.match(r"^\s*([0-9a-fA-F:.]+)\s*(?:\((.*)\))?\s*$", o)
+            if m and _ip(m.group(1)):
+                a = m.group(1).lower()
+                dot = any(w in (m.group(2) or "").lower() for w in _DOT_WORDS)
+                if m.group(2) is not None or a not in out:
+                    out[a] = out.get(a, False) or dot
+
+    visit(obj)
+    return out
+
+
+DNS_STATE = {"best": "aktuell genutzt für Standardanfragen", "enabled": "",
+             "1": "", "active": "", "disabled": "deaktiviert", "0": "deaktiviert",
+             "unreachable": "nicht erreichbar", "failed": "gestört"}
+
+
 def parse_dns(js: dict) -> dict:
     servers = []
     for e in js.get("servers") if isinstance(js.get("servers"), list) else []:
@@ -762,9 +856,18 @@ def parse_dns(js: dict) -> dict:
         ip = _ip(addr)
         if not addr:
             continue
-        servers.append({"addr": addr, "version": ip.version if ip else None,
-                        "dot": _flag(e.get("dot")), "state": str(e.get("state") or "").strip(),
-                        "domains": str(e.get("domains") or "").strip()})
+        entry = {"addr": addr, "version": ip.version if ip else None,
+                 "dot": _flag(e.get("dot")), "state": str(e.get("state") or "").strip(),
+                 "domains": str(e.get("domains") or "").strip()}
+        entry["best"] = entry["state"].lower() == "best"
+        same = next((x for x in servers if x["addr"].lower() == addr.lower()
+                     and x["domains"] == entry["domains"]), None)
+        if same:  # doppelte Einträge zusammenfassen (z. B. als DNS- und als DoT-Server)
+            same["best"] = same["best"] or entry["best"]
+            if entry["dot"] is not None:
+                same["dot"] = bool(same["dot"]) or entry["dot"]
+            continue
+        servers.append(entry)
     fqdns = [x.strip() for x in re.split(r"[\s,;]+", str(js.get("dot_fqdns") or "")) if x.strip()]
     configured = [str(js.get(k) or "").strip() for k in ("v4_first", "v4_second", "v6_first", "v6_second")]
     return {

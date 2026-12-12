@@ -2,6 +2,15 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.2] – 2026-12-12
+
+### Behoben
+- Internet › DNS-Server: Alle Server erschienen als unverschlüsselt, obwohl die FRITZ!Box sie als „verschlüsselt mit DoT“ anzeigt. Ursache: FRITZ!OS 8.25 lässt das Feld `dot` in `query.lua` leer, die App wertete das als „Klartext“. Fehlt die Angabe, behauptet die App jetzt nichts mehr („Verschlüsselung von der Box nicht gemeldet“) und sucht die DoT-Kennzeichnung zusätzlich auf Seiten der Weboberfläche (`data.lua` netMoni/dnsSrv). Was dort gefunden wurde, steht in den Rohdaten unter „DNS-Quellen“.
+- Internet › DNS-Server: Doppelte Einträge (dieselbe Adresse als DNS- und als DoT-Server) werden zusammengefasst.
+
+### Neu
+- Internet › DNS-Server: Der Server, den die Box aktuell für Standardanfragen nutzt (`state` = „best“), steht oben und ist mit „Standard“ markiert.
+
 ## [1.3.1] – 2026-12-12
 
 ### Behoben
