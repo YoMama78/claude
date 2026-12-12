@@ -1,8 +1,10 @@
 """Hauptfenster mit Reitern."""
 
+from datetime import datetime
+
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
-from . import config, theme
+from . import config, external, theme
 from .dialogs import RawDataDialog, SetupDialog
 from .fritzbox import AuthError, FritzBox
 from .pages.connection import ConnectionPage
@@ -48,6 +50,9 @@ class MainWindow(Adw.ApplicationWindow):
             self.pages[name] = self.view.add_titled_with_icon(page, name, title, icon)
             page.on_retry = self.refresh
         self.p_docsis.on_quality = self._docsis_quality
+        self.p_conn.on_external_toggle = self.set_external_enabled
+        self.p_conn.on_external_refresh = self.refresh_external
+        self.p_conn.external_enabled = bool(self.cfg.get("external_ip"))
 
         # ---------- Kopfleiste
         header = self.header = Adw.HeaderBar()
@@ -71,6 +76,7 @@ class MainWindow(Adw.ApplicationWindow):
         look = Gio.Menu()
         look.append_submenu("Design", design)
         menu.append_section(None, look)
+        look.append("Adressen aus Sicht des Internets", "win.external")
         sec2 = Gio.Menu()
         sec2.append("Rohdaten anzeigen (Diagnose)", "win.raw")
         menu.append_section(None, sec2)
@@ -121,6 +127,11 @@ class MainWindow(Adw.ApplicationWindow):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             self.add_action(act)
+        ext = Gio.SimpleAction.new_stateful("external", None,
+                                            GLib.Variant("b", bool(self.cfg.get("external_ip"))))
+        ext.connect("change-state", lambda a, v: self.set_external_enabled(v.get_boolean()))
+        self.add_action(ext)
+        self._ext_busy = False
         self._set_connected_ui(False)
 
         GLib.timeout_add_seconds(RATE_INTERVAL, self._tick_rates)
@@ -159,6 +170,7 @@ class MainWindow(Adw.ApplicationWindow):
         for p in (self.p_conn, self.p_docsis, self.p_lan, self.p_wlan, self.p_events, self.p_usage,
                   self.p_system):
             p.reset()
+        self.p_conn.external = None
         self.p_conn.graph.rx.clear()
         self.p_conn.graph.tx.clear()
         self._set_connected_ui(True)
@@ -181,6 +193,40 @@ class MainWindow(Adw.ApplicationWindow):
         self.switcher_bar.set_visible(on)
         for name in ("refresh", "raw"):
             self.lookup_action(name).set_enabled(on)
+
+    # ------------------------------------------------ Aus Sicht des Internets
+    def set_external_enabled(self, on):
+        on = bool(on)
+        act = self.lookup_action("external")
+        if act.get_state().get_boolean() != on:
+            act.set_state(GLib.Variant("b", on))
+        if bool(self.cfg.get("external_ip")) != on:
+            self.cfg["external_ip"] = on
+            config.save_setting("external_ip", on)
+        if self.p_conn.external_enabled != on:
+            self.p_conn.set_external_enabled(on)
+        if on:
+            self.refresh_external()
+
+    def refresh_external(self):
+        if not self.cfg.get("external_ip") or self._ext_busy or not self.backend:
+            return
+        self._ext_busy = True
+        fetch = getattr(self.backend, "get_external", None) or external.fetch
+        backend = self.backend
+
+        def done(res):
+            self._ext_busy = False
+            if backend is self.backend and self.cfg.get("external_ip"):
+                self.p_conn.set_external(res)
+
+        def fail(err):
+            self._ext_busy = False
+            if backend is self.backend:
+                self.p_conn.set_external({"time": datetime.now(),
+                                          "errors": {"ipv4": str(err), "ipv6": str(err)}})
+
+        run_async(fetch, done, fail)
 
     def _schedule_refresh(self):
         if self._refresh_timer:
@@ -210,6 +256,7 @@ class MainWindow(Adw.ApplicationWindow):
             (b.get_system, [self.p_system.update], [self.p_system]),
         ]
         self._pending = len(jobs)
+        self.refresh_external()
         self.busy.set_visible(True)
         self.busy.start()
         self.refresh_btn.set_sensitive(False)

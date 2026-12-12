@@ -2,6 +2,17 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.4.0] – 2026-12-12
+
+### Neu
+- Internet: Gruppe **„Aus Sicht des Internets“** mit der IPv4- und IPv6-Adresse, mit der dieser Rechner bei Webseiten ankommt. Ein Hinweis erklärt jeweils den Zusammenhang mit der Box: bei DS-Lite die gemeinsam genutzte IPv4-Adresse des Anbieters, die die Box nicht kennt, und bei IPv6 die Adresse dieses Rechners aus dem Heimnetz-Präfix. Weicht eine Adresse unerwartet ab, deutet der Hinweis auf ein mögliches VPN. Abfrage über ipify.org (`api.ipify.org` für IPv4, `api6.ipify.org` für IPv6), mit Knopf zum erneuten Abfragen.
+
+### Sicherheit
+- Die Abfrage bei ipify.org ist standardmäßig aus, weil der Dienst dabei deine Adressen erfährt. Ein- und ausschalten lässt sie sich direkt in der Gruppe oder über Menü › „Adressen aus Sicht des Internets“. Die Wahl wird gespeichert.
+
+### Geändert
+- Screenshot `dns.png` zeigt jetzt auch die neue Gruppe.
+
 ## [1.3.4] – 2026-12-12
 
 ### Behoben

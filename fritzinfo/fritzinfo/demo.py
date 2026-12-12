@@ -54,6 +54,10 @@ class DemoBox:
             },
         }
 
+    def get_external(self):
+        return {"time": datetime.now(), "service": "ipify.org", "errors": {},
+                "ipv4": "203.0.113.42", "ipv6": "2001:db8:1234:5600:83bf:489a:6333:5f50"}
+
     def get_rates(self):
         t = time.time()
         now = time.monotonic()

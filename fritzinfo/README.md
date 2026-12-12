@@ -10,20 +10,20 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 | ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
 | **LAN** | **Ereignisse** | **Verbrauch** |
 | ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/ereignisse.png) | ![Verbrauch](screenshots/verbrauch.png) |
-| **System** | **Internet: DNS** | |
+| **System** | **Internet: Adressen und DNS** | |
 | ![System](screenshots/system.png) | ![DNS](screenshots/dns.png) | |
 
 **Designs** Hell, Dunkel und Gruvbox:
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.3.4 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.4.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
 | Icon | Reiter | Inhalt |
 |---|---|---|
-| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, aktuell genutzte DNS-Server (IPv4/IPv6, verschlüsselt oder Klartext), DNS over TLS mit Auflösungsnamen, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
+| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, optional die Adressen „aus Sicht des Internets“, aktuell genutzte DNS-Server (IPv4/IPv6, verschlüsselt oder Klartext), DNS over TLS mit Auflösungsnamen, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
 | 〰 Welle | **DOCSIS** | Alle Down-/Upstream-Kanäle (DOCSIS 3.0 und 3.1): Frequenz, Modulation, Pegel, MSE/MER, Latenz, korrigierbare/nicht korrigierbare Fehler, Pegeldiagramme mit farbiger Bewertung nach Richtwerten |
 | 🔌 Netzwerkbuchse | **LAN** | Kabelgebundene Geräte mit IP, MAC, LAN-Port, Verbindungsgeschwindigkeit, Internetzugang; Suche, inaktive Geräte einblendbar |
 | 📶 WLAN | **WLAN** | Funknetze (SSID, Band, Kanal, Standard) und WLAN-Geräte mit Signalstärke, Band, Datenrate |
@@ -33,6 +33,16 @@ Stand: Version 1.3.4 (Demo-Modus, Beispieldaten, Design Gruvbox)
 | 🔲 Chip | **System** | CPU-Temperatur und -Auslastung mit Verlauf, Taktfrequenz, Arbeitsspeicher (belegt, Cache, frei) sowie interner Speicher und USB-Speicher mit Belegung |
 
 Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand.
+
+## Adressen aus Sicht des Internets
+
+Bei DS-Lite (z. B. Vodafone-Kabel) hat die FRITZ!Box keine eigene öffentliche IPv4-Adresse, und bei
+IPv6 hat jedes Gerät eine eigene Adresse. Webseiten zeigen deshalb andere Adressen als die Box.
+Die Gruppe **„Aus Sicht des Internets“** im Reiter Internet zeigt, mit welcher IPv4- und
+IPv6-Adresse dieser Rechner tatsächlich ankommt, und erklärt den Zusammenhang mit den Adressen
+der Box. Dafür fragt die App **ipify.org** (`api.ipify.org` und `api6.ipify.org`); der Dienst
+erfährt dabei deine Adressen. Deshalb ist der Abruf aus und wird erst über den Schalter in der
+Gruppe oder im Menü eingeschaltet.
 
 ## Designs
 
@@ -80,6 +90,7 @@ Einstellungen in `~/.config/fritzinfo/config.json`.
 | Daten | Quelle |
 |---|---|
 | Verbindung, IP-Adressen, Box-Infos | TR-064 (`DeviceInfo`, `WANCommonInterfaceConfig`, `WANIPConnection`) |
+| Adressen aus Sicht des Internets | ipify.org (nur wenn eingeschaltet) |
 | Genutzte DNS-Server, DNS over TLS | `query.lua` (`dnsserver:status/dnsserver/list(…)`, `dnscfg:settings/dns_over_tls_…`, `ipv6:settings/…_dns`), Fallback TR-064 `X_AVM_DE_GetDNSServer` |
 | Live-Durchsatz | IGD-UPnP `GetAddonInfos`, Fallback TR-064-Byte-Zähler |
 | LAN/WLAN-Geräte | TR-064 `Hosts` (Hostliste) + `WLANConfiguration:1–4` (Signal, Datenrate) |
@@ -121,6 +132,7 @@ fritzinfo/
     ├── config.py         Einstellungen und Schlüsselbund
     ├── widgets.py, util.py  Diagramme, Tabellen, Formatierung, Richtwerte
     ├── theme.py          Designs Hell, Dunkel, Gruvbox
+    ├── external.py       Adressen aus Sicht des Internets (ipify.org)
     ├── pages/            ein Modul je Reiter
     └── icons/            Reiter-Icons und App-Icon
 ```

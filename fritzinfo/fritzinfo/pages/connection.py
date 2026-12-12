@@ -2,9 +2,10 @@
 
 from datetime import datetime, timedelta
 
-from gi.repository import Gtk
+from gi.repository import Adw, Gtk
 
 from ..fritzbox import DNS_STATE
+from .. import external
 
 from ..util import (fmt_bits, fmt_bytes, fmt_duration, fmt_rate, de_num,
                     q_ds_power, q_us_power, q_errors, worst, QUALITY_TEXT)
@@ -123,6 +124,12 @@ class ConnectionPage(Page):
 
         self.details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         self.content.append(self.details)
+        # „Aus Sicht des Internets“ – bleibt über Aktualisierungen hinweg bestehen
+        self.external_enabled = False
+        self.external = None
+        self.on_external_toggle = None    # callback(bool)
+        self.on_external_refresh = None   # callback()
+        self.ext_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.docsis_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.content.append(self.docsis_holder)
 
@@ -176,6 +183,8 @@ class ConnectionPage(Page):
         if c.get("ipv6_prefix"):
             addr.append(info_row("IPv6-Präfix", c["ipv6_prefix"]))
         self.details.append(group("Adressen", rows=addr))
+        self.details.append(self.ext_holder)
+        self._render_external()
         for g in dns_groups(c):
             self.details.append(g)
 
@@ -189,6 +198,49 @@ class ConnectionPage(Page):
         self.details.append(group("FRITZ!Box", rows=box))
         self._render_docsis()
         self.show_content()
+
+    # ------------------------------------------------ Aus Sicht des Internets
+    def set_external_enabled(self, on):
+        self.external_enabled = on
+        if not on:
+            self.external = None
+        self._render_external()
+
+    def set_external(self, ext):
+        self.external = ext
+        self._render_external()
+
+    def _render_external(self):
+        clear_box(self.ext_holder)
+        desc = ("Mit diesen Adressen kommt dieser Rechner bei Webseiten an. Dafür fragt die App "
+                f"den Dienst {external.SERVICE} – er erfährt dabei deine Adressen.")
+        switch = Adw.SwitchRow(title=f"Abfrage über {external.SERVICE}", active=self.external_enabled)
+        switch.connect("notify::active",
+                       lambda r, _p: self.on_external_toggle and self.on_external_toggle(r.get_active()))
+        if not self.external_enabled:
+            self.ext_holder.append(group("Aus Sicht des Internets", description=desc, rows=[switch]))
+            return
+        btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Erneut abfragen",
+                         valign=Gtk.Align.CENTER)
+        btn.add_css_class("flat")
+        btn.connect("clicked", lambda *_: self.on_external_refresh and self.on_external_refresh())
+        ext = self.external
+        rows = []
+        if ext is None:
+            rows.append(info_row("Wird abgefragt …", ""))
+        else:
+            hints = external.describe(ext, self.conn)
+            for v in (4, 6):
+                key = f"ipv{v}"
+                if ext.get(key):
+                    rows.append(info_row(f"IPv{v}", ext[key], subtitle=hints.get(key)))
+                else:
+                    rows.append(info_row(f"IPv{v}", "–", css="dim-label",
+                                         subtitle=ext.get("errors", {}).get(key, "nicht ermittelt")))
+            desc += f" Abgefragt um {ext['time']:%H:%M:%S} Uhr."
+        rows.append(switch)
+        self.ext_holder.append(group("Aus Sicht des Internets", description=desc, rows=rows,
+                                     suffix=btn))
 
     def set_docsis(self, docsis):
         self.docsis = docsis

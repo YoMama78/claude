@@ -7,7 +7,7 @@ from pathlib import Path
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "fritzinfo"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 DEFAULTS = {"host": "fritz.box", "user": "", "interval": 60, "save_password": True,
-            "theme": "gruvbox"}
+            "theme": "gruvbox", "external_ip": False}
 
 try:
     import gi
