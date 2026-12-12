@@ -9,6 +9,7 @@ import random
 import time
 from datetime import datetime, timedelta
 
+from . import dnsproviders
 from .fritzbox import parse_docsis, guess_category
 
 
@@ -30,7 +31,7 @@ class DemoBox:
 
     def get_connection(self):
         up = int(time.time() - self._t0)
-        return {
+        conn = {
             "model": "FRITZ!Box 6690 Cable", "firmware": "8.03", "hardware": "236",
             "serial": "DEMO-1234567890", "box_uptime": up + 7200,
             "access_type": "X_AVM-DE_Cable", "physical_status": "Up",
@@ -53,6 +54,8 @@ class DemoBox:
                 "configured": ["1.1.1.1", "9.9.9.9", "2606:4700:4700::1111", "2620:fe::fe"],
             },
         }
+        dnsproviders.annotate(conn["dns"]["servers"], use_ptr=False)
+        return conn
 
     def get_external(self):
         return {"time": datetime.now(), "service": "ipify.org", "errors": {},

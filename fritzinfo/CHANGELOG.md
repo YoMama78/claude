@@ -2,6 +2,16 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.0] – 2026-12-12
+
+### Neu
+- Internet › DNS-Server: Zu jedem Server steht jetzt der Betreiber, wo bekannt mit Filtervariante, z. B. „DNS4EU (Schutz + Werbeblocker)“, „AdGuard DNS (Werbe- und Trackerblocker)“ oder „Quad9 (Schutz vor Schadseiten)“. Die eingebaute Liste umfasst Quad9, DNS4EU, AdGuard DNS, NextDNS (ganzes Anycast-Netz, auch Profil-Adressen), DNS.SB, Cloudflare und Google, belegt mit den Angaben der Anbieter.
+- Unbekannte Adressen werden über Reverse-DNS gedeutet und als „laut Reverse-DNS“ gekennzeichnet. Bleibt der Betreiber offen, steht „Betreiber unbekannt“ da. Die Ergebnisse bleiben für die Sitzung gespeichert.
+- Internet › DNS over TLS: Hinter den Auflösungsnamen steht der Anbieter, z. B. „noads.joindns4.eu (DNS4EU)“.
+
+### Geändert
+- Screenshot `dns.png` neu aufgenommen.
+
 ## [1.4.0] – 2026-12-12
 
 ### Neu

@@ -17,13 +17,13 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.4.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.5.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
 | Icon | Reiter | Inhalt |
 |---|---|---|
-| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, optional die Adressen „aus Sicht des Internets“, aktuell genutzte DNS-Server (IPv4/IPv6, verschlüsselt oder Klartext), DNS over TLS mit Auflösungsnamen, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
+| 🌐 Globus | **Internet** | Verbindungsstatus, Zugangsart, bereitgestellte Geschwindigkeit, Online-Dauer, öffentliche IPv4/IPv6, Präfix, optional die Adressen „aus Sicht des Internets“, aktuell genutzte DNS-Server (IPv4/IPv6, Betreiber wie Quad9, NextDNS oder DNS4EU, verschlüsselt oder Klartext), DNS over TLS mit Auflösungsnamen, Modell/FRITZ!OS, Live-Durchsatz-Diagramm, DOCSIS-Kurzübersicht |
 | 〰 Welle | **DOCSIS** | Alle Down-/Upstream-Kanäle (DOCSIS 3.0 und 3.1): Frequenz, Modulation, Pegel, MSE/MER, Latenz, korrigierbare/nicht korrigierbare Fehler, Pegeldiagramme mit farbiger Bewertung nach Richtwerten |
 | 🔌 Netzwerkbuchse | **LAN** | Kabelgebundene Geräte mit IP, MAC, LAN-Port, Verbindungsgeschwindigkeit, Internetzugang; Suche, inaktive Geräte einblendbar |
 | 📶 WLAN | **WLAN** | Funknetze (SSID, Band, Kanal, Standard) und WLAN-Geräte mit Signalstärke, Band, Datenrate |
@@ -43,6 +43,15 @@ IPv6-Adresse dieser Rechner tatsächlich ankommt, und erklärt den Zusammenhang 
 der Box. Dafür fragt die App **ipify.org** (`api.ipify.org` und `api6.ipify.org`); der Dienst
 erfährt dabei deine Adressen. Deshalb ist der Abruf aus und wird erst über den Schalter in der
 Gruppe oder im Menü eingeschaltet.
+
+## Betreiber der DNS-Server
+
+Zu jedem DNS-Server zeigt die App den Betreiber und – wo bekannt – die Filtervariante, z. B.
+„DNS4EU (Schutz + Werbeblocker)“ oder „AdGuard DNS (Werbe- und Trackerblocker)“. Grundlage ist eine
+eingebaute Liste mit den beim Anbieter veröffentlichten Adressen von Quad9, DNS4EU, AdGuard DNS,
+NextDNS, DNS.SB, Cloudflare und Google (`fritzinfo/dnsproviders.py`, Quellen im Dateikopf).
+Unbekannte Adressen deutet die App über Reverse-DNS; diese Abfrage geht an den normalen
+DNS-Server des Rechners. Auch die Auflösungsnamen der DoT-Server bekommen den Anbieter dazu.
 
 ## Designs
 
@@ -133,6 +142,7 @@ fritzinfo/
     ├── widgets.py, util.py  Diagramme, Tabellen, Formatierung, Richtwerte
     ├── theme.py          Designs Hell, Dunkel, Gruvbox
     ├── external.py       Adressen aus Sicht des Internets (ipify.org)
+    ├── dnsproviders.py   Betreiber bekannter DNS-Resolver
     ├── pages/            ein Modul je Reiter
     └── icons/            Reiter-Icons und App-Icon
 ```

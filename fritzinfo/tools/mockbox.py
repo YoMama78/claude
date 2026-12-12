@@ -157,11 +157,11 @@ class Web(TR64):
                     out[alias] = [{"_node": f"dnsserver{i}", "addr": a, "domains": "", "dot": "", "state": st}
                                   for i, (a, st) in enumerate((("2a09::", "enabled"), ("86.54.11.13", "enabled"),
                                                                ("45.11.45.11", "enabled"), ("86.54.11.13", "enabled"),
-                                                               ("2a10:50c0::ad2:ff", "best"), ("94.140.14.14", "enabled")))]
+                                                               ("2a10:50c0::ad2:ff", "best"), ("94.140.14.14", "enabled"), ("192.0.2.53", "enabled")))]
                     q.pop(alias)
                 elif path.startswith(("dnscfg:", "ipv6:settings/")):
                     out[alias] = {"dnscfg:settings/dns_over_tls_enabled": "1",
-                                  "dnscfg:settings/dns_over_tls_fqdns": "one.one.one.one,dns.quad9.net",
+                                  "dnscfg:settings/dns_over_tls_fqdns": "noads.joindns4.eu,dns.adguard-dns.com,dot.sb",
                                   "dnscfg:settings/dns_over_tls_strict": "1",
                                   "dnscfg:settings/dns_over_tls_udp_fallback": "0",
                                   "dnscfg:settings/ipv4_firstdns": "1.1.1.1",

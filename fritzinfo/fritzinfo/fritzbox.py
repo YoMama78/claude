@@ -27,6 +27,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from xml.sax.saxutils import escape
 
+from . import dnsproviders
+
 TR064_PORT = 49000
 DSLFORUM = "urn:dslforum-org:service:"
 EMPTY_SID = "0" * 16
@@ -451,6 +453,10 @@ class FritzBox:
                     srv["dot"] = flags[srv["addr"].lower()]
                     srv["dot_source"] = "weboberfläche"
         apply_dot_duplicates(result)
+        # Betreiber: bekannte Anbieter aus der Liste, sonst Reverse-DNS (gecacht)
+        if not hasattr(self, "_ptr_cache"):
+            self._ptr_cache = {}
+        dnsproviders.annotate(result["servers"], self._ptr_cache)
         return result
 
     def _dns_dot_flags(self) -> dict:

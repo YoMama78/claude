@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from gi.repository import Adw, Gtk
 
 from ..fritzbox import DNS_STATE
-from .. import external
+from .. import dnsproviders, external
 
 from ..util import (fmt_bits, fmt_bytes, fmt_duration, fmt_rate, de_num,
                     q_ds_power, q_us_power, q_errors, worst, QUALITY_TEXT)
@@ -42,7 +42,19 @@ def dns_groups(c):
     ordered = sorted(servers, key=lambda x: (not x.get("best"), x.get("version") or 9))
     for srv in ordered:
         dot = srv.get("dot")
-        sub = [f"IPv{srv['version']}"] if srv.get("version") else []
+        sub = []
+        if srv.get("operator"):
+            src = srv.get("operator_source", "")
+            if src == "liste":
+                sub.append(srv["operator"] + (f" ({srv['variant']})" if srv.get("variant") else ""))
+            elif src == "reverse-dns-bekannt":
+                sub.append(f"{srv['operator']} (laut Reverse-DNS: {srv.get('ptr')})")
+            else:
+                sub.append(f"Reverse-DNS: {srv['operator']}")
+        else:
+            sub.append("Betreiber unbekannt")
+        if srv.get("version"):
+            sub.append(f"IPv{srv['version']}")
         if dot is True:
             sub.append("verschlüsselt (DNS over TLS)")
         elif dot is False:
@@ -80,7 +92,8 @@ def dns_groups(c):
                              css="success" if on else None,
                              icon="channel-secure-symbolic" if on else "channel-insecure-symbolic")]
         names = d.get("dot_names") or []
-        dot_rows.append(info_row("Auflösungsnamen der DoT-Server", "\n".join(names) if names else "–"))
+        shown = [n + (f" ({dnsproviders.by_name(n)})" if dnsproviders.by_name(n) else "") for n in names]
+        dot_rows.append(info_row("Auflösungsnamen der DoT-Server", "\n".join(shown) if shown else "–"))
         if d.get("dot_strict") is not None:
             dot_rows.append(info_row("Zertifikatsprüfung erzwingen", _yes(d["dot_strict"])))
         if d.get("dot_fallback") is not None:
