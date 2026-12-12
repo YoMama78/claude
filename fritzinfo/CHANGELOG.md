@@ -2,6 +2,11 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.3] – 2026-12-12
+
+### Behoben
+- Internet › DNS-Server: Eine eingetragene Adresse, die zugleich als DoT-Server dient (z. B. `2a13:1001::86:54:11:13`), stand als „Klartext“ da, die FRITZ!Box zeigt sie aber als „verschlüsselt mit DoT“. Ursachen: Die App übertrug den Schalter eines Einstellungsblocks (mehrere Server plus „Rückgriff: aus“) auf jeden Server darin. Jetzt zählen nur noch Einträge mit genau einer Adresse. Außerdem führt die Box solche Adressen doppelt in ihrer Serverliste, einmal als DNS- und einmal als DoT-Server. Bei aktivem DoT gelten sie jetzt wie in der Box-Oberfläche als verschlüsselt.
+
 ## [1.3.2] – 2026-12-12
 
 ### Behoben

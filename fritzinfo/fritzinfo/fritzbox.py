@@ -450,6 +450,7 @@ class FritzBox:
                 if srv["dot"] is None and srv["addr"].lower() in flags:
                     srv["dot"] = flags[srv["addr"].lower()]
                     srv["dot_source"] = "weboberfläche"
+        apply_dot_duplicates(result)
         return result
 
     def _dns_dot_flags(self) -> dict:
@@ -811,8 +812,11 @@ def find_dot_flags(obj) -> dict:
 
     def visit(o):
         if isinstance(o, dict):
-            addrs = [v for v in o.values() if isinstance(v, str) and _ip(v)]
-            if addrs:
+            addrs = list(dict.fromkeys(v.lower() for v in o.values() if isinstance(v, str) and _ip(v)))
+            # Nur Einträge mit genau EINER Adresse zählen. Blöcke mit mehreren Adressen sind
+            # Einstellungen (z. B. eingetragene Server + „Rückgriff erlaubt: nein“) – deren
+            # Schalter gilt nicht für den einzelnen Server.
+            if len(addrs) == 1:
                 flag = None
                 for k, v in o.items():
                     kl = str(k).lower()
@@ -842,6 +846,18 @@ def find_dot_flags(obj) -> dict:
     return out
 
 
+def apply_dot_duplicates(result: dict) -> dict:
+    """Bei aktivem DoT führt die Box eine eingetragene Adresse, die zugleich DoT-Server ist,
+    zweimal in der Serverliste: einmal als normalen DNS-Server, einmal als DoT-Server.
+    Die Box-Oberfläche zeigt sie dann als „verschlüsselt mit DoT“ – genauso hier."""
+    if result.get("dot_enabled"):
+        for srv in result["servers"]:
+            if srv.get("count", 1) > 1 and srv.get("dot") is not True:
+                srv["dot"] = True
+                srv["dot_source"] = "doppelt gelistet"
+    return result
+
+
 DNS_STATE = {"best": "aktuell genutzt für Standardanfragen", "enabled": "",
              "1": "", "active": "", "disabled": "deaktiviert", "0": "deaktiviert",
              "unreachable": "nicht erreichbar", "failed": "gestört"}
@@ -860,9 +876,11 @@ def parse_dns(js: dict) -> dict:
                  "dot": _flag(e.get("dot")), "state": str(e.get("state") or "").strip(),
                  "domains": str(e.get("domains") or "").strip()}
         entry["best"] = entry["state"].lower() == "best"
+        entry["count"] = 1
         same = next((x for x in servers if x["addr"].lower() == addr.lower()
                      and x["domains"] == entry["domains"]), None)
         if same:  # doppelte Einträge zusammenfassen (z. B. als DNS- und als DoT-Server)
+            same["count"] += 1
             same["best"] = same["best"] or entry["best"]
             if entry["dot"] is not None:
                 same["dot"] = bool(same["dot"]) or entry["dot"]
