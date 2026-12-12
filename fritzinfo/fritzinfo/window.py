@@ -164,10 +164,17 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_connected_ui(True)
         self.main_stack.set_visible_child_name("main")
         self.set_title(f"FritzInfo – {model}")
-        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(f"Verbunden mit {model}"),
-                                        timeout=3))
+        self.show_toast(f"Verbunden mit {model}", seconds=5)
         self.refresh()
         self._schedule_refresh()
+
+    def show_toast(self, text, seconds=5):
+        """Meldung, die nach `seconds` sicher verschwindet. libadwaita hält den eigenen
+        Countdown an, solange das Fenster nicht aktiv ist – daher selbst ausblenden."""
+        toast = Adw.Toast(title=GLib.markup_escape_text(text), timeout=0)
+        self.toasts.add_toast(toast)
+        GLib.timeout_add_seconds(seconds, lambda: (toast.dismiss(), False)[1])
+        return toast
 
     def _set_connected_ui(self, on):
         self.header.set_title_widget(self.switcher if on else self.plain_title)

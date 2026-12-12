@@ -2,6 +2,14 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.4] – 2026-12-12
+
+### Behoben
+- Die Meldung „Verbunden mit FRITZ!Box …“ blieb stehen, bis man sie wegklickte. Sie verschwindet jetzt nach 5 Sekunden. Ursache: libadwaita hält den Countdown einer Meldung an, solange das Fenster nicht aktiv ist. Die App blendet sie deshalb selbst aus.
+
+### Geändert
+- Screenshots ohne die Verbindungsmeldung neu aufgenommen.
+
 ## [1.3.3] – 2026-12-12
 
 ### Behoben
