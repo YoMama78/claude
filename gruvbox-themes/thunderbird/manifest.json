@@ -1,0 +1,64 @@
+{
+  "manifest_version": 2,
+  "name": "Gruvbox Green",
+  "description": "Dunkles Gruvbox-Theme für Thunderbird mit Grün als Akzentfarbe.",
+  "version": "1.0",
+  "author": "Andy",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gruvbox-green@thunderbird.local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "theme": {
+    "colors": {
+      "frame": "#1d2021",
+      "frame_inactive": "#1d2021",
+      "tab_background_text": "#a89984",
+      "tab_background_separator": "#3c3836",
+      "tab_text": "#ebdbb2",
+      "tab_selected": "#282828",
+      "tab_line": "#b8bb26",
+      "tab_loading": "#b8bb26",
+
+      "toolbar": "#282828",
+      "toolbar_text": "#ebdbb2",
+      "toolbar_top_separator": "#1d2021",
+      "toolbar_bottom_separator": "#3c3836",
+      "toolbar_vertical_separator": "#504945",
+
+      "toolbar_field": "#3c3836",
+      "toolbar_field_text": "#ebdbb2",
+      "toolbar_field_border": "#504945",
+      "toolbar_field_separator": "#504945",
+      "toolbar_field_focus": "#32302f",
+      "toolbar_field_text_focus": "#fbf1c7",
+      "toolbar_field_border_focus": "#98971a",
+      "toolbar_field_highlight": "#98971a",
+      "toolbar_field_highlight_text": "#1d2021",
+
+      "button_background_hover": "#3c3836",
+      "button_background_active": "#504945",
+      "icons": "#b8bb26",
+      "icons_attention": "#fabd2f",
+
+      "popup": "#282828",
+      "popup_text": "#ebdbb2",
+      "popup_border": "#504945",
+      "popup_highlight": "#98971a",
+      "popup_highlight_text": "#1d2021",
+
+      "sidebar": "#1d2021",
+      "sidebar_text": "#ebdbb2",
+      "sidebar_border": "#3c3836",
+      "sidebar_highlight": "#98971a",
+      "sidebar_highlight_text": "#1d2021",
+
+      "ntp_background": "#282828",
+      "ntp_text": "#ebdbb2"
+    },
+    "properties": {
+      "color_scheme": "dark"
+    }
+  }
+}

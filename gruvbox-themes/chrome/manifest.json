@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Gruvbox Green",
+  "description": "Dunkles Gruvbox-Theme für Chrome mit Grün als Akzentfarbe.",
+  "version": "1.0",
+  "theme": {
+    "colors": {
+      "frame": [29, 32, 33],
+      "frame_inactive": [40, 40, 40],
+      "frame_incognito": [29, 32, 33],
+      "frame_incognito_inactive": [40, 40, 40],
+
+      "toolbar": [40, 40, 40],
+      "toolbar_button_icon": [184, 187, 38],
+
+      "tab_text": [235, 219, 178],
+      "tab_background_text": [168, 153, 132],
+      "tab_background_text_inactive": [102, 92, 84],
+
+      "bookmark_text": [235, 219, 178],
+
+      "omnibox_background": [60, 56, 54],
+      "omnibox_text": [251, 241, 199],
+
+      "ntp_background": [40, 40, 40],
+      "ntp_text": [235, 219, 178],
+      "ntp_link": [184, 187, 38],
+      "ntp_section": [60, 56, 54],
+      "ntp_section_text": [235, 219, 178],
+      "ntp_section_link": [184, 187, 38],
+
+      "button_background": [0, 0, 0, 0]
+    }
+  }
+}

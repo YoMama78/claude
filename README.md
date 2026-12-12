@@ -6,6 +6,7 @@
 | [`opendeck-tuya/`](opendeck-tuya/) | **Tuya Schalter**: OpenDeck-Plugin für das Elgato Stream Deck. Schaltet Geräte und Gruppen der LED-Steuerung per Tastendruck. |
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
+| [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
 
 ## Projektstruktur
 
@@ -30,10 +31,15 @@ claude/
 │   ├── screenshots/, tools/, data/
 │   └── fritzinfo/       Programm: Client, Oberfläche, ein Modul je Reiter
 │
-└── Mailnag/             Mailnag für GNOME 51
-    ├── README.md, INSTALLATION.md
-    ├── mailnag/, mailnag-gnome-shell/       gepatchte Quellen
-    └── patches/
+├── Mailnag/             Mailnag für GNOME 51
+│   ├── README.md, INSTALLATION.md
+│   ├── mailnag/, mailnag-gnome-shell/       gepatchte Quellen
+│   └── patches/
+│
+└── gruvbox-themes/      Gruvbox Green (Thunderbird und Chrome)
+    ├── README.md, CHANGELOG.md
+    ├── thunderbird/     Theme (.xpi) und userChrome.css
+    └── chrome/          Theme (.zip)
 ```
 
 Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur), [FritzInfo](fritzinfo/README.md#projektstruktur).
