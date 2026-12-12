@@ -2,6 +2,11 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.1] – 2026-12-12
+
+### Neu
+- Internet › DNS-Server: **IPv64.net** wird als Betreiber erkannt, mit Server und Standort (z. B. „IPv64.net (srv02, Nürnberg)“). Aufgenommen sind die vier auf ipv64.net/dns-server veröffentlichten Server srv01–srv04.dns64.de mit IPv4 und IPv6, und zwar als einzelne Adressen, weil die Netze zu Hetzner gehören. Auch Reverse-DNS-Namen unter dns64.de werden IPv64.net zugeordnet.
+
 ## [1.5.0] – 2026-12-12
 
 ### Neu

@@ -49,7 +49,7 @@ Gruppe oder im Menü eingeschaltet.
 Zu jedem DNS-Server zeigt die App den Betreiber und – wo bekannt – die Filtervariante, z. B.
 „DNS4EU (Schutz + Werbeblocker)“ oder „AdGuard DNS (Werbe- und Trackerblocker)“. Grundlage ist eine
 eingebaute Liste mit den beim Anbieter veröffentlichten Adressen von Quad9, DNS4EU, AdGuard DNS,
-NextDNS, DNS.SB, Cloudflare und Google (`fritzinfo/dnsproviders.py`, Quellen im Dateikopf).
+NextDNS, DNS.SB, IPv64.net, Cloudflare und Google (`fritzinfo/dnsproviders.py`, Quellen im Dateikopf).
 Unbekannte Adressen deutet die App über Reverse-DNS; diese Abfrage geht an den normalen
 DNS-Server des Rechners. Auch die Auflösungsnamen der DoT-Server bekommen den Anbieter dazu.
 
