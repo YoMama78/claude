@@ -151,6 +151,28 @@ button:not(.primary):not([default="true"]):not(.primary-button) {
   border-radius: 6px !important;
 }
 
+/* ---------- Adressbuch: "Neuer Kontakt" als hervorgehobene Aktion ---------- */
+/* wie die "suggested-action" in libadwaita: Akzentfarbe, weißer Text */
+#booksPaneCreateContact {
+  --button-background-color: var(--adw-accent-bg) !important;
+  --button-background-color-hover: color-mix(in srgb, var(--adw-accent-bg) 88%, var(--adw-fg)) !important;
+  --button-background-color-active: color-mix(in srgb, var(--adw-accent-bg) 78%, var(--adw-fg)) !important;
+  --button-text-color: var(--adw-accent-fg) !important;
+  --button-border-color: transparent !important;
+  background-color: var(--adw-accent-bg) !important;
+  color: var(--adw-accent-fg) !important;
+  border-color: transparent !important;
+  border-radius: 6px !important;
+}
+
+#booksPaneCreateContact:hover {
+  background-color: color-mix(in srgb, var(--adw-accent-bg) 88%, var(--adw-fg)) !important;
+}
+
+#booksPaneCreateContact:hover:active {
+  background-color: color-mix(in srgb, var(--adw-accent-bg) 78%, var(--adw-fg)) !important;
+}
+
 /* ---------- Tabs ---------- */
 tab {
   border-radius: 8px !important;

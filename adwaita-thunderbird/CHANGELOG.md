@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen am Theme „Adwaita Accent“ stehen hier. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1] – 2026-12-13
+
+### Neu
+- Optionale `userContent.css` mit der Regel für „Neuer Kontakt“, für den Fall, dass die `userChrome.css` das Adressbuch nicht erreicht.
+
+### Geändert
+- „Neuer Kontakt“ im Adressbuch erscheint jetzt in der GNOME-Akzentfarbe mit weißem Text (wie die hervorgehobene Aktion in libadwaita). Der Button blieb vorher grau, weil keine Regel für ihn existierte.
+
 ## [1.0] – 2026-12-13
 
 ### Neu

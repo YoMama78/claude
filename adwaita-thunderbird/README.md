@@ -1,13 +1,13 @@
 # Adwaita Accent – libadwaita-Theme für Thunderbird
 
-Klassisches Theme im Stil von libadwaita (GNOME): helle, flache Kopfleisten, abgerundete Schaltflächen und Menüs, dezente Hover-Zustände. Stand: Version 1.0.
+Klassisches Theme im Stil von libadwaita (GNOME): helle, flache Kopfleisten, abgerundete Schaltflächen und Menüs, dezente Hover-Zustände. Stand: Version 1.1.
 
 - **Automatisch hell und dunkel:** Das Theme folgt der Systemeinstellung von GNOME. Dafür enthält die `manifest.json` einen hellen (`theme`) und einen dunklen Teil (`dark_theme`).
 - **GNOME-Akzentfarbe:** Die `userChrome.css` nutzt die CSS-Farbe `AccentColor`. Thunderbird liest sie aus der Akzentfarbe, die in GNOME unter **Einstellungen → Erscheinungsbild** gewählt ist. Fehlt sie, gilt das GNOME-Standardblau `#3584e4`.
 
 ## Wo die Akzentfarbe erscheint
 
-Primäre Schaltflächen, Auswahl in der Nachrichtenliste, Zähler für ungelesene Nachrichten, Fokusrahmen von Eingabefeldern, Linie am aktiven Tab, Links, Textauswahl, Häkchen und Schalter sowie „heute“ und der ausgewählte Tag in der Termine-Seitenleiste. Ordnerliste und Menüs bleiben wie in libadwaita dezent grau.
+Primäre Schaltflächen (auch „Neuer Kontakt“ im Adressbuch), Auswahl in der Nachrichtenliste, Zähler für ungelesene Nachrichten, Fokusrahmen von Eingabefeldern, Linie am aktiven Tab, Links, Textauswahl, Häkchen und Schalter sowie „heute“ und der ausgewählte Tag in der Termine-Seitenleiste. Ordnerliste und Menüs bleiben wie in libadwaita dezent grau.
 
 ## Installation
 
@@ -19,6 +19,8 @@ Primäre Schaltflächen, Auswahl in der Nachrichtenliste, Zähler für ungelesen
    4. Thunderbird komplett neu starten.
 
 Ohne `userChrome.css` funktioniert der automatische Hell/Dunkel-Wechsel, die Akzentfarbe bleibt dann aber Blau.
+
+3. **userContent.css (optional):** Bleibt „Neuer Kontakt“ im Adressbuch trotz `userChrome.css` grau, weil Thunderbird diese Seite wie Webinhalt behandelt, die Datei `userContent.css` zusätzlich in denselben `chrome`-Ordner legen und neu starten.
 
 ## Hinweise
 
@@ -35,5 +37,6 @@ adwaita-thunderbird/
 ├── README.md, CHANGELOG.md
 ├── manifest.json                   Theme-Quelle (hell und dunkel)
 ├── adwaita-accent-thunderbird.xpi  fertig gepackt
-└── userChrome.css                  Akzentfarbe, Menüs, Listen, Termine-Seitenleiste
+├── userChrome.css                  Akzentfarbe, Menüs, Listen, Termine-Seitenleiste
+└── userContent.css                 optional: Regel für "Neuer Kontakt" im Adressbuch
 ```
