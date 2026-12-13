@@ -1,6 +1,6 @@
 # Adwaita Accent – libadwaita-Theme für Thunderbird
 
-Klassisches Theme im Stil von libadwaita (GNOME): helle, flache Kopfleisten, abgerundete Schaltflächen und Menüs, dezente Hover-Zustände. Stand: Version 1.1.
+Klassisches Theme im Stil von libadwaita (GNOME): helle, flache Kopfleisten, abgerundete Schaltflächen und Menüs, dezente Hover-Zustände. Stand: Version 1.1.1.
 
 - **Automatisch hell und dunkel:** Das Theme folgt der Systemeinstellung von GNOME. Dafür enthält die `manifest.json` einen hellen (`theme`) und einen dunklen Teil (`dark_theme`).
 - **GNOME-Akzentfarbe:** Die `userChrome.css` nutzt die CSS-Farbe `AccentColor`. Thunderbird liest sie aus der Akzentfarbe, die in GNOME unter **Einstellungen → Erscheinungsbild** gewählt ist. Fehlt sie, gilt das GNOME-Standardblau `#3584e4`.
@@ -18,9 +18,9 @@ Primäre Schaltflächen (auch „Neuer Kontakt“ im Adressbuch), Auswahl in der
    3. Dort einen Ordner `chrome` anlegen und `userChrome.css` hineinkopieren.
    4. Thunderbird komplett neu starten.
 
-Ohne `userChrome.css` funktioniert der automatische Hell/Dunkel-Wechsel, die Akzentfarbe bleibt dann aber Blau.
+3. **userContent.css (für das Adressbuch):** Die Adressbuch-Seite behandelt Thunderbird wie Webinhalt, die `userChrome.css` erreicht sie nicht. Damit „Neuer Kontakt“ in der Akzentfarbe erscheint, `userContent.css` zusätzlich in denselben `chrome`-Ordner legen und Thunderbird neu starten.
 
-3. **userContent.css (optional):** Bleibt „Neuer Kontakt“ im Adressbuch trotz `userChrome.css` grau, weil Thunderbird diese Seite wie Webinhalt behandelt, die Datei `userContent.css` zusätzlich in denselben `chrome`-Ordner legen und neu starten.
+Ohne `userChrome.css` funktioniert der automatische Hell/Dunkel-Wechsel, die Akzentfarbe bleibt dann aber Blau.
 
 ## Hinweise
 
@@ -38,5 +38,5 @@ adwaita-thunderbird/
 ├── manifest.json                   Theme-Quelle (hell und dunkel)
 ├── adwaita-accent-thunderbird.xpi  fertig gepackt
 ├── userChrome.css                  Akzentfarbe, Menüs, Listen, Termine-Seitenleiste
-└── userContent.css                 optional: Regel für "Neuer Kontakt" im Adressbuch
+└── userContent.css                 Regel für "Neuer Kontakt" im Adressbuch
 ```
