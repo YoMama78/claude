@@ -7,6 +7,7 @@
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
+| [`adwaita-thunderbird/`](adwaita-thunderbird/) | **Adwaita Accent**: Thunderbird-Theme im Stil von libadwaita mit automatischem Hell-/Dunkelmodus und der in GNOME gewählten Akzentfarbe (Theme und `userChrome.css`). |
 
 ## Projektstruktur
 
@@ -36,10 +37,15 @@ claude/
 │   ├── mailnag/, mailnag-gnome-shell/       gepatchte Quellen
 │   └── patches/
 │
-└── gruvbox-themes/      Gruvbox Green (Thunderbird und Chrome)
+├── gruvbox-themes/      Gruvbox Green (Thunderbird und Chrome)
+│   ├── README.md, CHANGELOG.md
+│   ├── thunderbird/     Theme (.xpi) und userChrome.css
+│   └── chrome/          Theme (.zip)
+│
+└── adwaita-thunderbird/ Adwaita Accent (Thunderbird)
     ├── README.md, CHANGELOG.md
-    ├── thunderbird/     Theme (.xpi) und userChrome.css
-    └── chrome/          Theme (.zip)
+    ├── manifest.json, adwaita-accent-thunderbird.xpi
+    └── userChrome.css
 ```
 
 Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur), [FritzInfo](fritzinfo/README.md#projektstruktur).

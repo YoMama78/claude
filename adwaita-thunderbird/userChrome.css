@@ -1,0 +1,444 @@
+/* ==========================================================
+   Adwaita Accent – userChrome.css für Thunderbird
+   Ergänzt das Theme "Adwaita Accent" (libadwaita-Stil).
+   - Hell/Dunkel folgt automatisch dem System (prefers-color-scheme)
+   - Akzentfarbe: die in GNOME gewählte Farbe (CSS-Farbe AccentColor),
+     Rückfall auf das GNOME-Standardblau #3584e4
+   Voraussetzung: toolkit.legacyUserProfileCustomizations.stylesheets = true
+   ========================================================== */
+
+:root {
+  /* Akzent – Rückfall: GNOME-Standardblau */
+  --adw-accent-bg: #3584e4;
+  --adw-accent-fg: #ffffff;
+
+  /* libadwaita (Hellmodus) */
+  --adw-window-bg: #fafafb;
+  --adw-view-bg: #ffffff;
+  --adw-headerbar-bg: #ffffff;
+  --adw-sidebar-bg: #ebebed;
+  --adw-popover-bg: #ffffff;
+  --adw-fg: #323232;
+  --adw-fg-dim: rgba(0, 0, 0, 0.55);
+  --adw-border: rgba(0, 0, 0, 0.12);
+  --adw-field-bg: rgba(0, 0, 0, 0.06);
+  --adw-hover: rgba(0, 0, 0, 0.07);
+  --adw-active: rgba(0, 0, 0, 0.12);
+  --adw-row-alt: rgba(0, 0, 0, 0.03);
+  --adw-scroll: rgba(0, 0, 0, 0.35);
+  --adw-accent-mix: black;
+  --adw-accent-mix-pct: 15%;
+}
+
+/* Dunkelmodus */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --adw-window-bg: #222226;
+    --adw-view-bg: #1d1d20;
+    --adw-headerbar-bg: #2e2e32;
+    --adw-sidebar-bg: #2e2e32;
+    --adw-popover-bg: #36363a;
+    --adw-fg: #ffffff;
+    --adw-fg-dim: rgba(255, 255, 255, 0.7);
+    --adw-border: rgba(255, 255, 255, 0.12);
+    --adw-field-bg: rgba(255, 255, 255, 0.1);
+    --adw-hover: rgba(255, 255, 255, 0.08);
+    --adw-active: rgba(255, 255, 255, 0.14);
+    --adw-row-alt: rgba(255, 255, 255, 0.03);
+    --adw-scroll: rgba(255, 255, 255, 0.4);
+    --adw-accent-mix: white;
+    --adw-accent-mix-pct: 35%;
+  }
+}
+
+/* GNOME-Akzentfarbe übernehmen, sofern Thunderbird sie bereitstellt */
+@supports (color: AccentColor) {
+  :root {
+    --adw-accent-bg: AccentColor;
+  }
+}
+
+:root {
+  /* Akzent für Text und Symbole (heller im Dunkelmodus, dunkler im Hellmodus) */
+  --adw-accent-text: color-mix(in srgb, var(--adw-accent-bg) calc(100% - var(--adw-accent-mix-pct)), var(--adw-accent-mix));
+
+  /* Thunderbird-Layoutvariablen */
+  --layout-background-0: var(--adw-window-bg) !important;
+  --layout-background-1: var(--adw-view-bg) !important;
+  --layout-background-2: var(--adw-sidebar-bg) !important;
+  --layout-color-0: var(--adw-fg) !important;
+  --layout-color-1: var(--adw-fg) !important;
+  --layout-border-0: var(--adw-border) !important;
+
+  --selected-item-color: var(--adw-accent-bg) !important;
+  --selected-item-text-color: var(--adw-accent-fg) !important;
+
+  /* Einstellungsseiten und Dialoge */
+  --in-content-page-background: var(--adw-window-bg) !important;
+  --in-content-page-color: var(--adw-fg) !important;
+  --in-content-box-background: var(--adw-view-bg) !important;
+  --in-content-box-border-color: var(--adw-border) !important;
+  --in-content-border-color: var(--adw-border) !important;
+  --in-content-accent-color: var(--adw-accent-bg) !important;
+  --in-content-primary-button-background: var(--adw-accent-bg) !important;
+  --in-content-primary-button-background-hover: color-mix(in srgb, var(--adw-accent-bg) 88%, var(--adw-fg)) !important;
+  --in-content-primary-button-background-active: color-mix(in srgb, var(--adw-accent-bg) 78%, var(--adw-fg)) !important;
+  --in-content-primary-button-text-color: var(--adw-accent-fg) !important;
+  --in-content-focus-outline-color: var(--adw-accent-bg) !important;
+  --in-content-link-color: var(--adw-accent-text) !important;
+  --in-content-link-color-hover: var(--adw-accent-text) !important;
+  --in-content-button-background: var(--adw-hover) !important;
+  --in-content-button-background-hover: var(--adw-active) !important;
+  --in-content-button-text-color: var(--adw-fg) !important;
+}
+
+/* Formularelemente (Häkchen, Optionen, Schalter) in Akzentfarbe */
+* {
+  accent-color: var(--adw-accent-bg);
+}
+
+/* Textauswahl */
+::selection {
+  background-color: color-mix(in srgb, var(--adw-accent-bg) 45%, transparent);
+  color: inherit;
+}
+
+/* ---------- Symbolleisten ---------- */
+toolbar,
+toolbox,
+#mail-toolbox,
+#unifiedToolbar {
+  background-color: var(--adw-headerbar-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+toolbarbutton,
+#unifiedToolbar .unified-toolbar-button,
+#unifiedToolbar button {
+  border-radius: 6px !important;
+}
+
+toolbarbutton:hover,
+#unifiedToolbar .unified-toolbar-button:hover,
+#unifiedToolbar button:hover {
+  background-color: var(--adw-hover) !important;
+}
+
+toolbarbutton:hover:active,
+#unifiedToolbar .unified-toolbar-button:active,
+#unifiedToolbar button:active {
+  background-color: var(--adw-active) !important;
+}
+
+/* Primäre Schaltflächen ("Senden", "Speichern" …) */
+button.primary,
+button[default="true"],
+.primary-button {
+  background-color: var(--adw-accent-bg) !important;
+  color: var(--adw-accent-fg) !important;
+  border: none !important;
+  border-radius: 6px !important;
+}
+
+button.primary:hover,
+button[default="true"]:hover,
+.primary-button:hover {
+  background-color: color-mix(in srgb, var(--adw-accent-bg) 88%, var(--adw-fg)) !important;
+}
+
+/* Normale Schaltflächen */
+button:not(.primary):not([default="true"]):not(.primary-button) {
+  border-radius: 6px !important;
+}
+
+/* ---------- Tabs ---------- */
+tab {
+  border-radius: 8px !important;
+}
+
+tab[selected="true"] {
+  border-top: none !important;
+  border-bottom: 2px solid var(--adw-accent-bg) !important;
+}
+
+/* ---------- Eingabefelder ---------- */
+input,
+textarea,
+search-textbox {
+  border-radius: 6px !important;
+}
+
+input:focus,
+textarea:focus,
+search-textbox:focus-within {
+  outline: 2px solid var(--adw-accent-bg) !important;
+  outline-offset: -2px !important;
+  border-color: transparent !important;
+}
+
+/* ---------- Ordnerliste (Seitenleiste) ---------- */
+#folderPane,
+#folderTree {
+  background-color: var(--adw-sidebar-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+#folderTree li > .container {
+  border-radius: 6px !important;
+  margin-inline: 6px;
+}
+
+#folderTree li:hover > .container {
+  background-color: var(--adw-hover) !important;
+}
+
+/* Wie navigation-sidebar: Auswahl dezent, nicht in Akzentfarbe */
+#folderTree li.selected > .container,
+#folderTree li.selected > .container:hover {
+  background-color: var(--adw-active) !important;
+  color: var(--adw-fg) !important;
+}
+
+/* Zähler für Ungelesene */
+#folderTree .unread-count,
+#folderTree .folder-count-badge {
+  background-color: var(--adw-accent-bg) !important;
+  color: var(--adw-accent-fg) !important;
+  border-radius: 999px !important;
+  font-weight: bold;
+}
+
+/* ---------- Nachrichtenliste ---------- */
+#threadPane,
+#threadTree,
+#threadTree [is="tree-view-table-body"] {
+  background-color: var(--adw-view-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+#threadTree tr[is="thread-row"]:hover {
+  background-color: var(--adw-hover) !important;
+}
+
+/* Auswahl in Akzentfarbe, wie in Listenansichten von libadwaita */
+#threadTree tr[is="thread-row"].selected,
+#threadTree tr[is="thread-row"].selected:hover {
+  background-color: var(--adw-accent-bg) !important;
+  color: var(--adw-accent-fg) !important;
+}
+
+#threadTree tr[is="thread-row"].unread {
+  font-weight: bold;
+}
+
+/* Spaltenköpfe */
+#threadTree thead,
+#threadTree [is="tree-view-table-header-cell"] {
+  background-color: var(--adw-headerbar-bg) !important;
+  color: var(--adw-fg-dim) !important;
+  border-color: var(--adw-border) !important;
+}
+
+/* ---------- Lesebereich: Kopfzeilen ---------- */
+#messagepane,
+#messageHeader,
+#messageHeaderWrapper,
+.message-header-container {
+  background-color: var(--adw-view-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+/* ---------- Menüs & Popups ---------- */
+/* Unter GTK zeichnet das System den Menühintergrund selbst,
+   appearance: none schaltet das ab, damit die Farben greifen. */
+menupopup,
+panel,
+menupopup::part(content),
+.menupopup-arrowscrollbox {
+  appearance: none !important;
+  -moz-appearance: none !important;
+  background: var(--adw-popover-bg) !important;
+  color: var(--adw-fg) !important;
+  border: 1px solid var(--adw-border) !important;
+  border-radius: 12px !important;
+  --panel-background: var(--adw-popover-bg) !important;
+  --panel-color: var(--adw-fg) !important;
+  --panel-border-color: var(--adw-border) !important;
+  --arrowpanel-background: var(--adw-popover-bg) !important;
+  --arrowpanel-color: var(--adw-fg) !important;
+  --arrowpanel-border-color: var(--adw-border) !important;
+  --arrowpanel-border-radius: 12px !important;
+}
+
+menu,
+menuitem,
+menucaption {
+  appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: transparent !important;
+  color: var(--adw-fg) !important;
+  border-radius: 6px !important;
+  margin-inline: 4px !important;
+}
+
+.menu-text,
+.menu-iconic-text,
+.menu-accel,
+.menu-iconic-accel,
+.menu-right,
+menu > label,
+menuitem > label {
+  color: inherit !important;
+}
+
+/* Wie im GNOME-Popover: Treffer dezent grau, nicht in Akzentfarbe */
+menuitem[_moz-menuactive="true"],
+menu[_moz-menuactive="true"] {
+  background-color: var(--adw-hover) !important;
+  color: var(--adw-fg) !important;
+}
+
+menuitem[disabled="true"],
+menu[disabled="true"] {
+  color: var(--adw-fg-dim) !important;
+  opacity: 0.6;
+}
+
+menuseparator {
+  appearance: none !important;
+  -moz-appearance: none !important;
+  background: none !important;
+  border: none !important;
+  border-top: 1px solid var(--adw-border) !important;
+  margin: 4px 0 !important;
+  padding: 0 !important;
+}
+
+/* Menüleiste */
+menubar,
+#toolbar-menubar {
+  appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: var(--adw-headerbar-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+menubar > menu:hover,
+#toolbar-menubar menu:hover,
+menubar > menu[open="true"],
+#toolbar-menubar menu[open="true"] {
+  background-color: var(--adw-hover) !important;
+  color: var(--adw-fg) !important;
+}
+
+/* Hamburger-Menü */
+#appMenu-popup,
+panelview,
+.panel-subview-body,
+#appMenu-mainView {
+  background-color: var(--adw-popover-bg) !important;
+  color: var(--adw-fg) !important;
+}
+
+toolbarbutton.subviewbutton,
+.subviewbutton {
+  color: var(--adw-fg) !important;
+  border-radius: 6px !important;
+}
+
+toolbarbutton.subviewbutton:not([disabled="true"]):hover,
+toolbarbutton.subviewbutton[_moz-menuactive="true"],
+.subviewbutton:not([disabled="true"]):hover,
+.subviewbutton[_moz-menuactive="true"] {
+  background-color: var(--adw-hover) !important;
+  color: var(--adw-fg) !important;
+}
+
+/* ---------- Termine-Seitenleiste ---------- */
+#ltnSidebar,
+#calendar-panel,
+#minimonth-pane,
+#calendar-list-pane,
+#agenda-panel,
+#todo-tab-panel,
+#calendar-task-tree {
+  background-color: var(--adw-sidebar-bg) !important;
+  color: var(--adw-fg) !important;
+  border-color: var(--adw-border) !important;
+}
+
+calendar-minimonth,
+.minimonth-cal-box {
+  background-color: transparent !important;
+  color: var(--adw-fg) !important;
+}
+
+.minimonth-cal-box td,
+.minimonth-cal-box .minimonth-day {
+  color: var(--adw-fg) !important;
+  border-radius: 6px !important;
+}
+
+.minimonth-cal-box [othermonth="true"],
+.minimonth-cal-box .minimonth-day[othermonth="true"] {
+  color: var(--adw-fg-dim) !important;
+}
+
+.minimonth-cal-day-label,
+.minimonth-cal-week-label {
+  color: var(--adw-fg-dim) !important;
+}
+
+/* Heute: Akzentfarbe als Text, ausgewählter Tag: Akzentfarbe als Fläche */
+.minimonth-cal-box [today="true"],
+.minimonth-cal-box .minimonth-day[today="true"] {
+  color: var(--adw-accent-text) !important;
+  font-weight: bold;
+  outline: 1px solid var(--adw-accent-bg) !important;
+}
+
+.minimonth-cal-box [selected="true"],
+.minimonth-cal-box .minimonth-day[selected="true"] {
+  background-color: var(--adw-accent-bg) !important;
+  color: var(--adw-accent-fg) !important;
+}
+
+.minimonth-cal-box td:hover,
+.minimonth-cal-box .minimonth-day:hover {
+  background-color: var(--adw-hover) !important;
+}
+
+#calendar-list,
+#calendar-list richlistitem,
+#calendar-list .calendar-list-item,
+#agenda-listbox,
+#agenda-listbox richlistitem {
+  background-color: transparent !important;
+  color: var(--adw-fg) !important;
+  border-radius: 6px !important;
+}
+
+#calendar-list richlistitem:hover,
+#calendar-list .calendar-list-item:hover,
+#agenda-listbox richlistitem:hover {
+  background-color: var(--adw-hover) !important;
+}
+
+#calendar-list richlistitem[selected="true"],
+#calendar-list .calendar-list-item[selected="true"],
+#agenda-listbox richlistitem[selected="true"] {
+  background-color: var(--adw-active) !important;
+  color: var(--adw-fg) !important;
+}
+
+/* ---------- Scrollbalken ---------- */
+* {
+  scrollbar-color: var(--adw-scroll) transparent;
+}
+
+/* ---------- Statusleiste ---------- */
+#status-bar,
+#status-bar statusbarpanel {
+  background-color: var(--adw-headerbar-bg) !important;
+  color: var(--adw-fg-dim) !important;
+}

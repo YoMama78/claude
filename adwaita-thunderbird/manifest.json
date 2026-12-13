@@ -1,0 +1,106 @@
+{
+  "manifest_version": 2,
+  "name": "Adwaita Accent",
+  "description": "Klassisches Theme im Stil von libadwaita mit automatischem Hell- und Dunkelmodus. Die GNOME-Akzentfarbe übernimmt die zugehörige userChrome.css.",
+  "version": "1.0",
+  "author": "Andy",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "adwaita-accent@thunderbird.local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "theme": {
+    "colors": {
+      "frame": "#ffffff",
+      "frame_inactive": "#fafafb",
+      "tab_background_text": "#5e5c64",
+      "tab_background_separator": "rgba(0, 0, 0, 0.12)",
+      "tab_text": "#323232",
+      "tab_selected": "#ebebed",
+      "tab_line": "#3584e4",
+      "tab_loading": "#3584e4",
+
+      "toolbar": "#ffffff",
+      "toolbar_text": "#323232",
+      "toolbar_top_separator": "rgba(0, 0, 0, 0)",
+      "toolbar_bottom_separator": "rgba(0, 0, 0, 0.12)",
+      "toolbar_vertical_separator": "rgba(0, 0, 0, 0.12)",
+
+      "toolbar_field": "#f0f0f0",
+      "toolbar_field_text": "#323232",
+      "toolbar_field_border": "rgba(0, 0, 0, 0)",
+      "toolbar_field_separator": "rgba(0, 0, 0, 0.12)",
+      "toolbar_field_focus": "#f0f0f0",
+      "toolbar_field_text_focus": "#323232",
+      "toolbar_field_border_focus": "#3584e4",
+      "toolbar_field_highlight": "#3584e4",
+      "toolbar_field_highlight_text": "#ffffff",
+
+      "button_background_hover": "rgba(0, 0, 0, 0.08)",
+      "button_background_active": "rgba(0, 0, 0, 0.16)",
+      "icons": "#323232",
+      "icons_attention": "#3584e4",
+
+      "popup": "#ffffff",
+      "popup_text": "#323232",
+      "popup_border": "rgba(0, 0, 0, 0.15)",
+      "popup_highlight": "rgba(0, 0, 0, 0.08)",
+      "popup_highlight_text": "#323232",
+
+      "sidebar": "#ebebed",
+      "sidebar_text": "#323232",
+      "sidebar_border": "rgba(0, 0, 0, 0.12)",
+      "sidebar_highlight": "rgba(0, 0, 0, 0.1)",
+      "sidebar_highlight_text": "#323232"
+    }
+  },
+  "dark_theme": {
+    "colors": {
+      "frame": "#2e2e32",
+      "frame_inactive": "#222226",
+      "tab_background_text": "#bfbfc1",
+      "tab_background_separator": "rgba(255, 255, 255, 0.12)",
+      "tab_text": "#ffffff",
+      "tab_selected": "#434346",
+      "tab_line": "#78aeed",
+      "tab_loading": "#78aeed",
+
+      "toolbar": "#2e2e32",
+      "toolbar_text": "#ffffff",
+      "toolbar_top_separator": "rgba(255, 255, 255, 0)",
+      "toolbar_bottom_separator": "rgba(255, 255, 255, 0.12)",
+      "toolbar_vertical_separator": "rgba(255, 255, 255, 0.12)",
+
+      "toolbar_field": "#434346",
+      "toolbar_field_text": "#ffffff",
+      "toolbar_field_border": "rgba(255, 255, 255, 0)",
+      "toolbar_field_separator": "rgba(255, 255, 255, 0.12)",
+      "toolbar_field_focus": "#434346",
+      "toolbar_field_text_focus": "#ffffff",
+      "toolbar_field_border_focus": "#78aeed",
+      "toolbar_field_highlight": "#3584e4",
+      "toolbar_field_highlight_text": "#ffffff",
+
+      "button_background_hover": "rgba(255, 255, 255, 0.1)",
+      "button_background_active": "rgba(255, 255, 255, 0.18)",
+      "icons": "#ffffff",
+      "icons_attention": "#78aeed",
+
+      "popup": "#36363a",
+      "popup_text": "#ffffff",
+      "popup_border": "rgba(255, 255, 255, 0.15)",
+      "popup_highlight": "rgba(255, 255, 255, 0.1)",
+      "popup_highlight_text": "#ffffff",
+
+      "sidebar": "#2e2e32",
+      "sidebar_text": "#ffffff",
+      "sidebar_border": "rgba(255, 255, 255, 0.12)",
+      "sidebar_highlight": "rgba(255, 255, 255, 0.1)",
+      "sidebar_highlight_text": "#ffffff"
+    },
+    "properties": {
+      "color_scheme": "dark"
+    }
+  }
+}
