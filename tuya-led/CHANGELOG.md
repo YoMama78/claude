@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.19.1] – 2026-12-14
+
+### Neu
+- **Anzahl der Leuchtmodi einstellbar:** Lichterketten mit mehr als 8 Modi bekommen auf ihrer Seite die Zeile „Anzahl Leuchtmodi“ (1–64). Die Auswahl „Modus 1 … n“ passt sich sofort an, die Einstellung wird beim Gerät gespeichert. Meldet die Kette einen höheren Modus (z. B. in der App gewählt), erweitert die App die Liste automatisch.
+
 ## [3.19.0] – 2026-12-13
 
 ### Neu

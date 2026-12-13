@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground,  # no
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.19.0"
+VERSION = "3.19.1"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -251,6 +251,12 @@ class LightPage(Adw.NavigationPage):
         lst.append(self.capture_row)
         # Gemerkte Effekte verwalten
         self._saved_shown: tuple = ()
+        self.modes_row = Adw.SpinRow.new_with_range(1, 64, 1)
+        self.modes_row.set_title("Anzahl Leuchtmodi")
+        self.modes_row.set_subtitle("So viele Modi bietet die App der Lichterkette")
+        self.modes_row.set_visible(False)
+        self.modes_row.connect("notify::value", self._on_mode_count)
+        lst.append(self.modes_row)
         self.saved_row = Adw.ExpanderRow(title="Gemerkte Effekte", visible=False)
         self._saved_children: list = []
         lst.append(self.saved_row)
@@ -392,6 +398,10 @@ class LightPage(Adw.NavigationPage):
                 active = st.effect if st.mode == "scene" else ""
                 self.effect_row.set_selected(effects.index(active) + 1 if active in effects else 0)
             self.capture_row.set_visible(self.light.can_capture_effect())
+            has_modes = bool(getattr(self.light, "has_mode_count", lambda: False)())
+            self.modes_row.set_visible(has_modes)
+            if has_modes and int(self.modes_row.get_value()) != self.light.mode_count():
+                self.modes_row.set_value(self.light.mode_count())
             self._sync_saved()
             self.bright_box.set_visible(st.has_white or st.has_colour)
             self.bright.set_value(max(1, level))
@@ -496,6 +506,15 @@ class LightPage(Adw.NavigationPage):
         elif idx == 0 and st.mode == "scene" and st.effect:
             self.light.set_mode("colour" if st.has_colour else "white")
         self.sync()
+
+    def _on_mode_count(self, row, _p):
+        if self._sync or not getattr(self.light, "has_mode_count", lambda: False)():
+            return
+        n = int(row.get_value())
+        if n != self.light.mode_count():
+            self.light.set_mode_count(n)
+            self.light._update_effects()
+            self.sync()
 
     def _on_capture(self, _btn):
         entry = Gtk.Entry(placeholder_text="z. B. Weihnachten, Kamin, Disco", activates_default=True)

@@ -20,6 +20,7 @@ import threading
 import tinytuya
 
 from .backend import GenericDevice, Light, LightState, log
+from . import config
 from . import tuya_scenes as scenes
 
 def _scale(pct: float, lo: int, hi: int) -> int:
@@ -626,7 +627,11 @@ class TuyaLight(Light):
         if self._v1_modes():
             builtin.update({n: ("mode", m) for m, n in scenes.V1_BUILTIN.items()})
         if slot is not None and slot.name == "modus":
-            builtin.update({f"Modus {n}": ("modus", n) for n in range(1, scenes.MODE_COUNT + 1)})
+            seen = scenes.mode_of(self._dps.get(slot.dp))
+            count = self.mode_count()
+            if seen is not None and seen > count:   # Gerät nutzt mehr Modi: Liste erweitern
+                count = self.set_mode_count(seen)
+            builtin.update({f"Modus {n}": ("modus", n) for n in range(1, count + 1)})
             st.mode = "scene"           # Lichterkette: läuft immer in einem Leuchtmodus
         self._builtin = builtin
         if slot is None and not builtin:
@@ -677,6 +682,26 @@ class TuyaLight(Light):
                 if current and self._norm(slot, data.get(key)) == current:
                     st.effect = name
                     return
+
+    def has_mode_count(self) -> bool:
+        """Lichterkette mit nummerierten Leuchtmodi (Anzahl einstellbar)."""
+        slot = self._slot()
+        return slot is not None and slot.name == "modus"
+
+    def mode_count(self) -> int:
+        if getattr(self, "_mode_count", None) is None:
+            try:
+                n = int(config.load_devices().get(self.id, {}).get("mode_count") or 0)
+            except (TypeError, ValueError):
+                n = 0
+            self._mode_count = n if n > 0 else scenes.MODE_COUNT
+        return self._mode_count
+
+    def set_mode_count(self, n: int) -> int:
+        n = max(1, min(64, int(n)))
+        self._mode_count = n
+        config.update_device(self.id, mode_count=n)
+        return n
 
     def can_capture_effect(self) -> bool:
         slot = self._slot()
