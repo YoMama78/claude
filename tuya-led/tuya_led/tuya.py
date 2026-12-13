@@ -625,6 +625,9 @@ class TuyaLight(Light):
             builtin.update({n: ("dream", v) for n, v in scenes.DREAMLIGHT.items()})
         if self._v1_modes():
             builtin.update({n: ("mode", m) for m, n in scenes.V1_BUILTIN.items()})
+        if slot is not None and slot.name == "modus":
+            builtin.update({f"Modus {n}": ("modus", n) for n in range(1, scenes.MODE_COUNT + 1)})
+            st.mode = "scene"           # Lichterkette: läuft immer in einem Leuchtmodus
         self._builtin = builtin
         if slot is None and not builtin:
             self.effects, st.effect = [], ""
@@ -643,6 +646,16 @@ class TuyaLight(Light):
             # dann zeigen wir den zuletzt von hier gesetzten Effekt.
             if self._last_effect in self.effects:
                 st.effect = self._last_effect
+            return
+        if slot.name == "modus":
+            cur = str(local or "").lower()
+            for name, data in self.saved_effects.items():
+                if data.get("slot") == "modus" and str(data.get("value", "")).lower() == cur:
+                    st.effect = name
+                    return
+            n = scenes.mode_of(cur)
+            if n is not None and f"Modus {n}" in builtin:
+                st.effect = f"Modus {n}"
             return
         if slot.name == "raw":
             for name, data in self.saved_effects.items():
@@ -667,6 +680,10 @@ class TuyaLight(Light):
 
     def can_capture_effect(self) -> bool:
         slot = self._slot()
+        if slot is not None and slot.name == "modus":   # jeden Modus unter eigenem Namen merkbar
+            cur = str(self._dps.get(slot.dp) or "").lower()
+            return bool(cur) and not any(str(d.get("value", "")).lower() == cur
+                                         for d in self.saved_effects.values())
         if self.state.mode != "scene" or slot is None or self.state.effect:
             return False
         return any(v is not None for v in self._slot_value(slot))
@@ -696,6 +713,9 @@ class TuyaLight(Light):
             m = self._builtin[name][1]
             return {mode_dp: m}, [{"code": "work_mode", "value": m}]
         slot = self._slot()
+        if name in self._builtin and self._builtin[name][0] == "modus" and slot is not None:
+            cur = str(self._dps.get(slot.dp) or "")
+            return {slot.dp: "%02x" % self._builtin[name][1] + cur[2:]}, []
         if name in self._builtin and self._builtin[name][0] == "dream":
             val = self._builtin[name][1]
             return ({mode_dp: "scene", "51": val},
@@ -709,6 +729,8 @@ class TuyaLight(Light):
         data = self.saved_effects.get(name)
         if not data:
             raise RuntimeError(f"Unbekannter Effekt „{name}“")
+        if data.get("slot") == "modus":
+            return {data["dp"]: data["value"]}, []
         if data.get("slot") == "raw":
             local = {mode_dp: "scene", **data["value"]} if data.get("value") else {}
             cloud = ([{"code": "work_mode", "value": "scene"}]
@@ -727,6 +749,9 @@ class TuyaLight(Light):
             if not local:
                 raise RuntimeError("Diese Szene wurde über die Cloud gemerkt")
             payload.update(local)
+        mode_dp = self._local_schema.dp["mode"]
+        if self._dps and mode_dp not in self._dps:
+            payload.pop(mode_dp, None)  # Gerät ohne Modus-Datenpunkt (z. B. Lichterkette)
         return payload
 
     def _cloud_commands(self, cmd: dict) -> list:

@@ -3,6 +3,14 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [3.19.0] – 2026-12-13
+
+### Neu
+- **Effekte für Lichterketten ohne Farbe** (z. B. Weihnachtsbaum-Beleuchtung, Tuya-Kategorie „dc“): Ketten, die keinen Modus-Datenpunkt haben und ihren Leuchtmodus in einem herstellereigenen Datenpunkt ab 101 ablegen (erstes Byte = Modus, danach z. B. Helligkeit und Tempo), zeigen jetzt „Modus 1“ bis „Modus 8“. Der laufende Modus wird erkannt, auch wenn er in der App gewählt wurde; die übrigen Einstellungen (z. B. Tempo) bleiben beim Wechsel erhalten. Mit „Merken …“ lässt sich jeder Modus samt Tempo unter eigenem Namen speichern.
+
+### Behoben
+- Geräte ohne Modus-Datenpunkt bekommen beim Wechsel von Effekt oder Lichtart keinen Modus-Befehl mehr geschickt, den sie nicht kennen.
+
 ## [3.18.1] – 2026-12-10
 
 ### Neu

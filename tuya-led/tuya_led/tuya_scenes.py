@@ -67,9 +67,40 @@ def raw_matches(saved: dict | None, current: dict | None) -> bool:
     return all(str(current.get(k, "")).lower() == str(v).lower() for k, v in saved.items())
 
 
+# Lichterketten ohne Modus-Datenpunkt (kein DP 21, keine Farbe): Der Effekt steckt in einem
+# herstellereigenen Hex-Datenpunkt ab 101, erstes Byte = Modus, danach z. B. Helligkeit und
+# Tempo (Beispiel: „0403e803e8“ = Modus 4). Typisch für Ketten mit 8 Leuchtmodi.
+MODE_COUNT = 8
+
+
+def detect_mode_dp(local_version: str | None, dps: dict | None) -> str | None:
+    dps = dps or {}
+    if local_version != "v2" or "21" in dps or "24" in dps:
+        return None
+    for key in sorted((k for k in map(str, dps) if k.isdigit() and int(k) >= 101), key=int):
+        val = dps.get(key, dps.get(int(key)) if key.isdigit() else None)
+        if isinstance(val, str) and len(val) >= 2 and len(val) % 2 == 0:
+            try:
+                int(val, 16)
+            except ValueError:
+                continue
+            return key
+    return None
+
+
+def mode_of(value) -> int | None:
+    try:
+        return int(str(value)[:2], 16)
+    except (TypeError, ValueError):
+        return None
+
+
 def detect_slot(local_version: str | None, dps: dict | None, cloud_codes) -> Slot | None:
     """Den Szenen-Datenpunkt dieses Geräts finden (lokal oder laut Cloud)."""
     dps, cloud_codes = dps or {}, set(cloud_codes or ())
+    mode_dp = detect_mode_dp(local_version, dps)
+    if mode_dp:
+        return Slot("modus", mode_dp, "", "v2")
     for slot in SLOTS:
         if local_version == slot.schema and slot.dp in dps:
             return slot
