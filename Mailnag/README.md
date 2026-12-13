@@ -24,7 +24,7 @@ Installation, Aufräumen und Fehlersuche: [INSTALLATION.md](INSTALLATION.md).
 
 ## Stand der Prüfung
 
-Getestet wurde mit Platzhaltern für die GNOME-Module, einem lokalen TLS-Testserver und Testinstallationen in Temp-Verzeichnissen. **Nicht** geprüft: der Betrieb gegen ein echtes Postfach und die Erweiterung in einer echten GNOME-Shell-51-Sitzung. Direkte Event-Signale (`key-press-event` u. ä.) sind in Shell 51 als veraltet markiert, funktionieren aber noch und wurden bewusst nicht umgestellt.
+Mailnag und die GNOME-Shell-Erweiterung sind im **täglichen Einsatz** unter Fedora mit GNOME 51 und Python 3.15 – mit echtem Postfach in einer echten GNOME-Shell-51-Sitzung. Vorab getestet wurde zusätzlich mit Platzhaltern für die GNOME-Module, einem lokalen TLS-Testserver und Testinstallationen in Temp-Verzeichnissen. Direkte Event-Signale (`key-press-event` u. ä.) sind in Shell 51 als veraltet markiert, funktionieren aber noch und wurden bewusst nicht umgestellt.
 
 ## Lizenz
 
