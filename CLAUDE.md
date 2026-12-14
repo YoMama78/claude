@@ -19,6 +19,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 
 `tuya-led/screenshots/` enthält die Bilder für die README (`favoriten.png`, `lampe.png`, `alle-geraete.png`, `gruppe.png`, `konten.png`, `designs.png`). Bei **jeder** sichtbaren Änderung der Oberfläche die betroffenen Screenshots im selben Commit neu aufnehmen und die Zeile „Stand: Version x.y.z“ unter der Bildtabelle in `tuya-led/README.md` anpassen. Nur mit Testgeräten bzw. Simulatoren aufnehmen – keine echten IP-Adressen, Geräte-IDs, Local Keys oder Kontodaten. Fenstergröße 620 × 960, Design Gruvbox (außer `designs.png`: Hell, Dunkel, Gruvbox nebeneinander).
 
+## Designs und CSS für neue Apps (Wunsch von Andy)
+
+Jede neue GTK4/libadwaita-App bekommt:
+
+- **Design-Auswahl Hell, Dunkel und Gruvbox** – Gruvbox als Standard, Untermenü „Design“ im Hauptmenü (zustandsbehaftete Aktion `app.theme`), Auswahl in der Konfiguration gespeichert. Paletten und CSS aus `fritzinfo/fritzinfo/theme.py` übernehmen (gleiche Farben wie LED-Steuerung und Keep-Notizen); passend `Adw.ColorScheme.FORCE_DARK` bzw. `FORCE_LIGHT` setzen.
+- **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit einer nachgebauten `gtk.css`, die alle Buttons grau färbt, testen.
+
 ## Weitere Regeln
 
 - Commit-Nachrichten auf Deutsch; vor dem Commit `__pycache__`-Ordner entfernen.
