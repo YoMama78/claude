@@ -1,0 +1,2 @@
+gkeepapi>=0.17
+gpsoauth>=1.1

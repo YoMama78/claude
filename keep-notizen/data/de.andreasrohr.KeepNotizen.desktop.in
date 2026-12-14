@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Keep-Notizen
+GenericName=Notizen
+Comment=Google-Keep-Notizen und Checklisten ansehen und bearbeiten
+Exec=@BIN@/keep-notizen
+Icon=de.andreasrohr.KeepNotizen
+Terminal=false
+Categories=GNOME;GTK;Office;Utility;
+Keywords=Google;Keep;Notizen;Checkliste;Liste;Notes;Todo;
+StartupNotify=true
+StartupWMClass=de.andreasrohr.KeepNotizen

@@ -5,6 +5,7 @@
 | [`tuya-led/`](tuya-led/) | **LED-Steuerung**: GTK4/libadwaita-App für Linux zum Steuern von Tuya/Smart Life, TP-Link Tapo und Kasa, Philips WiZ, Ledvance, Xiaomi-Ventilatoren, Govee und Nanoleaf (Lichter, Steckdosen, Schalter, Ventilatoren, Kameras, Gruppen, mehrere Konten). Steuert lokal im Heimnetz, bei Tuya mit Cloud-Fallback. Alle Marken: [MARKEN.md](tuya-led/MARKEN.md). |
 | [`opendeck-tuya/`](opendeck-tuya/) | **Tuya Schalter**: OpenDeck-Plugin für das Elgato Stream Deck. Schaltet Geräte und Gruppen der LED-Steuerung per Tastendruck. |
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
+| [`keep-notizen/`](keep-notizen/) | **Keep-Notizen**: GTK4/libadwaita-App für Linux zum Ansehen, Bearbeiten und Anlegen von Google-Keep-Notizen und Checklisten – mit Labels, Farben, Archiv, Papierkorb und Offline-Kopie. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
 | [`adwaita-thunderbird/`](adwaita-thunderbird/) | **Adwaita Accent**: Thunderbird-Theme im Stil von libadwaita mit automatischem Hell-/Dunkelmodus und der in GNOME gewählten Akzentfarbe (Theme und `userChrome.css`). |
@@ -32,6 +33,11 @@ claude/
 │   ├── screenshots/, tools/, data/
 │   └── fritzinfo/       Programm: Client, Oberfläche, ein Modul je Reiter
 │
+├── keep-notizen/        Keep-Notizen (Google Keep)
+│   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
+│   ├── screenshots/, data/
+│   └── keep_notizen/    Programm: Fenster, Editor, Anmeldung, Sync
+│
 ├── Mailnag/             Mailnag für GNOME 51
 │   ├── README.md, INSTALLATION.md
 │   ├── mailnag/, mailnag-gnome-shell/       gepatchte Quellen
@@ -48,8 +54,8 @@ claude/
     └── userChrome.css
 ```
 
-Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur), [FritzInfo](fritzinfo/README.md#projektstruktur).
+Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur), [FritzInfo](fritzinfo/README.md#projektstruktur), [Keep-Notizen](keep-notizen/README.md#projektstruktur).
 
-Installation und Bedienung stehen jeweils im README des Ordners. Alle Änderungen stehen in den Changelogs: [LED-Steuerung](tuya-led/CHANGELOG.md) und [OpenDeck-Plugin](opendeck-tuya/CHANGELOG.md) und [FritzInfo](fritzinfo/CHANGELOG.md).
+Installation und Bedienung stehen jeweils im README des Ordners. Alle Änderungen stehen in den Changelogs: [LED-Steuerung](tuya-led/CHANGELOG.md) und [OpenDeck-Plugin](opendeck-tuya/CHANGELOG.md) und [FritzInfo](fritzinfo/CHANGELOG.md) und [Keep-Notizen](keep-notizen/CHANGELOG.md).
 
 Zugangsdaten und Local Keys liegen nur lokal unter `~/.config/tuya-led/` und gehören **nicht** ins Repository.
