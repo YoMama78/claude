@@ -24,7 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 Jede neue GTK4/libadwaita-App bekommt:
 
 - **Design-Auswahl Hell, Dunkel und Gruvbox** – Gruvbox als Standard, Untermenü „Design“ im Hauptmenü (zustandsbehaftete Aktion `app.theme`), Auswahl in der Konfiguration gespeichert. Paletten und CSS aus `fritzinfo/fritzinfo/theme.py` übernehmen (gleiche Farben wie LED-Steuerung und Keep-Notizen); passend `Adw.ColorScheme.FORCE_DARK` bzw. `FORCE_LIGHT` setzen.
-- **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit einer nachgebauten `gtk.css`, die alle Buttons grau färbt, testen.
+- **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit Andys echtem Theme testen: `tests/andy-gtk.css` (Kopie seines `~/.config/gtk-4.0/gtk.css`, ein komplettes Gruvbox-GTK4-Theme) per `Gtk.CssProvider.load_from_path` mit `Gtk.STYLE_PROVIDER_PRIORITY_USER` laden und alle drei Designs prüfen – inklusive Popover, Checkboxen (sein Theme zeichnet sie als blasse runde Punkte) und farbiger Hintergründe.
 
 ## Weitere Regeln
 

@@ -58,6 +58,8 @@ BASE_CSS = """
 .checklist { background: none; }
 .checklist > row { padding: 0; min-height: 0; }
 .checklist > row:hover { background: alpha(currentColor, 0.04); }
+.note-editor check:not(:checked) { background-color: alpha(currentColor, 0.06); background-image: none;
+                                    border: 2px solid alpha(currentColor, 0.55); box-shadow: none; }
 .item-entry { background: none; min-height: 34px; outline: none; box-shadow: none; }
 .item-done { text-decoration-line: line-through; opacity: 0.55; }
 .item-remove { opacity: 0.35; min-width: 24px; min-height: 24px; }

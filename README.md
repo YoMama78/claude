@@ -15,7 +15,8 @@
 ```
 claude/
 ├── README.md            diese Übersicht
-├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Markenliste, keine Zugangsdaten)
+├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Markenliste, Designs, keine Zugangsdaten)
+├── tests/andy-gtk.css   Andys GTK4-Theme zum Testen der Apps
 ├── .gitignore           hält Zugangsdaten, Logs und __pycache__ aus dem Repository
 │
 ├── tuya-led/            LED-Steuerung (App)

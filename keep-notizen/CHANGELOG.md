@@ -2,6 +2,11 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.1] – 2026-12-14
+
+### Behoben
+- Leere Checkboxen in Checklisten waren auf hellen Notizfarben (z. B. Gelb im Design Hell) kaum zu sehen, wenn ein eigenes GTK-Theme sie als blasse Punkte zeichnet. Sie haben jetzt im Editor immer einen deutlichen Rand.
+
 ## [1.1.0] – 2026-12-14
 
 ### Neu
