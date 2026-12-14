@@ -2,6 +2,15 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-14
+
+### Neu
+- Design-Auswahl im Menü: **Hell**, **Dunkel** und **Gruvbox** (Standard) – dieselben Paletten wie in FritzInfo und der LED-Steuerung. Die Auswahl wird gespeichert.
+- Eigene Notizfarben je Design; im Gruvbox-Design stammen sie aus der Gruvbox-Palette.
+
+### Behoben
+- Die Farbauswahl zeigte nur leere Kreise und der Farbpunkt in der Kopfleiste blieb dunkel. Ursache: Ein eigenes `~/.config/gtk-4.0/gtk.css` hatte Vorrang vor den Farben der App; die App-Stile laufen jetzt mit höherer Priorität.
+
 ## [1.0.0] – 2026-12-14
 
 ### Neu

@@ -4,6 +4,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 import gkeepapi
 
+from . import theme
 from .colors import COLORS, css_class
 from .config import APP_ID, APP_NAME, VERSION
 from .editor import NoteEditor
@@ -203,6 +204,12 @@ class MainWindow(Adw.ApplicationWindow):
         sec = Gio.Menu()
         sec.append("Jetzt synchronisieren", "win.sync")
         main_menu.append_section(None, sec)
+        design = Gio.Menu()
+        for key, title in theme.THEMES.items():
+            design.append(title, f"app.theme::{key}")
+        look = Gio.Menu()
+        look.append_submenu("Design", design)
+        main_menu.append_section(None, look)
         sec2 = Gio.Menu()
         sec2.append("Tastenkürzel", "win.shortcuts")
         sec2.append(f"Über {APP_NAME}", "win.about")
@@ -341,17 +348,16 @@ class MainWindow(Adw.ApplicationWindow):
             column_spacing=6,
             row_spacing=6,
         )
+        grid.add_css_class("swatch-grid")
         grid.set_margin_top(6)
         grid.set_margin_bottom(6)
         grid.set_margin_start(6)
         grid.set_margin_end(6)
         self.swatches = {}
-        for color, (name, _l, _d) in COLORS.items():
+        for color, (name, *_rest) in COLORS.items():
             b = Gtk.Button(tooltip_text=name)
             b.add_css_class("swatch")
             b.add_css_class(css_class(color))
-            if color == gkeepapi.node.ColorValue.White:
-                b.add_css_class("swatch-default")
             b.connect("clicked", self._on_color_clicked, color, pop)
             grid.append(b)
             self.swatches[color] = b

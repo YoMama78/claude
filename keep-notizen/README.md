@@ -3,11 +3,11 @@
 GTK4/libadwaita-App für GNOME, mit der du deine **Google-Keep-Notizen und Checklisten** ansehen,
 bearbeiten und neu anlegen kannst. Änderungen werden automatisch mit Google Keep abgeglichen.
 
-| Checkliste | Dunkles Design |
-|---|---|
-| ![Checkliste](screenshots/checkliste.png) | ![Dunkel](screenshots/dunkel.png) |
+![Checkliste im Design Gruvbox](screenshots/checkliste.png)
 
-Stand: Version 1.0.0 (Testdaten)
+![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
+
+Stand: Version 1.1.0 (Testdaten)
 
 ## Funktionen
 
@@ -18,7 +18,8 @@ Stand: Version 1.0.0 (Testdaten)
 - Suche und Filter nach Labels
 - Automatische Synchronisation (kurz nach jeder Änderung und jede Minute) – mit Offline-Kopie:
   Ohne Internet kannst du weiterarbeiten, die Änderungen werden später übertragen
-- Farben passen sich hellem und dunklem Design an, schmale Fenster werden unterstützt
+- Designs **Hell**, **Dunkel** und **Gruvbox** (Menü → Design) – dieselben Paletten wie FritzInfo und die LED-Steuerung; die Notizfarben passen sich dem Design an
+- Schmale Fenster werden unterstützt
 
 ## Installation
 
@@ -75,7 +76,7 @@ Passwort. Über **Menü → Abmelden** wird er wieder entfernt.
 | Pfad | Inhalt |
 |---|---|
 | `~/.local/lib/keep-notizen` | Programm und Python-Umgebung |
-| `~/.config/keep-notizen/config.json` | Google-Adresse, Geräte-ID |
+| `~/.config/keep-notizen/config.json` | Google-Adresse, Geräte-ID, gewähltes Design |
 | `~/.local/share/keep-notizen/state.json` | Lokale Kopie der Notizen (Offline-Betrieb) |
 
 ## Projektstruktur
@@ -94,6 +95,7 @@ keep-notizen/
     ├── backend.py        gkeepapi, Sync-Warteschlange, Offline-Kopie
     ├── credentials.py    Schlüsselbund und Einstellungen
     ├── colors.py         Keep-Farben und CSS
+    ├── theme.py          Designs Hell, Dunkel, Gruvbox
     ├── config.py         Pfade und Version
     └── icons/            App-Symbol und Symbolbilder
 ```
