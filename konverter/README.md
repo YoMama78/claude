@@ -7,7 +7,7 @@ umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen m
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.2.1 (Testdateien)
+Stand: Version 1.2.2 (Testdateien)
 
 | Video | Audio |
 |---|---|
@@ -105,7 +105,8 @@ Jede Umwandlung startet das Flatpak neu, große Stapel dauern daher etwas länge
 
 **PDF aus Dokumenten:** „Automatisch“ nimmt das erste vorhandene Programm in der Reihenfolge
 typst → WeasyPrint → xelatex → lualatex → tectonic → pdflatex → wkhtmltopdf. typst und
-WeasyPrint sind klein und schnell. LaTeX liefert den schönsten Textsatz, braucht aber viel Platz
+WeasyPrint sind klein und schnell. typst setzt in Libertinus Serif, einer Schrift, die typst selbst
+mitbringt. LaTeX liefert den schönsten Textsatz, braucht aber viel Platz
 (Fedora: `texlive-scheme-basic` plus `texlive-collection-latexrecommended`).
 
 **Tipp für Fedora:** `ffmpeg-free` hat aus Patentgründen kein x264. Die App nimmt dann

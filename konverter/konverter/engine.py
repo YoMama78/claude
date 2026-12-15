@@ -620,6 +620,9 @@ class Converter:
             media = out_dir / f"{out.stem}-medien"
             cmd += ["--extract-media", media.name]
 
+        if target == "pdf" and t.pdf_engine(o.get("doc_pdf_engine", "auto")) == "typst":
+            return self._pandoc_typst_pdf(cmd, src, out, o.get("doc_paper", "a4"))
+
         with tempfile.TemporaryDirectory(prefix="konverter-") as tmpd:
             if target == "pdf":
                 cmd += self._pdf_args(o, Path(tmpd))
@@ -638,6 +641,33 @@ class Converter:
                 raise
         _check_written([out])
         return [out] + ([media] if media and media.is_dir() else [])
+
+    def _pandoc_typst_pdf(self, cmd, src: Path, out: Path, paper_key="a4"):
+        """PDF über typst: Pandoc schreibt .typ, typst setzt es – beides selbst aufgerufen.
+
+        - Schrift fest vorgeben: ohne mainfont schreibt Pandocs Vorlage `font: ()`, was neuere
+          typst-Versionen ablehnen. Libertinus Serif steckt in typst selbst, ist also immer da.
+        - Sprache als Metadatum: Pandoc teilt de-DE dann in lang „de“ und region „DE“ auf.
+        - Alle Bilder in den Arbeitsordner holen (absolute Pfade) und typst mit --root / starten,
+          sonst sucht typst „/tmp/…“ relativ zum Projektordner und findet nichts.
+        """
+        typst = shutil.which("typst")
+        paper = {"a4": "a4", "a5": "a5", "letter": "us-letter"}.get(paper_key, "a4")
+        with tempfile.TemporaryDirectory(prefix="konverter-") as tmpd:
+            tmp = Path(tmpd)
+            typ = tmp / "dokument.typ"
+            c = list(cmd)
+            c[c.index("-o") + 1] = str(typ)
+            c += ["-t", "typst", "-M", "lang=de-DE", "-V", "mainfont=Libertinus Serif",
+                  "-V", f"papersize={paper}", "--extract-media", str(tmp / "medien")]
+            try:
+                self._run(c, cwd=str(src.parent))
+                self._run([typst, "compile", "--root", "/", str(typ), str(out)], cwd=str(tmp))
+            except (ConvertError, Cancelled):
+                _remove(out)
+                raise
+        _check_written([out])
+        return [out]
 
     # --- LibreOffice ---
     def _workdir(self):
@@ -744,8 +774,6 @@ class Converter:
         args = [f"--pdf-engine={eng}", "-V", "lang=de-DE"]
         if eng in LATEX_ENGINES:
             args += ["-V", f"papersize={paper}", "-V", "geometry:margin=2.5cm"]
-        elif eng == "typst":
-            args += ["-V", f"papersize={paper}"]
         elif eng in HTML_ENGINES:
             size = {"a4": "A4", "a5": "A5", "letter": "Letter"}.get(paper, "A4")
             css = tmp / "druck.css"
@@ -966,7 +994,12 @@ _NOISE = re.compile(r"^(Input|Output|Stream|Duration|Metadata|  |\s*encoder|\s*m
 
 def _short_error(text, prog):
     lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not _NOISE.match(ln)]
-    msg = " · ".join(lines[-2:]) if lines else f"{prog} hat einen Fehler gemeldet"
+    errors = [ln for ln in lines if ln.lower().startswith("error:")]
+    if errors:
+        # typst & Co.: „error: …“ sagt, was los ist – die Quelltextzeile danach nur als Zusatz
+        msg = errors[0]
+    else:
+        msg = " · ".join(lines[-2:]) if lines else f"{prog} hat einen Fehler gemeldet"
     msg = re.sub(r"\[[^\]]*@ 0x[0-9a-f]+\]\s*", "", msg)
     return msg[:300]
 

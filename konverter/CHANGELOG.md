@@ -2,6 +2,16 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.2] – 2026-12-15
+
+### Behoben
+- PDF über typst schlug fehl („font: font“ – Error producing PDF): Pandocs typst-Vorlage schreibt ohne Schriftangabe eine leere Schriftliste, die neuere typst-Versionen ablehnen. Die App gibt jetzt Libertinus Serif vor (steckt in typst selbst, ist also immer vorhanden).
+- PDF über typst aus Word-Dateien mit Bildern schlug fehl: typst liest absolute Pfade relativ zu seinem Projektordner und fand die herausgelösten Bilder nicht. Die App ruft typst jetzt selbst mit `--root /` auf und holt alle Bilder – auch die aus Markdown und HTML – vorher in ihren Arbeitsordner.
+- Sprache für typst wird als „de“ plus Region „DE“ übergeben statt „de-DE“, das typst ebenfalls abgelehnt hätte.
+
+### Geändert
+- Fehlermeldungen zeigen die eigentliche „error:“-Zeile des Programms statt der letzten Ausgabezeilen.
+
 ## [1.2.1] – 2026-12-15
 
 ### Behoben
