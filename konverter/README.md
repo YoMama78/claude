@@ -184,7 +184,7 @@ ob noch alles geht.
 
 ```
 konverter/
-├── README.md, CHANGELOG.md
+├── README.md, CHANGELOG.md, LICENSE
 ├── install.sh, uninstall.sh
 ├── data/                     Menüeintrag (.desktop) mit „Öffnen mit“-Dateitypen
 ├── nautilus/                 Erweiterung fürs Kontextmenü „Umwandeln in“
@@ -207,3 +207,7 @@ konverter/
 Einstellungen liegen in `~/.config/konverter/settings.json`. LibreOffice arbeitet mit eigenen
 Profilen in `~/.cache/konverter/` – so laufen mehrere Umwandlungen gleichzeitig, auch wenn du
 LibreOffice gerade offen hast.
+
+## Lizenz
+
+GNU General Public License 3.0 (GPL 3.0), siehe [LICENSE](LICENSE). Realisiert von Andreas Rohr mit Claude AI.

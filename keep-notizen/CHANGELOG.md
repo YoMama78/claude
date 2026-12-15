@@ -6,6 +6,7 @@ Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangel
 
 ### Geändert
 - Über-Dialog überarbeitet: Entwickler „Andreas Rohr“, Lizenz GPL 3.0, kein Copyright-Vermerk mehr, Knopf „Quellcode auf GitHub“ unter Details, ausführlicher Beschreibungstext unter Details und der Hinweis, dass die App mit Claude AI realisiert wurde (Details und Credits).
+- Lizenzdatei `LICENSE` mit dem Text der GNU GPL 3.0 hinzugefügt; README mit Abschnitt „Lizenz“.
 
 ## [1.1.1] – 2026-12-14
 

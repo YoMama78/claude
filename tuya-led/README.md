@@ -215,6 +215,7 @@ Einstellungen liegen in `~/.config/tuya-led/`: `account.json` (Konten), `devices
 tuya-led/
 ├── README.md               diese Anleitung
 ├── CHANGELOG.md            alle Änderungen, neueste oben
+├── LICENSE                 GNU GPL 3.0
 ├── screenshots/            Bilder für diese README (mit Testgeräten aufgenommen)
 ├── MARKEN.md               unterstützte Marken, Gerätetypen und Grenzen
 ├── install.sh              Installation für Fedora, Ubuntu und Debian
@@ -292,3 +293,7 @@ Unter **Menü → Konten → Diagnose ausführen** prüft die App in einem eigen
 - Ausführliche Logs: im Terminal mit `tuya-led` starten.
 
 - **Diagnose**: `python3 ~/.local/share/tuya-led/diagnose.py` prüft Anmeldung, Cloud-Geräte und LAN-Scan einzeln.
+
+## Lizenz
+
+GNU General Public License 3.0 (GPL 3.0), siehe [LICENSE](LICENSE). Realisiert von Andreas Rohr mit Claude AI.

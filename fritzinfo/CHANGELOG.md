@@ -7,6 +7,7 @@ Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog
 ### Geändert
 - Über-Dialog überarbeitet: Entwickler „Andreas Rohr“, Lizenz GPL 3.0, kein Copyright-Vermerk mehr, Knopf „Quellcode auf GitHub“ unter Details, ausführlicher Beschreibungstext unter Details und der Hinweis, dass die App mit Claude AI realisiert wurde (Details und Credits).
 - Lizenz von MIT auf **GNU GPL 3.0** umgestellt (auch `LICENSE`).
+- README nennt jetzt ebenfalls GPL 3.0 statt MIT.
 
 ## [1.5.1] – 2026-12-12
 

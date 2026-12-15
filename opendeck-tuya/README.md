@@ -37,6 +37,7 @@ Funktioniert unter Fedora sowie Ubuntu/Debian (websocket-client kommt per dnf bz
 opendeck-tuya/
 ├── README.md                          diese Anleitung
 ├── CHANGELOG.md                       alle Änderungen, neueste oben
+├── LICENSE                            GNU GPL 3.0
 ├── install.sh                         Installation (Fedora, Ubuntu, Debian)
 └── io.github.tuyaled.switch.sdPlugin/ das Plugin, wie OpenDeck es lädt
     ├── manifest.json                  Name, Version, Aktion „Gerät ein/aus“
@@ -53,3 +54,7 @@ Das Plugin enthält selbst keine Gerätesteuerung. Es lädt die Module der LED-S
 - Ein **Warndreieck** auf der Taste heißt: Das Gerät war weder lokal noch über die Cloud erreichbar.
 - Log des Plugins: `~/.config/opendeck/plugins/io.github.tuyaled.switch.sdPlugin/plugin.log`
 - Log von OpenDeck: `~/.local/share/opendeck/logs/`
+
+## Lizenz
+
+GNU General Public License 3.0 (GPL 3.0), siehe [LICENSE](LICENSE). Realisiert von Andreas Rohr mit Claude AI.

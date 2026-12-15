@@ -1,7 +1,7 @@
 {
   "Name": "Tuya Schalter",
   "Author": "Andreas",
-  "Version": "1.5.1",
+  "Version": "1.5.2",
   "Description": "Tuya/Smart-Life- und Tapo-Geräte per Tastendruck ein- und ausschalten – lokal im Heimnetz, mit Cloud-Fallback. Nutzt die Geräte der LED-Steuerung.",
   "Icon": "imgs/plugin",
   "Category": "Tuya",

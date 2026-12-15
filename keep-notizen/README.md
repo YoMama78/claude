@@ -83,7 +83,7 @@ Passwort. Über **Menü → Abmelden** wird er wieder entfernt.
 
 ```
 keep-notizen/
-├── README.md, CHANGELOG.md, requirements.txt
+├── README.md, CHANGELOG.md, LICENSE, requirements.txt
 ├── install.sh, uninstall.sh
 ├── data/                 Vorlage für den Menüeintrag
 ├── screenshots/          Bilder für diese README
@@ -106,3 +106,7 @@ keep-notizen/
 ./uninstall.sh          # nur das Programm
 ./uninstall.sh --alles  # zusätzlich Zugang und lokale Kopie
 ```
+
+## Lizenz
+
+GNU General Public License 3.0 (GPL 3.0), siehe [LICENSE](LICENSE). Realisiert von Andreas Rohr mit Claude AI.

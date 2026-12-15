@@ -153,4 +153,4 @@ Die Farben (grün/gelb/rot) orientieren sich an üblichen Richtwerten der Kabeln
 Downstream-Pegel −7 … +15 dBmV, Upstream-Pegel 35 … 51 dBmV, MSE ≤ −33 dB, MER ≥ 35 dB.
 Sie ersetzen keine Messung durch den Netzbetreiber.
 
-FRITZ!Box ist eine Marke der FRITZ! GmbH. FritzInfo ist ein unabhängiges Projekt. Lizenz: MIT.
+FRITZ!Box ist eine Marke der FRITZ! GmbH. FritzInfo ist ein unabhängiges Projekt. Lizenz: GNU GPL 3.0, siehe [LICENSE](LICENSE).

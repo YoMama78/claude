@@ -3,6 +3,11 @@
 Alle Änderungen am Stream-Deck-Plugin, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.2] – 2026-12-15
+
+### Geändert
+- Lizenz: GNU GPL 3.0 wie bei der LED-Steuerung – Lizenzdatei `LICENSE` hinzugefügt, README mit Abschnitt „Lizenz“. Keine Änderung am Plugin.
+
 ## [1.5.1] – 2026-12-03
 
 ### Geändert

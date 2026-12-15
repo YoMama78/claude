@@ -48,6 +48,7 @@ Jede eigene GTK4/libadwaita-App – bestehende und künftige – bekommt denselb
 - `comments` = aussagekräftiger Text für „Details“ (was die App kann, wie sie arbeitet, Besonderheiten), immer mit `GLib.markup_escape_text(…)` setzen – libadwaita liest ihn als Markup, ein „&“ lässt sonst den ganzen Text verschwinden; letzter Absatz: „Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic.“
 - Knopf zum Repo: `about.add_link("Quellcode auf GitHub", "https://github.com/YoMama78/claude/tree/main/<ordner>")` (kein `website`, sonst steht der Link doppelt da)
 - `about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])`
+- Jedes eigene Projekt bekommt eine `LICENSE` mit dem vollständigen Text der GNU GPL 3.0 und in der README einen Abschnitt „Lizenz“ (GPL 3.0, Verweis auf `LICENSE`, „Realisiert von Andreas Rohr mit Claude AI.“).
 - Gilt nicht für Portierungen fremder Projekte (z. B. `Mailnag/`): dort bleiben Autoren, Copyright und Lizenz des Originals.
 
 ## Weitere Regeln
