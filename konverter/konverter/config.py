@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.Konverter"
 APP_NAME = "Konverter"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 CONFIG_DIR = _xdg_config / "konverter"
@@ -42,6 +42,10 @@ DEFAULTS = {
     "doc_reference": "",         # Formatvorlage für DOCX/ODT/PPTX
     "doc_pdf_engine": "auto",
     "doc_paper": "a4",
+    "doc_use_lo": True,          # Office-Dateien mit LibreOffice (Layout bleibt)
+    "sheet_target": "xlsx",
+    "sheet_all": True,           # CSV: jedes Tabellenblatt als eigene Datei
+    "slide_target": "pdf",
 }
 
 

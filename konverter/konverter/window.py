@@ -10,7 +10,7 @@ from . import formats, theme
 from .config import APP_ID, APP_NAME, VERSION
 from .engine import Converter, ConvertError, Job, Tools
 from .engine import PDF_ENGINES
-from .formats import AUDIO, DOC, IMAGE, KINDS, VIDEO
+from .formats import AUDIO, DOC, IMAGE, KINDS, SHEET, SLIDES, TEXT, VIDEO
 
 MAX_SIZES = [0, 3840, 2560, 1920, 1280, 800, 512, 256]
 HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360]
@@ -25,8 +25,8 @@ FORMAT_HINTS = {
     IMAGE: "PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, SVG und Kamera-RAW (ORF, DNG, CR2, NEF …)",
     VIDEO: "MP4, WebM, MKV, MOV, AVI, GIF, Real Video (RM, RMVB), MPG, FLV, WMV, 3GP …",
     AUDIO: "MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA), WMA …",
-    DOC: "Word (DOCX), OpenDocument (ODT), Markdown, HTML, RTF, EPUB, LaTeX, reStructuredText, "
-         "Org, Typst, Textile, MediaWiki, Jupyter, CSV und reiner Text – umgewandelt mit Pandoc",
+    DOC: "Texte (Word, ODT, RTF, Markdown, HTML, EPUB, LaTeX, Pages …), Tabellen (Excel, ODS, CSV, "
+         "Numbers) und Präsentationen (PowerPoint, ODP, Keynote) – mit Pandoc und LibreOffice",
 }
 
 
@@ -41,7 +41,7 @@ class FileRow(Adw.ActionRow):
         self.set_subtitle_lines(2)
         self.set_tooltip_text(str(job.path))
 
-        icon = Gtk.Image.new_from_icon_name(formats.ICONS[job.kind])
+        icon = Gtk.Image.new_from_icon_name(formats.icon_for(job.path, job.kind))
         icon.set_pixel_size(24)
         self.add_prefix(icon)
 
@@ -342,7 +342,34 @@ class MainWindow(Adw.ApplicationWindow):
         prefs.add(g)
 
     def _doc_settings(self, prefs):
-        self._target_row(DOC, prefs)
+        group = Adw.PreferencesGroup(title="Zielformat",
+                                     description="Jede Datei bekommt das Ziel ihrer Art.")
+        self.doc_target_rows = {}
+        for cat, title, setting, table, prefix in (
+                (TEXT, "Texte", "doc_target", formats.DOC_TARGETS, ""),
+                (SHEET, "Tabellen", "sheet_target", formats.SHEET_TARGETS, formats.SHEET_PREFIX),
+                (SLIDES, "Präsentationen", "slide_target", formats.SLIDE_TARGETS, formats.SLIDE_PREFIX)):
+            keys = list(table)
+            if self.settings.get(setting) not in keys:
+                self.settings.set(setting, keys[0])
+            row = self._combo(title, [table[k][0] for k in keys], keys, setting,
+                              on_change=lambda: self._on_target_changed(DOC))
+            row.set_use_subtitle(False)
+            row.add_prefix(Gtk.Image.new_from_icon_name(formats.CATEGORY_ICONS[cat]))
+            self.doc_target_rows[cat] = (row, keys, prefix)
+            group.add(row)
+        self.target_rows[DOC] = self.doc_target_rows[TEXT][:2]
+        prefs.add(group)
+
+        go = Adw.PreferencesGroup(title="Office")
+        go.add(self._switch("Layout mit LibreOffice erhalten", "doc_use_lo",
+                            "Kopfzeilen, Seitenumbrüche und Layout bleiben. Aus: Pandoc mit Formatvorlage"))
+        self.sheet_all_row = self._switch("Jedes Tabellenblatt als CSV", "sheet_all",
+                                          "Aus: nur das erste Blatt")
+        go.add(self.sheet_all_row)
+        prefs.add(go)
+        self.office_group = go
+
         g = Adw.PreferencesGroup(title="Dokument")
         g.add(self._switch("Inhaltsverzeichnis", "doc_toc", "Aus den Überschriften erzeugen"))
         g.add(self._switch("Überschriften nummerieren", "doc_number", "1, 1.1, 1.2 …"))
@@ -456,6 +483,19 @@ class MainWindow(Adw.ApplicationWindow):
             self.gif_row.set_sensitive(key == "gif")
             self.video_note.set_visible(audio_only)
         elif kind == DOC:
+            for cat in (SHEET, SLIDES):
+                crow, ckeys, prefix = self.doc_target_rows[cat]
+                ckey = ckeys[crow.get_selected()]
+                cdesc = formats.target_info(DOC, prefix + ckey)[2]
+                crow.remove_css_class("missing")
+                if self.tools:
+                    cok, chint = self.tools.target_ok(DOC, prefix + ckey)
+                    if not cok:
+                        cdesc = f"Nicht verfügbar: {chint}"
+                        crow.add_css_class("missing")
+                crow.set_subtitle(cdesc)
+            sheet_key = self.doc_target_rows[SHEET][1][self.doc_target_rows[SHEET][0].get_selected()]
+            self.sheet_all_row.set_sensitive(sheet_key == "csv")
             self.pdf_group.set_sensitive(key == "pdf")
             self.ref_group.set_sensitive(key in ("docx", "odt", "pptx"))
             want = self.settings.get("doc_pdf_engine")
@@ -620,7 +660,15 @@ class MainWindow(Adw.ApplicationWindow):
         parts = []
         for kind in KINDS:
             n = len(self.jobs[kind])
-            if n:
+            if n and kind == DOC and hasattr(self, "doc_target_rows"):
+                for cat in (TEXT, SHEET, SLIDES):
+                    c = sum(1 for j in self.jobs[DOC] if formats.doc_category(j.path) == cat)
+                    if c:
+                        row, keys, prefix = self.doc_target_rows[cat]
+                        word = formats.CATEGORY_TITLES[cat] if c > 1 else formats.CATEGORY_SINGULAR[cat]
+                        parts.append(f"{c} {word} → "
+                                     f"{formats.target_info(DOC, prefix + keys[row.get_selected()])[0]}")
+            elif n:
                 row, keys = self.target_rows[kind]
                 parts.append(f"{n} {formats.TITLES[kind]} → {formats.target_info(kind, keys[row.get_selected()])[0]}")
         if hasattr(self, "summary"):
@@ -788,15 +836,21 @@ class MainWindow(Adw.ApplicationWindow):
              else "Dokumente"),
             ("PDF-Programm für Dokumente", t.pdf_engines,
              ", ".join(t.pdf_engines) if t.pdf_engines else "typst, WeasyPrint oder LaTeX"),
+            ("LibreOffice", t.lo, t.lo_version or "Office-Layouts, Tabellen, Präsentationen"),
         ]
         for name, ok, sub in progs:
             g.add(status_row(name, bool(ok), sub))
         page.add(g)
 
-        for kind in KINDS:
-            gk = Adw.PreferencesGroup(title=f"Zielformate {formats.TITLES[kind]}")
+        sections = [(k, formats.TITLES[k], "") for k in (IMAGE, VIDEO, AUDIO)] + [
+            (DOC, "Texte", ""), (DOC, "Tabellen", formats.SHEET_PREFIX),
+            (DOC, "Präsentationen", formats.SLIDE_PREFIX)]
+        for kind, title, prefix in sections:
+            gk = Adw.PreferencesGroup(title=f"Zielformate {title}")
             for key in formats.target_keys(kind):
                 if key.startswith(formats.VIDEO_AUDIO_PREFIX):
+                    continue
+                if kind == DOC and (":" in key) != bool(prefix) or (prefix and not key.startswith(prefix)):
                     continue
                 ok, how = t.target_ok(kind, key)
                 gk.add(status_row(formats.target_info(kind, key)[0], ok, how))
@@ -811,16 +865,20 @@ class MainWindow(Adw.ApplicationWindow):
             gr.add(status_row(name, ok, how))
         page.add(gr)
 
-        if t.pandoc:
+        if t.pandoc or t.lo:
             gd = Adw.PreferencesGroup(title="Dokumente lesen")
-            gd.add(status_row("Pandoc liest", True, ", ".join("." + e for e in t.doc_input_exts())))
+            for cat in (TEXT, SHEET, SLIDES):
+                exts = [e for e in t.doc_input_exts() if formats.doc_category(e) == cat]
+                gd.add(status_row(formats.CATEGORY_TITLES[cat], bool(exts),
+                                  ", ".join("." + e for e in exts) if exts else "LibreOffice fehlt"))
             page.add(gd)
 
         gi_ = Adw.PreferencesGroup(title="Nachinstallieren")
         hint = Gtk.Label(selectable=True, wrap=True, xalign=0, label=(
             "Fedora:\n"
             "sudo dnf install ffmpeg-free ImageMagick ImageMagick-heic \\\n"
-            "    poppler-utils libheif-tools libjxl-utils pandoc typst\n\n"
+            "    poppler-utils libheif-tools libjxl-utils pandoc typst \\\n"
+            "    libreoffice-writer libreoffice-calc libreoffice-impress\n\n"
             "Mit RPM Fusion (H.264 über x264, HEIC schreiben):\n"
             "sudo dnf swap ffmpeg-free ffmpeg --allowerasing\n"
             "sudo dnf install libheif-freeworld"))
@@ -833,8 +891,8 @@ class MainWindow(Adw.ApplicationWindow):
         about = Adw.AboutDialog(
             application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
             developer_name="Andreas Rohr", copyright="© 2026 Andreas Rohr",
-            comments="Bilder, Videos, Audiodateien und Dokumente umwandeln – mit ffmpeg, ImageMagick, "
-                     "Pandoc, poppler, libheif und libjxl.",
+            comments="Bilder, Videos, Audiodateien, Dokumente, Tabellen und Präsentationen umwandeln – "
+                     "mit ffmpeg, ImageMagick, Pandoc, LibreOffice, poppler, libheif und libjxl.",
             license_type=Gtk.License.GPL_3_0,
         )
         about.present(self)

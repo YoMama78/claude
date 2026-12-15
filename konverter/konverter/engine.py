@@ -1,6 +1,7 @@
 """Die eigentliche Umwandlung.
 
-Dokumente laufen über Pandoc (PDF über typst, WeasyPrint, LaTeX oder wkhtmltopdf).
+Dokumente laufen über Pandoc (PDF über typst, WeasyPrint, LaTeX oder wkhtmltopdf),
+Office-Layouts, Tabellen und Präsentationen über LibreOffice im Hintergrund (headless).
 Bilder laufen über ImageMagick (magick bzw. convert), PDF-Seiten über pdftoppm (poppler),
 HEIC/AVIF und JPEG XL bei Bedarf über libheif (heif-enc/heif-dec) und libjxl (cjxl/djxl),
 Kamera-RAW notfalls über darktable-cli oder rawtherapee-cli. Video und Audio laufen über ffmpeg.
@@ -9,16 +10,31 @@ Alles ist ohne GTK nutzbar (siehe tools/selbsttest.py).
 """
 
 import os
+import queue
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .formats import (AUDIO, DOC, DOC_READERS, DOC_TARGETS, IMAGE, RAW_EXT, VIDEO,
-                      VIDEO_AUDIO_PREFIX, ext_of, target_info)
+from .formats import (AUDIO, DOC, DOC_READERS, DOC_TARGETS, IMAGE, INPUT_EXT, OFFICE_TEXT_EXT,
+                      RAW_EXT, SHEET, SHEET_PREFIX, SHEET_TARGETS, SLIDE_PREFIX, SLIDE_TARGETS, SLIDES,
+                      VIDEO, VIDEO_AUDIO_PREFIX, doc_category, ext_of, target_info)
+
+# Arbeitsordner für LibreOffice: nicht /tmp, damit auch ein Flatpak-LibreOffice herankommt
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "konverter"
+
+# LibreOffice-Filter für Textdokumente
+LO_TEXT_FILTERS = {
+    "docx": "docx:MS Word 2007 XML", "odt": "odt", "doc": "doc:MS Word 97",
+    "rtf": "rtf:Rich Text Format", "pdf": "pdf:writer_pdf_Export",
+    "txt": "txt:Text (encoded):UTF8", "html": "html:XHTML Writer File:UTF8",
+}
+# Ziele, bei denen LibreOffice das Layout von Office-Dateien erhält
+LO_LAYOUT_TARGETS = {"docx", "odt", "doc", "rtf", "pdf"}
 
 # PDF-Programme für Pandoc in der Reihenfolge, in der „Automatisch“ sie probiert
 PDF_ENGINES = ["typst", "weasyprint", "xelatex", "lualatex", "tectonic", "pdflatex", "wkhtmltopdf"]
@@ -96,6 +112,19 @@ class Tools:
             self.pandoc_readers = set(_run_quiet([self.pandoc, "--list-input-formats"]).split())
             self.pandoc_writers = set(_run_quiet([self.pandoc, "--list-output-formats"]).split())
         self.pdf_engines = [e for e in PDF_ENGINES if w(e)]
+        # LibreOffice (RPM/DEB oder Flatpak)
+        self.lo = None
+        self.lo_version = ""
+        for name in ("soffice", "libreoffice"):
+            if w(name):
+                self.lo = [w(name)]
+                self.lo_version = _first_line(_run_quiet(self.lo + ["--version"], timeout=30))
+                break
+        if not self.lo and w("flatpak"):
+            apps = _run_quiet([w("flatpak"), "list", "--app", "--columns=application"])
+            if "org.libreoffice.LibreOffice" in apps:
+                self.lo = [w("flatpak"), "run", "org.libreoffice.LibreOffice"]
+                self.lo_version = "LibreOffice (Flatpak)"
         if self.pandoc_version and self.pandoc_version < (3, 1, 2) and "typst" in self.pdf_engines:
             self.pdf_engines.remove("typst")  # erst ab Pandoc 3.1.2
         self.heic_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("hevc", "x265")
@@ -148,11 +177,16 @@ class Tools:
             return self.doc_target_ok(target)
         return self.av_target_ok(kind, target)
 
+    def pandoc_reads(self, ext):
+        return bool(self.pandoc) and DOC_READERS.get(ext) in self.pandoc_readers
+
     def doc_can_read(self, ext):
-        return DOC_READERS.get(ext) in self.pandoc_readers
+        if doc_category(ext) != "text":
+            return bool(self.lo)
+        return self.pandoc_reads(ext) or (ext in OFFICE_TEXT_EXT and bool(self.lo))
 
     def doc_input_exts(self):
-        return sorted(e for e in DOC_READERS if self.doc_can_read(e))
+        return sorted(e for e in INPUT_EXT[DOC] if self.doc_can_read(e))
 
     def pdf_engine(self, wanted="auto"):
         if wanted in self.pdf_engines:
@@ -160,13 +194,25 @@ class Tools:
         return self.pdf_engines[0] if self.pdf_engines else None
 
     def doc_target_ok(self, target):
+        if target.startswith((SHEET_PREFIX, SLIDE_PREFIX)):
+            if not self.lo:
+                return False, "LibreOffice fehlt (Fedora: libreoffice-calc bzw. libreoffice-impress)"
+            if target == SLIDE_PREFIX + "png" and not self.pdftoppm:
+                return False, "Für Folienbilder fehlt pdftoppm (Paket poppler-utils)"
+            return True, "LibreOffice"
+        if target == "doc":
+            return (True, "LibreOffice") if self.lo else (False, "Dafür fehlt LibreOffice (Paket libreoffice-writer)")
         if not self.pandoc:
+            if self.lo and target in LO_TEXT_FILTERS:
+                return True, "LibreOffice (nur Office-Dateien – Pandoc fehlt)"
             return False, "Pandoc fehlt (Paket pandoc)"
         if target == "pdf":
             eng = self.pdf_engine()
-            if not eng:
-                return False, "Für PDF fehlt typst, WeasyPrint oder LaTeX"
-            return True, f"Pandoc + {eng}"
+            if eng:
+                return True, f"Pandoc + {eng}" + (" · Office-Dateien über LibreOffice" if self.lo else "")
+            if self.lo:
+                return True, "LibreOffice"
+            return False, "Für PDF fehlt typst, WeasyPrint, LaTeX oder LibreOffice"
         writer = DOC_TARGETS[target][3]
         if writer not in self.pandoc_writers:
             return False, f"Pandoc {'.'.join(map(str, self.pandoc_version))} kann {writer} nicht schreiben"
@@ -238,41 +284,53 @@ class Converter:
         self._lock = threading.Lock()
         self._cancel = threading.Event()
         self.pool = None
+        # Feste LibreOffice-Profile: parallel nutzbar und unabhängig von einem offenen LibreOffice
+        self._lo_slots = queue.Queue()
+        for i in range(4):
+            self._lo_slots.put(i)
 
     # --- Prozesse ---
     def cancel(self):
         self._cancel.set()
         with self._lock:
             for p in list(self._procs):
-                try:
-                    p.terminate()
-                except OSError:
-                    pass
+                _kill(p)
 
     def _check(self):
         if self._cancel.is_set():
             raise Cancelled()
 
-    def _run(self, cmd, on_line=None, cwd=None):
+    def _run(self, cmd, on_line=None, cwd=None, timeout=None):
         """Startet ein Programm; Fehlerausgabe landet für die Meldung in einer Datei."""
         self._check()
         with tempfile.TemporaryFile(mode="w+") as err:
             try:
+                # eigene Prozessgruppe: Abbrechen erwischt auch Kindprozesse (z. B. soffice.bin)
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE if on_line else subprocess.DEVNULL,
-                                        stderr=err, stdin=subprocess.DEVNULL, text=True, cwd=cwd)
+                                        stderr=err, stdin=subprocess.DEVNULL, text=True, cwd=cwd,
+                                        start_new_session=True)
             except OSError as e:
                 raise ConvertError(f"{Path(cmd[0]).name} lässt sich nicht starten: {e}") from e
             with self._lock:
                 self._procs.add(proc)
+            timed_out = threading.Event()
+            timer = None
+            if timeout:
+                timer = threading.Timer(timeout, lambda: (timed_out.set(), _kill(proc)))
+                timer.start()
             try:
                 if on_line:
                     for line in proc.stdout:
                         on_line(line.strip())
                 rc = proc.wait()
             finally:
+                if timer:
+                    timer.cancel()
                 with self._lock:
                     self._procs.discard(proc)
             self._check()
+            if timed_out.is_set():
+                raise ConvertError(f"{Path(cmd[0]).name} hat nach {timeout // 60} Minuten nicht geantwortet")
             if rc != 0:
                 err.seek(0)
                 raise ConvertError(_short_error(err.read(), Path(cmd[0]).name))
@@ -493,18 +551,48 @@ class Converter:
     # -----------------------------------------------------------------------
 
     def convert_doc(self, src: Path, o, out_dir: Path):
+        cat = doc_category(src)
+        if cat == SHEET:
+            return self._convert_sheet(src, o, out_dir)
+        if cat == SLIDES:
+            return self._convert_slides(src, o, out_dir)
         t = self.tools
         target = o["doc_target"]
         ok, hint = t.doc_target_ok(target)
         if not ok:
             raise ConvertError(hint)
         e = ext_of(src)
-        reader = DOC_READERS.get(e)
         if not t.doc_can_read(e):
-            raise ConvertError(f"Diese Pandoc-Version kann .{e} nicht lesen")
-        name, oext, _desc, writer = DOC_TARGETS[target]
+            raise ConvertError(f".{e} lässt sich nicht lesen – dafür fehlt Pandoc bzw. LibreOffice")
+        name, oext, _desc, _writer = DOC_TARGETS[target]
         if e == oext:
             raise ConvertError(f"Die Datei ist schon im Format {name}")
+        office = e in OFFICE_TEXT_EXT and bool(t.lo)
+        pandoc_reads = t.pandoc_reads(e)
+
+        # 1. Office-Datei → Office/PDF direkt mit LibreOffice (Layout bleibt erhalten)
+        if office and target in LO_TEXT_FILTERS and (
+                (target in LO_LAYOUT_TARGETS and (o.get("doc_use_lo", True) or not pandoc_reads or target == "doc"))
+                or not t.pandoc):
+            return self._lo_deliver(src, LO_TEXT_FILTERS[target], out_dir)
+        # 2. Pandoc → DOCX → LibreOffice (für DOC und für PDF ohne eigenes PDF-Programm)
+        if target == "doc" or (target == "pdf" and not t.pdf_engine()):
+            if not (t.lo and pandoc_reads):
+                raise ConvertError("Dafür fehlt LibreOffice bzw. Pandoc")
+            with self._workdir() as wd:
+                mid = self._pandoc(src, DOC_READERS[e], "docx", o, wd)[0]
+                return self._lo_deliver(mid, LO_TEXT_FILTERS[target], out_dir)
+        # 3. Nur LibreOffice kann die Quelle lesen (DOC, WPD, Pages …): LibreOffice → DOCX → Pandoc
+        if not pandoc_reads:
+            with self._workdir() as wd:
+                mid = self._lo_convert(src, LO_TEXT_FILTERS["docx"], wd)[0]
+                return self._pandoc(mid, "docx", target, o, out_dir)
+        # 4. Alles andere: Pandoc
+        return self._pandoc(src, DOC_READERS[e], target, o, out_dir)
+
+    def _pandoc(self, src: Path, reader, target, o, out_dir: Path):
+        t = self.tools
+        name, oext, _desc, writer = DOC_TARGETS[target]
         out = unique_path(out_dir, src.stem, oext)
         src = src.resolve()
 
@@ -548,6 +636,90 @@ class Converter:
                 raise
         _check_written([out])
         return [out] + ([media] if media and media.is_dir() else [])
+
+    # --- LibreOffice ---
+    def _workdir(self):
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        return _TempPath(tempfile.mkdtemp(prefix="arbeit-", dir=CACHE_DIR))
+
+    def _lo_convert(self, src: Path, filt, workdir: Path, infilter=None):
+        """Wandelt mit LibreOffice in workdir um und liefert die erzeugten Dateien."""
+        if not self.tools.lo:
+            raise ConvertError("LibreOffice fehlt")
+        outdir = Path(tempfile.mkdtemp(prefix="lo-", dir=workdir))
+        slot = self._lo_slots.get()
+        try:
+            profile = CACHE_DIR / f"libreoffice-profil-{slot}"
+            cmd = self.tools.lo + [f"-env:UserInstallation={profile.as_uri()}", "--headless", "--invisible",
+                                   "--nologo", "--norestore", "--nodefault", "--nolockcheck"]
+            if infilter:
+                cmd += [f"--infilter={infilter}"]
+            cmd += ["--convert-to", filt, "--outdir", str(outdir), str(Path(src).resolve())]
+            self._run(cmd, timeout=600)
+        finally:
+            self._lo_slots.put(slot)
+        files = sorted(p for p in outdir.iterdir() if p.is_file() and p.stat().st_size > 0)
+        if not files:
+            raise ConvertError("LibreOffice konnte die Datei nicht umwandeln (beschädigt, mit Passwort "
+                               "geschützt oder Format unbekannt)")
+        return files
+
+    def _lo_deliver(self, src: Path, filt, out_dir: Path, infilter=None):
+        with self._workdir() as wd:
+            files = self._lo_convert(src, filt, wd, infilter)
+            outs = []
+            for f in files:
+                dest = unique_path(out_dir, f.stem, f.suffix.lstrip("."))
+                shutil.move(str(f), dest)
+                outs.append(dest)
+        return outs
+
+    def _convert_sheet(self, src: Path, o, out_dir: Path):
+        key = o.get("sheet_target", "xlsx")
+        ok, hint = self.tools.doc_target_ok(SHEET_PREFIX + key)
+        if not ok:
+            raise ConvertError(hint)
+        name, oext, _desc, filt = SHEET_TARGETS[key]
+        e = ext_of(src)
+        if e == oext:
+            raise ConvertError(f"Die Datei ist schon im Format {name}")
+        if key == "csv":
+            # Komma, Anführungszeichen, UTF-8; -1 = jedes Tabellenblatt als eigene Datei (LibreOffice ≥ 7.2)
+            filt = "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false"
+            if o.get("sheet_all", True):
+                filt += ",-1"
+        infilter = None
+        if e in ("csv", "tsv"):
+            sep = 9 if e == "tsv" else _sniff_separator(src)
+            # Semikolon = deutsche Tabelle: Zahlen wie 1.200,50 deutsch lesen (LCID 1031), sonst englisch
+            lang = 1031 if sep == 59 else 1033
+            infilter = f"CSV:{sep},34,76,1,,{lang}"
+        return self._lo_deliver(src, filt, out_dir, infilter)
+
+    def _convert_slides(self, src: Path, o, out_dir: Path):
+        key = o.get("slide_target", "pdf")
+        ok, hint = self.tools.doc_target_ok(SLIDE_PREFIX + key)
+        if not ok:
+            raise ConvertError(hint)
+        name, oext, _desc, filt = SLIDE_TARGETS[key]
+        if ext_of(src) == oext:
+            raise ConvertError(f"Die Datei ist schon im Format {name}")
+        if key != "png":
+            return self._lo_deliver(src, filt, out_dir)
+        # Folien als Bilder: über PDF und pdftoppm, damit wirklich jede Folie ein Bild wird
+        with self._workdir() as wd:
+            pdf = self._lo_convert(src, SLIDE_TARGETS["pdf"][3], wd)[0]
+            self._run([self.tools.pdftoppm, "-r", str(int(o.get("pdf_dpi", 150))), "-png", str(pdf),
+                       str(wd / "folie")])
+            pages = sorted(wd.glob("folie*.png"), key=lambda p: _page_no(p.stem))
+            outs = []
+            for i, page in enumerate(pages, 1):
+                dest = unique_path(out_dir, f"{src.stem}-{i}", "png")
+                shutil.move(str(page), dest)
+                outs.append(dest)
+        if not outs:
+            raise ConvertError("Die Präsentation enthält keine Folien")
+        return outs
 
     def _pdf_args(self, o, tmp: Path):
         eng = self.tools.pdf_engine(o.get("doc_pdf_engine", "auto"))
@@ -716,6 +888,39 @@ class Converter:
 
 
 # ---------------------------------------------------------------------------
+
+class _TempPath(type(Path())):
+    """Pfad, der als Kontextmanager seinen Ordner am Ende wieder löscht."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        shutil.rmtree(self, ignore_errors=True)
+        return False
+
+
+def _kill(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except (OSError, ProcessLookupError):
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+
+
+def _sniff_separator(path):
+    """Trennzeichen einer CSV erraten – deutsche Excel-Exporte nutzen Semikolon."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            head = "".join(f.readline() for _ in range(5))
+    except OSError:
+        return 44
+    counts = {59: head.count(";"), 44: head.count(","), 9: head.count("\t")}
+    best = max(counts, key=counts.get)
+    return best if counts[best] else 44
+
 
 def _page_no(stem):
     m = re.search(r"-(\d+)$", stem)

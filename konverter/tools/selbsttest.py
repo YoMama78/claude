@@ -55,6 +55,29 @@ def make_samples(d: Path, tools: Tools):
                         "--metadata", "pagetitle=Seite"], check=True, cwd=d)
         s["brief.docx"] = formats.DOC
         s["seite.html"] = formats.DOC
+        subprocess.run([tools.pandoc, str(md), "-o", str(d / "folien.pptx")], check=True, cwd=d)
+        s["folien.pptx"] = formats.DOC
+    if tools.lo:
+        # Tabelle mit zwei Blättern (openpyxl, falls vorhanden) und eine deutsche CSV mit Semikolon
+        (d / "umsatz.csv").write_text("Monat;Umsatz €\nJanuar;1.200\nFebruar;980\n", encoding="utf-8")
+        s["umsatz.csv"] = formats.DOC
+        try:
+            import openpyxl
+            wb = openpyxl.Workbook()
+            wb.active.title = "Umsatz"
+            wb.active.append(["Monat", "Betrag"])
+            wb.active.append(["Januar", 1200])
+            ws = wb.create_sheet("Kosten")
+            ws.append(["Posten", "Betrag"])
+            ws.append(["Miete", 800])
+            wb.save(d / "tabelle.xlsx")
+            s["tabelle.xlsx"] = formats.DOC
+        except ImportError:
+            pass
+        if tools.pandoc:
+            subprocess.run(tools.lo + ["--headless", "--convert-to", "doc", "--outdir", str(d), str(d / "brief.docx")],
+                           check=True, capture_output=True)
+            s["brief.doc"] = formats.DOC
     return s
 
 
@@ -74,8 +97,13 @@ def main():
         nonlocal failures
         o = dict(DEFAULTS)
         o.update(extra or {})
-        o[{formats.IMAGE: "image_target", formats.VIDEO: "video_target", formats.AUDIO: "audio_target",
-           formats.DOC: "doc_target"}[kind]] = key
+        if key.startswith(formats.SHEET_PREFIX):
+            o["sheet_target"] = key.split(":")[1]
+        elif key.startswith(formats.SLIDE_PREFIX):
+            o["slide_target"] = key.split(":")[1]
+        else:
+            o[{formats.IMAGE: "image_target", formats.VIDEO: "video_target", formats.AUDIO: "audio_target",
+               formats.DOC: "doc_target"}[kind]] = key
         ok, hint = tools.target_ok(kind, key)
         label = f"{name:10} → {formats.target_info(kind, key)[0]:16}"
         if not ok:
@@ -100,11 +128,21 @@ def main():
         if name == "zwei.pdf":
             keys = ["png", "jpg", "tiff"]
         if name == "brief.docx":
-            keys = ["md", "odt", "pdf", "html"]
+            keys = ["md", "odt", "pdf", "html", "doc"]
+        if name == "brief.doc":
+            keys = ["docx", "pdf", "md"]
+        if name == "bericht.md":
+            keys = [k for k in keys if ":" not in k]
+        if name in ("seite.html",):
+            keys = ["docx", "md", "pdf"]
+        if formats.doc_category(name) == formats.SHEET:
+            keys = [k for k in keys if k.startswith(formats.SHEET_PREFIX)]
+        if formats.doc_category(name) == formats.SLIDES:
+            keys = [k for k in keys if k.startswith(formats.SLIDE_PREFIX)]
         if name == "seite.html":
             keys = ["docx", "md", "pdf"]
         for key in keys:
-            if formats.ext_of(name) == key:
+            if formats.ext_of(name) == key.split(":")[-1]:
                 continue
             run(name, kind, key)
     # Video in alle Größen/Qualitäten nur stichprobenartig
@@ -115,6 +153,14 @@ def main():
         for eng in tools.pdf_engines:
             run("bericht.md", formats.DOC, "pdf", {"doc_pdf_engine": eng, "doc_toc": True, "doc_number": True})
             print(f"        (PDF-Programm {eng})")
+
+    # Office-Text ohne LibreOffice-Layout (Pandoc) und CSV nur erstes Blatt
+    if tools.lo and tools.pandoc:
+        run("brief.docx", formats.DOC, "pdf", {"doc_use_lo": False})
+        print("        (über Pandoc statt LibreOffice)")
+    if tools.lo and (src / "tabelle.xlsx").exists():
+        run("tabelle.xlsx", formats.DOC, "sheet:csv", {"sheet_all": False})
+        print("        (nur erstes Tabellenblatt)")
 
     # Mehrere Bilder → eine PDF und Abbrechen über den Stapel
     if tools.im_can_write("PDF"):

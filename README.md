@@ -6,7 +6,7 @@
 | [`opendeck-tuya/`](opendeck-tuya/) | **Tuya Schalter**: OpenDeck-Plugin für das Elgato Stream Deck. Schaltet Geräte und Gruppen der LED-Steuerung per Tastendruck. |
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
 | [`keep-notizen/`](keep-notizen/) | **Keep-Notizen**: GTK4/libadwaita-App für Linux zum Ansehen, Bearbeiten und Anlegen von Google-Keep-Notizen und Checklisten – mit Labels, Farben, Archiv, Papierkorb und Offline-Kopie. |
-| [`konverter/`](konverter/) | **Konverter**: GTK4/libadwaita-App für Linux zum Umwandeln von Bildern (PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, ORF), Videos (MP4, WebM, MKV, MOV, AVI, GIF, Real Video) Audio (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio) und Dokumente (DOCX, ODT, PDF, Markdown, HTML, EPUB u. v. m. über Pandoc) – per Drag & Drop, stapelweise, mit ffmpeg, ImageMagick und Pandoc. |
+| [`konverter/`](konverter/) | **Konverter**: GTK4/libadwaita-App für Linux zum Umwandeln von Bildern (PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, ORF), Videos (MP4, WebM, MKV, MOV, AVI, GIF, Real Video) Audio (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio) Dokumente (DOCX, DOC, ODT, PDF, Markdown, HTML, EPUB u. v. m.), Tabellen (XLSX, XLS, ODS, CSV) und Präsentationen (PPTX, PPT, ODP, PDF) – per Drag & Drop, stapelweise, mit ffmpeg, ImageMagick, Pandoc und LibreOffice. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
 | [`adwaita-thunderbird/`](adwaita-thunderbird/) | **Adwaita Accent**: Thunderbird-Theme im Stil von libadwaita mit automatischem Hell-/Dunkelmodus und der in GNOME gewählten Akzentfarbe (Theme und `userChrome.css`). |
@@ -40,7 +40,7 @@ claude/
 │   ├── screenshots/, data/
 │   └── keep_notizen/    Programm: Fenster, Editor, Anmeldung, Sync
 │
-├── konverter/           Konverter (Bilder, Video, Audio, Dokumente umwandeln)
+├── konverter/           Konverter (Bilder, Video, Audio, Dokumente, Tabellen, Präsentationen)
 │   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
 │   ├── screenshots/, tools/, data/
 │   └── konverter/       Programm: Fenster, Umwandlung, Formate

@@ -29,10 +29,17 @@ if command -v dnf >/dev/null; then
     # PDF aus Dokumenten: typst ist klein und schnell, WeasyPrint als Ersatz
     try_install typst
     command -v typst >/dev/null || try_install weasyprint
+    # Tabellen, Präsentationen und Office-Layouts: LibreOffice (vorhandenes RPM oder Flatpak genügt)
+    if ! command -v soffice >/dev/null && ! flatpak info org.libreoffice.LibreOffice >/dev/null 2>&1; then
+        try_install libreoffice-writer libreoffice-calc libreoffice-impress
+    fi
 elif command -v apt-get >/dev/null; then
     sudo apt-get update
     sudo apt-get install -y python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
     try_install ffmpeg imagemagick poppler-utils libheif-examples libjxl-tools pandoc weasyprint
+    if ! command -v soffice >/dev/null && ! flatpak info org.libreoffice.LibreOffice >/dev/null 2>&1; then
+        try_install libreoffice-writer libreoffice-calc libreoffice-impress
+    fi
 else
     echo "Unbekannte Distribution – bitte PyGObject, GTK4, libadwaita, ffmpeg und ImageMagick selbst installieren."
 fi

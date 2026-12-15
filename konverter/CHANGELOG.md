@@ -2,6 +2,23 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.0] – 2026-12-15
+
+### Neu
+- Reiter Dokumente kann jetzt auch **Tabellen** (Excel XLSX/XLS/XLSB, ODS, CSV, TSV, Numbers) und **Präsentationen** (PowerPoint PPTX/PPT/PPS, ODP, Keynote) umwandeln – über LibreOffice im Hintergrund.
+- Getrennte Zielformate für Texte, Tabellen und Präsentationen; gemischte Listen werden in einem Lauf passend umgewandelt.
+- Tabellen → XLSX, XLS, ODS, CSV, PDF, HTML; CSV wahlweise mit jedem Tabellenblatt als eigener Datei oder nur dem ersten Blatt.
+- Präsentationen → PPTX, PPT, ODP, PDF oder PNG-Bild je Folie.
+- Texte: neues Ziel Word 97–2003 (DOC); alte und fremde Formate wie DOC, DOTX, WordPerfect, Works und Pages werden gelesen.
+- Schalter „Layout mit LibreOffice erhalten“: Word-, ODT- und RTF-Dateien behalten beim Umwandeln nach DOCX, ODT, DOC, RTF und PDF Layout, Kopfzeilen und Seitenumbrüche. Ausgeschaltet übernimmt Pandoc mit der Formatvorlage.
+- Deutsche CSV-Dateien mit Semikolon werden erkannt, Zahlen wie 1.200,50 richtig gelesen.
+- Ohne eigenes PDF-Programm für Pandoc entstehen PDFs aus Texten über LibreOffice.
+- Werkzeuge-Dialog zeigt LibreOffice und getrennt, welche Texte, Tabellen und Präsentationen lesbar sind; Installationsskript installiert LibreOffice, falls es fehlt.
+
+### Geändert
+- LibreOffice läuft mit eigenen Profilen in `~/.cache/konverter/`, damit mehrere Umwandlungen gleichzeitig gehen und ein geöffnetes LibreOffice nicht stört. `uninstall.sh --alles` entfernt sie mit.
+- Abbrechen beendet jetzt auch Kindprozesse (z. B. `soffice.bin`); ein hängendes LibreOffice wird nach 10 Minuten beendet.
+
 ## [1.1.0] – 2026-12-15
 
 ### Neu

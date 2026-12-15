@@ -25,10 +25,30 @@ DOC_READERS = {
     "tex": "latex", "latex": "latex", "rst": "rst", "org": "org", "typ": "typst",
     "textile": "textile", "wiki": "mediawiki", "mediawiki": "mediawiki", "dokuwiki": "dokuwiki",
     "adoc": "asciidoc", "asciidoc": "asciidoc", "dbk": "docbook", "ipynb": "ipynb",
-    "fb2": "fb2", "opml": "opml", "csv": "csv", "tsv": "tsv",
-    "pptx": "pptx", "xlsx": "xlsx", "man": "man",
+    "fb2": "fb2", "opml": "opml", "man": "man",
 }
-INPUT_EXT[DOC] = set(DOC_READERS)
+
+# Office-Dateien, die LibreOffice im Hintergrund umwandelt
+OFFICE_TEXT_EXT = {"doc", "docx", "docm", "dot", "dotx", "dotm", "odt", "ott", "fodt", "rtf",
+                   "wpd", "wps", "pages", "sxw"}
+SHEET_EXT = {"xlsx", "xlsm", "xlsb", "xls", "xlt", "xltx", "ods", "ots", "fods", "csv", "tsv",
+             "numbers", "sxc"}
+SLIDE_EXT = {"pptx", "pptm", "ppt", "pps", "ppsx", "pot", "potx", "odp", "otp", "fodp", "key", "sxi"}
+
+TEXT, SHEET, SLIDES = "text", "sheet", "slides"
+SHEET_PREFIX, SLIDE_PREFIX = "sheet:", "slides:"
+
+INPUT_EXT[DOC] = set(DOC_READERS) | OFFICE_TEXT_EXT | SHEET_EXT | SLIDE_EXT
+
+
+def doc_category(path_or_ext) -> str:
+    e = str(path_or_ext).lower()
+    e = ext_of(e) if "." in e else e
+    if e in SHEET_EXT:
+        return SHEET
+    if e in SLIDE_EXT:
+        return SLIDES
+    return TEXT
 
 # Zielformate: Schlüssel → (Anzeigename, Dateiendung, Beschreibung)
 IMAGE_TARGETS = {
@@ -84,6 +104,24 @@ DOC_TARGETS = {
     "org": ("Org", "org", "Emacs Org-Mode", "org"),
     "wiki": ("MediaWiki", "wiki", "Wikipedia-Syntax", "mediawiki"),
     "pptx": ("PowerPoint (PPTX)", "pptx", "Folien – jede Überschrift wird eine Folie", "pptx"),
+    "doc": ("Word 97–2003 (DOC)", "doc", "Für sehr alte Office-Versionen (über LibreOffice)", None),
+}
+
+# Tabellen und Präsentationen: (Anzeigename, Endung, Beschreibung, LibreOffice-Filter)
+SHEET_TARGETS = {
+    "xlsx": ("Excel (XLSX)", "xlsx", "Microsoft Excel", "xlsx:Calc MS Excel 2007 XML"),
+    "ods": ("OpenDocument (ODS)", "ods", "LibreOffice Calc", "ods"),
+    "xls": ("Excel 97–2003 (XLS)", "xls", "Für sehr alte Office-Versionen", "xls:MS Excel 97"),
+    "csv": ("CSV", "csv", "Text mit Kommas, UTF-8", None),
+    "pdf": ("PDF", "pdf", "Zum Lesen und Drucken", "pdf:calc_pdf_Export"),
+    "html": ("HTML", "html", "Webseite", "html:HTML (StarCalc)"),
+}
+SLIDE_TARGETS = {
+    "pptx": ("PowerPoint (PPTX)", "pptx", "Microsoft PowerPoint", "pptx:Impress MS PowerPoint 2007 XML"),
+    "odp": ("OpenDocument (ODP)", "odp", "LibreOffice Impress", "odp"),
+    "ppt": ("PowerPoint 97–2003 (PPT)", "ppt", "Für sehr alte Office-Versionen", "ppt:MS PowerPoint 97"),
+    "pdf": ("PDF", "pdf", "Zum Zeigen und Drucken", "pdf:impress_pdf_Export"),
+    "png": ("PNG je Folie", "png", "Jede Folie als eigenes Bild", None),
 }
 
 LOSSLESS_AUDIO = {"wav", "flac", "aiff"}
@@ -97,6 +135,16 @@ KINDS = (IMAGE, VIDEO, AUDIO, DOC)
 TITLES = {IMAGE: "Bilder", VIDEO: "Video", AUDIO: "Audio", DOC: "Dokumente"}
 ICONS = {IMAGE: "image-x-generic-symbolic", VIDEO: "video-x-generic-symbolic",
          AUDIO: "audio-x-generic-symbolic", DOC: "x-office-document-symbolic"}
+CATEGORY_ICONS = {TEXT: "x-office-document-symbolic", SHEET: "x-office-spreadsheet-symbolic",
+                  SLIDES: "x-office-presentation-symbolic"}
+CATEGORY_TITLES = {TEXT: "Texte", SHEET: "Tabellen", SLIDES: "Präsentationen"}
+CATEGORY_SINGULAR = {TEXT: "Text", SHEET: "Tabelle", SLIDES: "Präsentation"}
+
+
+def icon_for(path, kind):
+    if kind == DOC:
+        return CATEGORY_ICONS[doc_category(path)]
+    return ICONS[kind]
 
 
 def ext_of(path) -> str:
@@ -110,7 +158,11 @@ def kinds_for(path):
 
 
 def target_info(kind, target):
-    """(Name, Endung, Beschreibung) – auch für „audio:mp3“ im Reiter Video."""
+    """(Name, Endung, Beschreibung) – auch für „audio:mp3“, „sheet:xlsx“ und „slides:pdf“."""
+    if target.startswith(SHEET_PREFIX):
+        return SHEET_TARGETS[target[len(SHEET_PREFIX):]][:3]
+    if target.startswith(SLIDE_PREFIX):
+        return SLIDE_TARGETS[target[len(SLIDE_PREFIX):]][:3]
     if target.startswith(VIDEO_AUDIO_PREFIX):
         name, ext, desc = AUDIO_TARGETS[target[len(VIDEO_AUDIO_PREFIX):]]
         return f"Nur Ton: {name}", ext, desc
@@ -121,6 +173,8 @@ def target_keys(kind):
     keys = list(TARGETS[kind])
     if kind == VIDEO:
         keys += [VIDEO_AUDIO_PREFIX + k for k in AUDIO_TARGETS]
+    if kind == DOC:
+        keys += [SHEET_PREFIX + k for k in SHEET_TARGETS] + [SLIDE_PREFIX + k for k in SLIDE_TARGETS]
     return keys
 
 

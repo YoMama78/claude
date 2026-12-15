@@ -78,8 +78,16 @@ for name, extra in (("Angebot-Musterkunde.docx", []), ("Projektnotizen.odt", [])
     if not (docs / name).exists():
         subprocess.run(["pandoc", str(md), "-o", str(docs / name)] + extra, check=True)
 (docs / "Einkaufsliste.txt").write_text("Kartoffeln\nGurken\nZwiebeln\n")
+if not (docs / "Vertriebspräsentation.pptx").exists():
+    subprocess.run(["pandoc", str(md), "-o", str(docs / "Vertriebspräsentation.pptx")], check=True)
+csv = docs / "Umsatz-2026.csv"
+csv.write_text("Monat;Umsatz\nJanuar;1.200\nFebruar;980\n", encoding="utf-8")
+if not (docs / "Umsatz-2026.xlsx").exists():
+    subprocess.run(["soffice", "--headless", "--infilter=CSV:59,34,76,1,,1031", "--convert-to", "xlsx",
+                    "--outdir", str(docs), str(csv)], check=True, capture_output=True)
+csv.unlink()
 files["dokumente"] = [md, docs / "Angebot-Musterkunde.docx", docs / "Projektnotizen.odt",
-                      docs / "Anleitung-Installation.html", docs / "Einkaufsliste.txt"]
+                      docs / "Umsatz-2026.xlsx", docs / "Vertriebspräsentation.pptx"]
 
 app = KonverterApp()
 s = app.settings
@@ -89,6 +97,8 @@ s.set("image_target", "webp")
 s.set("video_target", "mp4")
 s.set("audio_target", "mp3")
 s.set("doc_target", "pdf")
+s.set("sheet_target", "ods")
+s.set("slide_target", "png")
 
 
 def shot(win, name):
