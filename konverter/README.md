@@ -1,0 +1,121 @@
+# Konverter
+
+GTK4/libadwaita-App für GNOME, mit der du **Bilder, Videos und Audiodateien** in andere Formate
+umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen mit“.
+
+![Bilder umwandeln im Design Gruvbox](screenshots/bilder.png)
+
+![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
+
+Stand: Version 1.0.0 (Testdateien)
+
+| Video | Audio | Werkzeuge und Formate |
+|---|---|---|
+| ![Video](screenshots/video.png) | ![Audio](screenshots/audio.png) | ![Werkzeuge](screenshots/werkzeuge.png) |
+
+## Formate
+
+| Reiter | Lesen | Schreiben |
+|---|---|---|
+| **Bilder** | PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, SVG, Kamera-RAW (ORF, DNG, CR2, CR3, NEF, ARW, RW2, RAF, PEF, SRW) | PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF |
+| **Video** | MP4, WebM, MKV, MOV, AVI, GIF, Real Video (RM, RMVB), MPG, TS, FLV, WMV, 3GP, OGV, VOB | MP4, WebM, MKV, MOV, AVI, GIF, Real Video – und **nur den Ton** als MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF oder Real Audio |
+| **Audio** | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA, RM), WMA, APE, MKA, AC3, AMR, WV | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio |
+
+Welche Formate auf deinem Rechner gehen, zeigt **Menü → Werkzeuge und Formate**. Fehlt etwas,
+steht das Zielformat in den Einstellungen gelb mit Hinweis, welches Paket nötig ist.
+
+## Funktionen
+
+- Drei Reiter **Bilder**, **Video** und **Audio** – Dateien landen automatisch im passenden Reiter,
+  auch ganze Ordner. „Umwandeln“ bearbeitet alle drei Reiter mit ihren jeweiligen Einstellungen.
+- **Bilder:** Qualität, maximale Größe (nur verkleinern), Metadaten entfernen; Fotos werden
+  automatisch richtig gedreht. Mehrere Bilder lassen sich zu **einer PDF** zusammenfassen,
+  PDFs werden seitenweise zu Bildern (Auflösung in dpi einstellbar). Animierte GIFs bleiben als
+  WebP/GIF animiert. ICO enthält alle passenden Symbolgrößen von 16 bis 256 px.
+- **Video:** Qualität (Hoch/Mittel/Klein), Auflösung bis 360p, Ton entfernen, GIF mit wählbarer
+  Bildrate und eigener Farbpalette (sauberer als Standard-GIFs), Tonspur herauslösen.
+- **Audio:** Bitrate, Abtastrate, Mono/Stereo.
+- Fortschrittsanzeige je Datei, mehrere Umwandlungen gleichzeitig, jederzeit abbrechen.
+- Speichern neben der Originaldatei oder in einem Ordner deiner Wahl. Vorhandene Dateien werden
+  **nie überschrieben** – es entsteht dann `name-1.webp` usw.
+- Nach dem Lauf: Zeile anklicken öffnet das Ergebnis, das Ordnersymbol zeigt es im Dateimanager.
+  Ist das Fenster im Hintergrund, kommt eine Benachrichtigung.
+- Designs **Hell**, **Dunkel** und **Gruvbox** (Menü → Design) – dieselben Paletten wie FritzInfo,
+  die LED-Steuerung und Keep-Notizen. Die App-Stile haben Vorrang vor einem eigenen
+  `~/.config/gtk-4.0/gtk.css`.
+- Schmale Fenster werden unterstützt (Einstellungen klappen ein, Reiter wandern nach unten).
+
+## Installation
+
+```bash
+cd ~/Projects/konverter
+./install.sh
+```
+
+Das Skript installiert GTK4, libadwaita und PyGObject sowie die Umwandlungsprogramme
+(Fedora: `dnf`, Ubuntu/Debian: `apt`). Ein schon vorhandenes ffmpeg – etwa aus RPM Fusion –
+bleibt unangetastet. Danach startest du die App über die Aktivitäten-Übersicht, mit
+`konverter` oder im Dateimanager über **Öffnen mit → Konverter**.
+
+Entfernen: `./uninstall.sh` (mit `--alles` auch die Einstellungen).
+
+### Woher kommt was?
+
+| Aufgabe | Programm | Fedora-Paket |
+|---|---|---|
+| Video und Audio | ffmpeg | `ffmpeg-free` oder `ffmpeg` aus RPM Fusion |
+| Bilder | ImageMagick | `ImageMagick`, `ImageMagick-heic` |
+| PDF-Seiten in Bilder | pdftoppm | `poppler-utils` |
+| HEIC/AVIF, falls ImageMagick es nicht kann | heif-enc, heif-dec | `libheif-tools` |
+| JPEG XL, falls ImageMagick es nicht kann | cjxl, djxl | `libjxl-utils` |
+| Kamera-RAW, falls ImageMagick es nicht lesen kann | darktable-cli oder rawtherapee-cli | `darktable` oder `rawtherapee` |
+
+**Tipp für Fedora:** `ffmpeg-free` hat aus Patentgründen kein x264. Die App nimmt dann
+automatisch OpenH264 bzw. MPEG-4. Für die beste H.264-Qualität und volle Unterstützung von
+RealMedia-Dateien ffmpeg aus RPM Fusion nehmen:
+
+```bash
+sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+```
+
+HEIC **schreiben** braucht einen HEVC-Encoder (RPM Fusion: `libheif-freeworld`);
+HEIC **lesen** geht mit Fedoras eigenem libheif.
+
+### Hinweise zu Real Video und Real Audio
+
+ffmpeg kann RealMedia gut lesen, beim Schreiben aber nur die alten Varianten:
+**RealVideo 2.0** mit AC-3-Ton und **RealAudio 1.0** (14,4 kbit/s, 8 kHz Mono, Telefonqualität).
+Für alte Player reicht das; für alles andere ist MP4 bzw. MP3 die bessere Wahl.
+
+## Test ohne Oberfläche
+
+```bash
+python3 tools/selbsttest.py
+```
+
+Erzeugt Testdateien, wandelt sie in alle Zielformate um und meldet je Format OK, FEHLT
+(Werkzeug nicht installiert) oder FEHLER – praktisch, um nach einem Systemupdate zu prüfen,
+ob noch alles geht.
+
+## Projektstruktur
+
+```
+konverter/
+├── README.md, CHANGELOG.md
+├── install.sh, uninstall.sh
+├── data/                     Menüeintrag (.desktop) mit „Öffnen mit“-Dateitypen
+├── screenshots/              Bilder für diese README
+├── tools/
+│   ├── selbsttest.py         alle Umwandlungen ohne Oberfläche prüfen
+│   └── screenshot.py         Screenshots mit Testdateien aufnehmen
+└── konverter/                Programm
+    ├── main.py               App, Design-Aktion, „Öffnen mit“
+    ├── window.py             Fenster, Dateiliste, Einstellungen, Dialoge
+    ├── engine.py             Umwandlung über ffmpeg, ImageMagick, poppler, libheif, libjxl
+    ├── formats.py            bekannte Endungen und Zielformate
+    ├── config.py             Version und gespeicherte Einstellungen
+    ├── theme.py, styles.py   Designs Hell, Dunkel, Gruvbox und App-Stile
+    └── icons/                App-Symbol
+```
+
+Einstellungen liegen in `~/.config/konverter/settings.json`.

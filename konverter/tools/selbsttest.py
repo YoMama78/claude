@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Selbsttest ohne Oberfläche: erzeugt Beispieldateien und wandelt sie in alle Zielformate um.
+
+Aufruf:  python3 tools/selbsttest.py [Ordner]
+Zeigt je Zielformat OK, FEHLT (Werkzeug nicht installiert) oder FEHLER.
+"""
+
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from konverter import formats  # noqa: E402
+from konverter.config import DEFAULTS  # noqa: E402
+from konverter.engine import Converter, ConvertError, Job, Tools  # noqa: E402
+
+
+def make_samples(d: Path, tools: Tools):
+    s = {}
+    im = tools.im
+    if im:
+        subprocess.run(im + ["-size", "320x200", "gradient:#b8bb26-#458588", "-fill", "#fb4934",
+                             "-draw", "circle 160,100 160,40", str(d / "bild.png")], check=True)
+        subprocess.run(im + [str(d / "bild.png"), "-quality", "90", str(d / "foto.jpg")], check=True)
+        subprocess.run(im + ["-delay", "20", "-size", "64x64", "xc:red", "xc:green", "xc:blue",
+                             "-loop", "0", str(d / "anim.gif")], check=True)
+        s["bild.png"] = formats.IMAGE
+        s["foto.jpg"] = formats.IMAGE
+        s["anim.gif"] = formats.IMAGE
+        if tools.im_can_write("PDF"):
+            subprocess.run(im + [str(d / "bild.png"), str(d / "foto.jpg"), str(d / "zwei.pdf")], check=True)
+            s["zwei.pdf"] = formats.IMAGE
+    if tools.ffmpeg:
+        ff = [tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
+        subprocess.run(ff + ["-f", "lavfi", "-i", "testsrc2=size=426x240:rate=25:duration=3",
+                             "-f", "lavfi", "-i", "sine=frequency=440:duration=3",
+                             "-c:v", "mpeg4", "-c:a", "aac", "-shortest", str(d / "clip.mp4")], check=True)
+        subprocess.run(ff + ["-f", "lavfi", "-i", "sine=frequency=330:duration=3", "-ac", "2",
+                             str(d / "ton.wav")], check=True)
+        s["clip.mp4"] = formats.VIDEO
+        s["ton.wav"] = formats.AUDIO
+    return s
+
+
+def main():
+    tools = Tools()
+    conv = Converter(tools)
+    base = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="konverter-test-"))
+    src = base / "quelle"
+    out = base / "ziel"
+    src.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    samples = make_samples(src, tools)
+    print(f"ImageMagick: {tools.im_version or '–'}\nffmpeg: {tools.ffmpeg_version or '–'}\n")
+    failures = 0
+
+    def run(name, kind, key, extra=None):
+        nonlocal failures
+        o = dict(DEFAULTS)
+        o.update(extra or {})
+        o["image_target" if kind == formats.IMAGE else "video_target" if kind == formats.VIDEO
+          else "audio_target"] = key
+        ok, hint = (tools.image_target_ok(key) if kind == formats.IMAGE else tools.av_target_ok(kind, key))
+        label = f"{name:10} → {formats.target_info(kind, key)[0]:16}"
+        if not ok:
+            print(f"FEHLT   {label} {hint}")
+            return
+        try:
+            if kind == formats.IMAGE:
+                outs = conv.convert_image(src / name, o, out)
+            else:
+                outs = conv.convert_av(src / name, kind, o, out)
+            print(f"OK      {label} {', '.join(f'{p.name} ({p.stat().st_size} B)' for p in outs)}")
+        except ConvertError as e:
+            failures += 1
+            print(f"FEHLER  {label} {e}")
+
+    for name, kind in samples.items():
+        keys = formats.target_keys(kind)
+        if name == "anim.gif":
+            keys = ["webp", "png", "gif"]
+        if name == "zwei.pdf":
+            keys = ["png", "jpg", "tiff"]
+        for key in keys:
+            if formats.ext_of(name) == key:
+                continue
+            run(name, kind, key)
+    # Video in alle Größen/Qualitäten nur stichprobenartig
+    run("clip.mp4", formats.VIDEO, "mp4", {"video_height": 120, "video_quality": "small"})
+    run("bild.png", formats.IMAGE, "ico", {})
+
+    # Mehrere Bilder → eine PDF und Abbrechen über den Stapel
+    if tools.im_can_write("PDF"):
+        try:
+            outs = conv.images_to_pdf([src / "bild.png", src / "foto.jpg"], dict(DEFAULTS), out)
+            print(f"OK      2 Bilder   → eine PDF         {outs[0].name}")
+        except ConvertError as e:
+            failures += 1
+            print(f"FEHLER  2 Bilder   → eine PDF         {e}")
+    if tools.ffmpeg:
+        done = threading.Event()
+        j = Job(src / "clip.mp4", formats.VIDEO)
+        o = dict(DEFAULTS, video_target="webm")
+        conv.run_batch([j], lambda k: o, lambda job: out, 1, lambda job: None, done.set)
+        threading.Timer(0.3, conv.cancel).start()
+        done.wait(60)
+        print(f"{'OK' if j.state == Job.CANCELLED else 'FEHLER':7} Abbrechen          Zustand: {j.state}")
+        failures += j.state != Job.CANCELLED
+
+    print(f"\nErgebnisse in {out}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

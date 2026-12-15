@@ -1,0 +1,610 @@
+"""Die eigentliche Umwandlung.
+
+Bilder laufen über ImageMagick (magick bzw. convert), PDF-Seiten über pdftoppm (poppler),
+HEIC/AVIF und JPEG XL bei Bedarf über libheif (heif-enc/heif-dec) und libjxl (cjxl/djxl),
+Kamera-RAW notfalls über darktable-cli oder rawtherapee-cli. Video und Audio laufen über ffmpeg.
+
+Alles ist ohne GTK nutzbar (siehe tools/selbsttest.py).
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from .formats import (AUDIO, IMAGE, RAW_EXT, VIDEO, VIDEO_AUDIO_PREFIX, ext_of,
+                      target_info)
+
+
+class ConvertError(Exception):
+    pass
+
+
+class Cancelled(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Werkzeuge finden
+# ---------------------------------------------------------------------------
+
+# Name des Formats in ImageMagick je Zielformat
+IM_NAME = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP", "avif": "AVIF", "heic": "HEIC",
+           "jxl": "JXL", "gif": "GIF", "tiff": "TIFF", "bmp": "BMP", "ico": "ICO", "pdf": "PDF"}
+_IM_LINE = re.compile(r"^\s*([0-9A-Z][0-9A-Z-]*)\*?\s+(?:\S+\s+)?([r-][w-][+-])\s")
+
+
+def _run_quiet(cmd, timeout=15):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.stdout + r.stderr
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+class Tools:
+    """Welche Programme installiert sind und was sie können."""
+
+    def __init__(self):
+        w = shutil.which
+        self.ffmpeg = w("ffmpeg")
+        self.ffprobe = w("ffprobe")
+        self.im = [w("magick")] if w("magick") else ([w("convert")] if w("convert") else None)
+        self.pdftoppm = w("pdftoppm")
+        self.heif_enc = w("heif-enc")
+        self.heif_dec = w("heif-dec") or w("heif-convert")
+        self.cjxl = w("cjxl")
+        self.djxl = w("djxl")
+        self.darktable = w("darktable-cli")
+        self.rawtherapee = w("rawtherapee-cli")
+        self.im_formats = {}
+        self.encoders = set()
+        self.ffmpeg_version = self.im_version = ""
+        if self.im:
+            out = _run_quiet(self.im + ["-list", "format"])
+            for line in out.splitlines():
+                m = _IM_LINE.match(line)
+                if m:
+                    self.im_formats[m.group(1)] = m.group(2)
+            self.im_version = _first_line(_run_quiet(self.im + ["-version"]))
+        if self.ffmpeg:
+            for line in _run_quiet([self.ffmpeg, "-hide_banner", "-encoders"]).splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and len(parts[0]) == 6 and parts[0][0] in "VAS":
+                    self.encoders.add(parts[1])
+            self.ffmpeg_version = _first_line(_run_quiet([self.ffmpeg, "-hide_banner", "-version"]))
+        self.heic_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("hevc", "x265")
+        self.avif_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("aom", "av1", "svt", "rav1e")
+
+    def _heif_enc_has(self, *names):
+        out = _run_quiet([self.heif_enc, "--list-encoders"]).lower()
+        if not out:
+            return True  # alte Version ohne Liste – einfach versuchen
+        return any(n in out for n in names)
+
+    # --- ImageMagick ---
+    def im_can_read(self, fmt):
+        return self.im_formats.get(fmt.upper(), "---")[0] == "r"
+
+    def im_can_write(self, fmt):
+        return self.im_formats.get(fmt.upper(), "---")[1] == "w"
+
+    def has(self, encoder):
+        return encoder in self.encoders
+
+    def first(self, *encoders):
+        return next((e for e in encoders if e in self.encoders), None)
+
+    # --- Was geht? (für den Dialog „Werkzeuge“ und vor dem Start) ---
+    def image_target_ok(self, target):
+        """(ok, Hinweis)"""
+        if not self.im:
+            return False, "ImageMagick fehlt"
+        if self.im_can_write(IM_NAME[target]):
+            return True, "ImageMagick"
+        if target == "heic" and self.heic_heif_enc_ok:
+            return True, "libheif (heif-enc)"
+        if target == "avif" and self.avif_heif_enc_ok:
+            return True, "libheif (heif-enc)"
+        if target == "jxl" and self.cjxl:
+            return True, "libjxl (cjxl)"
+        hint = {
+            "heic": "ImageMagick-heic bzw. HEVC-Encoder für libheif fehlt (RPM Fusion: libheif-freeworld)",
+            "avif": "AVIF-Encoder fehlt (ImageMagick-heic oder libheif-tools)",
+            "jxl": "JPEG-XL-Unterstützung fehlt (libjxl-utils)",
+            "pdf": "PDF-Ausgabe in ImageMagick fehlt",
+        }.get(target, "ImageMagick kann dieses Format nicht schreiben")
+        return False, hint
+
+    def av_target_ok(self, kind, target):
+        if not self.ffmpeg:
+            return False, "ffmpeg fehlt"
+        if kind == AUDIO or target.startswith(VIDEO_AUDIO_PREFIX):
+            t = target.split(":")[-1]
+            need = {"mp3": ("libmp3lame", "libshine", "mp3_mf"), "m4a": ("aac", "libfdk_aac"),
+                    "aac": ("aac", "libfdk_aac"), "wav": ("pcm_s16le",), "flac": ("flac",),
+                    "ogg": ("libvorbis", "vorbis"), "opus": ("libopus", "opus"),
+                    "aiff": ("pcm_s16be",), "ra": ("real_144",)}[t]
+        else:
+            need = {"mp4": ("libx264", "libopenh264", "mpeg4"), "mkv": ("libx264", "libopenh264", "mpeg4"),
+                    "mov": ("libx264", "libopenh264", "mpeg4"), "webm": ("libvpx-vp9", "libvpx"),
+                    "avi": ("mpeg4",), "gif": ("gif",), "rm": ("rv20", "rv10")}[target]
+        enc = self.first(*need)
+        if enc:
+            return True, f"ffmpeg ({enc})"
+        return False, f"ffmpeg ohne Encoder {need[0]} (RPM Fusion: ffmpeg)"
+
+
+def _first_line(text):
+    return text.strip().splitlines()[0] if text.strip() else ""
+
+
+# ---------------------------------------------------------------------------
+# Aufträge
+# ---------------------------------------------------------------------------
+
+class Job:
+    WAITING, RUNNING, DONE, FAILED, CANCELLED = "wait", "run", "done", "fail", "cancel"
+
+    def __init__(self, path, kind):
+        self.path = Path(path)
+        self.kind = kind
+        self.state = Job.WAITING
+        self.progress = None     # 0..1 oder None (unbestimmt)
+        self.outputs = []
+        self.message = ""
+        self.group = None        # für „mehrere Bilder → eine PDF“
+        self.row = None          # gehört der Oberfläche
+
+    @property
+    def size(self):
+        try:
+            return self.path.stat().st_size
+        except OSError:
+            return 0
+
+
+def unique_path(folder: Path, stem: str, ext: str) -> Path:
+    p = folder / f"{stem}.{ext}"
+    i = 1
+    while p.exists():
+        p = folder / f"{stem}-{i}.{ext}"
+        i += 1
+    return p
+
+
+class Converter:
+    """Arbeitet Aufträge mit mehreren Threads ab und kann jederzeit abbrechen."""
+
+    def __init__(self, tools: Tools):
+        self.tools = tools
+        self._procs = set()
+        self._lock = threading.Lock()
+        self._cancel = threading.Event()
+        self.pool = None
+
+    # --- Prozesse ---
+    def cancel(self):
+        self._cancel.set()
+        with self._lock:
+            for p in list(self._procs):
+                try:
+                    p.terminate()
+                except OSError:
+                    pass
+
+    def _check(self):
+        if self._cancel.is_set():
+            raise Cancelled()
+
+    def _run(self, cmd, on_line=None):
+        """Startet ein Programm; Fehlerausgabe landet für die Meldung in einer Datei."""
+        self._check()
+        with tempfile.TemporaryFile(mode="w+") as err:
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE if on_line else subprocess.DEVNULL,
+                                        stderr=err, stdin=subprocess.DEVNULL, text=True)
+            except OSError as e:
+                raise ConvertError(f"{Path(cmd[0]).name} lässt sich nicht starten: {e}") from e
+            with self._lock:
+                self._procs.add(proc)
+            try:
+                if on_line:
+                    for line in proc.stdout:
+                        on_line(line.strip())
+                rc = proc.wait()
+            finally:
+                with self._lock:
+                    self._procs.discard(proc)
+            self._check()
+            if rc != 0:
+                err.seek(0)
+                raise ConvertError(_short_error(err.read(), Path(cmd[0]).name))
+
+    # --- Stapel ---
+    def run_batch(self, jobs, opts_for, out_dir_for, parallel, on_update, on_finished):
+        """Startet alle Aufträge im Hintergrund. on_update(job) und on_finished() kommen aus Threads."""
+        self._cancel.clear()
+        units = []
+        groups = {}
+        for job in jobs:
+            if job.group is not None:
+                groups.setdefault(job.group, []).append(job)
+            else:
+                units.append([job])
+        units += list(groups.values())
+
+        def work(unit):
+            for j in unit:
+                j.state, j.progress, j.outputs, j.message = Job.RUNNING, None, [], ""
+                on_update(j)
+            try:
+                if self._cancel.is_set():
+                    raise Cancelled()
+                first = unit[0]
+                opts = opts_for(first.kind)
+                out_dir = out_dir_for(first)
+                if len(unit) > 1:
+                    outs = self.images_to_pdf([j.path for j in unit], opts, out_dir)
+                elif first.kind == IMAGE:
+                    outs = self.convert_image(first.path, opts, out_dir)
+                else:
+                    def prog(f, _j=first):
+                        _j.progress = f
+                        on_update(_j)
+                    outs = self.convert_av(first.path, first.kind, opts, out_dir, prog)
+                for j in unit:
+                    j.state, j.outputs, j.progress = Job.DONE, outs, 1.0
+                    j.message = ", ".join(p.name for p in outs[:3]) + (" …" if len(outs) > 3 else "")
+            except Cancelled:
+                for j in unit:
+                    j.state, j.message = Job.CANCELLED, "Abgebrochen"
+            except ConvertError as e:
+                for j in unit:
+                    j.state, j.message = Job.FAILED, str(e)
+            except Exception as e:  # noqa: BLE001 – Fehler gehört in die Zeile, nicht ins Terminal
+                for j in unit:
+                    j.state, j.message = Job.FAILED, f"Unerwarteter Fehler: {e}"
+            for j in unit:
+                on_update(j)
+
+        def runner():
+            with ThreadPoolExecutor(max_workers=max(1, int(parallel))) as pool:
+                list(pool.map(work, units))
+            on_finished()
+
+        threading.Thread(target=runner, daemon=True).start()
+
+    # -----------------------------------------------------------------------
+    # Bilder
+    # -----------------------------------------------------------------------
+
+    def _prepare_image(self, src: Path, tmp: Path, multi_ok: bool, dpi: int):
+        """Liefert Eingabedateien, die ImageMagick lesen kann (PDF → Seiten, RAW → TIFF …)."""
+        t = self.tools
+        e = ext_of(src)
+        if e == "pdf":
+            if not t.pdftoppm:
+                raise ConvertError("Für PDF-Dateien fehlt pdftoppm (Paket poppler-utils)")
+            prefix = tmp / f"seite-{abs(hash(str(src)))}"
+            cmd = [t.pdftoppm, "-r", str(dpi), "-png"]
+            if not multi_ok:
+                pass
+            self._run(cmd + [str(src), str(prefix)])
+            pages = sorted(tmp.glob(prefix.name + "*.png"), key=lambda p: _page_no(p.stem))
+            if not pages:
+                raise ConvertError("Die PDF enthält keine Seiten")
+            return pages
+        if e in RAW_EXT and not t.im_can_read(e):
+            out = tmp / f"raw-{src.stem}.tif"
+            if t.darktable:
+                self._run([t.darktable, str(src), str(out), "--core", "--conf", "plugins/imageio/format/tiff/bpp=8"])
+            elif t.rawtherapee:
+                self._run([t.rawtherapee, "-o", str(out), "-t", "-Y", "-c", str(src)])
+            else:
+                raise ConvertError("Für RAW-Dateien fehlt LibRaw in ImageMagick oder darktable/RawTherapee")
+            return [out]
+        if e in ("heic", "heif", "avif") and not t.im_can_read(e if e != "heif" else "heic"):
+            if not t.heif_dec:
+                raise ConvertError("Für HEIC/AVIF fehlt libheif (Paket libheif-tools)")
+            out = tmp / f"heif-{src.stem}.png"
+            self._run([t.heif_dec, str(src), str(out)])
+            found = sorted(tmp.glob(f"heif-{src.stem}*.png"))
+            return found or [out]
+        if e == "jxl" and not t.im_can_read("JXL"):
+            if not t.djxl:
+                raise ConvertError("Für JPEG XL fehlt libjxl (Paket libjxl-utils)")
+            out = tmp / f"jxl-{src.stem}.png"
+            self._run([t.djxl, str(src), str(out)])
+            return [out]
+        return [src]
+
+    def _im_options(self, target, o, animated_src):
+        q = int(o.get("image_quality", 85))
+        args = []
+        if animated_src and target in ("gif", "webp"):
+            args += ["-coalesce"]
+        args += ["-auto-orient"]
+        m = int(o.get("image_max", 0) or 0)
+        if target == "ico":
+            m = min(m or 256, 256)
+        if m:
+            args += ["-resize", f"{m}x{m}>"]
+        if o.get("image_strip"):
+            args += ["-strip"]
+        if target in ("jpg", "bmp"):
+            args += ["-background", "white", "-alpha", "remove", "-alpha", "off"]
+        if target in ("jpg", "webp", "avif", "heic", "jxl"):
+            args += ["-quality", str(q)]
+        if target == "webp" and q >= 100:
+            args += ["-define", "webp:lossless=true"]
+        if target == "jpg":
+            args += ["-sampling-factor", "4:2:0" if q < 90 else "4:4:4", "-interlace", "Plane"]
+        if target == "tiff":
+            args += ["-compress", "zip"]
+        if target == "ico":
+            # quadratisch auffüllen, dann alle passenden Symbolgrößen in eine Datei
+            side = int(o.get("_ico_side") or m)
+            sizes = [s for s in (256, 128, 64, 48, 32, 16) if s <= side] or [16]
+            args += ["-background", "none", "-gravity", "center", "-extent", f"{side}x{side}",
+                     "-define", "icon:auto-resize=" + ",".join(map(str, sizes))]
+        if target == "gif" and not animated_src:
+            args += ["-dither", "FloydSteinberg", "-colors", "256"]
+        return args
+
+    def _write_image(self, inputs, target, o, out: Path, animated_src=False, tmp: Path = None):
+        t = self.tools
+        single = target not in ("gif", "webp", "tiff", "pdf") or (target in ("gif", "webp") and not animated_src
+                                                                   and len(inputs) == 1)
+        ins = [f"{p}[0]" if single and ext_of(p) not in ("png",) else str(p) for p in inputs]
+        if target == "ico":
+            o = dict(o, _ico_side=self._ico_side(ins[0], o))
+        opts = self._im_options(target, o, animated_src)
+        if t.im and t.im_can_write(IM_NAME[target]):
+            self._run(t.im + ins + opts + [f"{IM_NAME[target]}:{out}"])
+            return
+        # Umweg über PNG für libheif bzw. libjxl
+        mid = tmp / f"zwischen-{out.stem}.png"
+        self._run(t.im + [ins[0]] + [a for a in opts if a != "-quality"] + [f"PNG:{mid}"])
+        q = str(int(o.get("image_quality", 85)))
+        if target == "heic" and t.heic_heif_enc_ok:
+            self._run([t.heif_enc, "-q", q, "-o", str(out), str(mid)])
+        elif target == "avif" and t.avif_heif_enc_ok:
+            self._run([t.heif_enc, "-A", "-q", q, "-o", str(out), str(mid)])
+        elif target == "jxl" and t.cjxl:
+            self._run([t.cjxl, str(mid), str(out), "-q", q])
+        else:
+            raise ConvertError(t.image_target_ok(target)[1])
+
+    def _ico_side(self, inp, o):
+        """Kantenlänge des Symbols: längste Bildseite, höchstens 256 bzw. die gewählte Maximalgröße."""
+        cmd = (self.tools.im + ["identify"]) if Path(self.tools.im[0]).name == "magick" else \
+            [shutil.which("identify") or "identify"]
+        out = _run_quiet(cmd + ["-format", "%w %h\n", inp])
+        try:
+            w, h = map(int, out.split()[:2])
+        except ValueError:
+            return 256
+        limit = min(int(o.get("image_max", 0) or 256), 256)
+        return max(16, min(limit, max(w, h)))
+
+    def convert_image(self, src: Path, o, out_dir: Path):
+        target = o["image_target"]
+        name, oext, _ = target_info(IMAGE, target)
+        if not self.tools.im:
+            raise ConvertError("ImageMagick fehlt")
+        ok, hint = self.tools.image_target_ok(target)
+        if not ok:
+            raise ConvertError(hint)
+        if ext_of(src) == "pdf" and target == "pdf":
+            raise ConvertError("Die Datei ist schon eine PDF")
+        outs = []
+        with tempfile.TemporaryDirectory(prefix="konverter-") as tmpd:
+            tmp = Path(tmpd)
+            pages = self._prepare_image(src, tmp, True, int(o.get("pdf_dpi", 150)))
+            animated = ext_of(src) in ("gif", "webp") and len(pages) == 1
+            if len(pages) == 1 or target in ("tiff", "pdf"):
+                out = unique_path(out_dir, src.stem, oext)
+                self._write_image(pages, target, o, out, animated, tmp)
+                outs.append(out)
+            else:
+                for i, page in enumerate(pages, 1):
+                    out = unique_path(out_dir, f"{src.stem}-{i}", oext)
+                    self._write_image([page], target, o, out, False, tmp)
+                    outs.append(out)
+        _check_written(outs)
+        return outs
+
+    def images_to_pdf(self, paths, o, out_dir: Path):
+        """Mehrere Bilder (und PDFs) zu einer PDF in der Reihenfolge der Liste."""
+        if not self.tools.im or not self.tools.im_can_write("PDF"):
+            raise ConvertError(self.tools.image_target_ok("pdf")[1])
+        with tempfile.TemporaryDirectory(prefix="konverter-") as tmpd:
+            tmp = Path(tmpd)
+            pages = []
+            for p in paths:
+                pages += [f"{x}[0]" if ext_of(x) != "png" else str(x)
+                          for x in self._prepare_image(Path(p), tmp, True, int(o.get("pdf_dpi", 150)))]
+            out = unique_path(out_dir, f"{Path(paths[0]).stem}-zusammen", "pdf")
+            self._run(self.tools.im + pages + self._im_options("pdf", o, False) + [f"PDF:{out}"])
+        _check_written([out])
+        return [out]
+
+    # -----------------------------------------------------------------------
+    # Video und Audio
+    # -----------------------------------------------------------------------
+
+    def duration(self, src: Path):
+        if not self.tools.ffprobe:
+            return None
+        out = _run_quiet([self.tools.ffprobe, "-v", "error", "-show_entries", "format=duration",
+                          "-of", "default=nw=1:nk=1", str(src)], timeout=30)
+        try:
+            d = float(out.strip().splitlines()[0])
+            return d if d > 0 else None
+        except (ValueError, IndexError):
+            return None
+
+    def _audio_args(self, t, o, in_video=False):
+        tl = self.tools
+        br = int(o.get("audio_bitrate", 192))
+        args = []
+        if t == "mp3":
+            args += ["-c:a", tl.first("libmp3lame", "libshine", "mp3_mf"), "-b:a", f"{br}k"]
+        elif t in ("m4a", "aac"):
+            args += ["-c:a", tl.first("libfdk_aac", "aac"), "-b:a", f"{br}k"]
+            args += ["-f", "adts"] if t == "aac" else ["-f", "ipod"]
+        elif t == "wav":
+            args += ["-c:a", "pcm_s16le"]
+        elif t == "aiff":
+            args += ["-c:a", "pcm_s16be"]
+        elif t == "flac":
+            args += ["-c:a", "flac", "-compression_level", "8"]
+        elif t == "ogg":
+            if tl.has("libvorbis"):
+                args += ["-c:a", "libvorbis", "-b:a", f"{br}k"]
+            else:
+                args += ["-c:a", "vorbis", "-strict", "-2", "-ac", "2", "-b:a", f"{br}k"]
+        elif t == "opus":
+            args += ["-c:a", tl.first("libopus", "opus"), "-b:a", f"{min(br, 256)}k"]
+            if not tl.has("libopus"):
+                args += ["-strict", "-2"]
+        elif t == "ra":
+            # Mehr als RealAudio 1.0 (14,4 kbit/s, 8 kHz Mono) kann ffmpeg nicht schreiben
+            return args + ["-c:a", "real_144", "-ar", "8000", "-ac", "1", "-f", "rm"]
+        rate = int(o.get("audio_rate", 0) or 0)
+        ch = int(o.get("audio_channels", 0) or 0)
+        if rate:
+            args += ["-ar", str(rate)]
+        if ch:
+            args += ["-ac", str(ch)]
+        return args
+
+    def _video_args(self, target, o):
+        tl = self.tools
+        qual = o.get("video_quality", "medium")
+        idx = {"high": 0, "medium": 1, "small": 2}.get(qual, 1)
+        h = int(o.get("video_height", 0) or 0)
+        noaudio = bool(o.get("video_noaudio"))
+        mod = 4 if target == "rm" else 2
+        if h:
+            f = f"min(1\\,{h}/ih)"
+            scale = f"scale=trunc(iw*{f}/{mod})*{mod}:trunc(ih*{f}/{mod})*{mod}"
+        else:
+            scale = f"scale=trunc(iw/{mod})*{mod}:trunc(ih/{mod})*{mod}"
+
+        if target == "gif":
+            fps = int(o.get("gif_fps", 12))
+            width = "min(iw\\,640)" if not h else f"trunc(iw*{f}/2)*2"
+            vf = (f"fps={fps},scale={width}:-2:flags=lanczos,split[a][b];"
+                  "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4")
+            return ["-map", "0:v:0", "-an", "-vf", vf, "-loop", "0"]
+
+        args = ["-map", "0:v:0"] + ([] if noaudio else ["-map", "0:a:0?"]) + ["-sn", "-dn"]
+        vf = [scale, "setsar=1"]
+        if target in ("mp4", "mkv", "mov"):
+            enc = tl.first("libx264", "libopenh264", "mpeg4")
+            if enc == "libx264":
+                args += ["-c:v", enc, "-preset", "medium", "-crf", str((18, 23, 28)[idx])]
+            elif enc == "libopenh264":
+                args += ["-c:v", enc, "-b:v", ("8M", "4M", "1500k")[idx]]
+            else:
+                args += ["-c:v", "mpeg4", "-q:v", str((2, 4, 7)[idx])]
+            args += ["-pix_fmt", "yuv420p"]
+            if not noaudio:
+                args += ["-c:a", tl.first("libfdk_aac", "aac"), "-b:a", ("192k", "160k", "128k")[idx]]
+            if target in ("mp4", "mov"):
+                args += ["-movflags", "+faststart"]
+        elif target == "webm":
+            if tl.has("libvpx-vp9"):
+                args += ["-c:v", "libvpx-vp9", "-crf", str((28, 33, 38)[idx]), "-b:v", "0",
+                         "-row-mt", "1", "-deadline", "good", "-cpu-used", "4"]
+            else:
+                args += ["-c:v", "libvpx", "-b:v", ("6M", "3M", "1M")[idx]]
+            args += ["-pix_fmt", "yuv420p"]
+            if not noaudio:
+                a = tl.first("libopus", "libvorbis")
+                args += ["-c:a", a, "-b:a", ("160k", "128k", "96k")[idx]]
+        elif target == "avi":
+            args += ["-c:v", "mpeg4", "-vtag", "XVID", "-q:v", str((2, 4, 7)[idx])]
+            if not noaudio:
+                a = tl.first("libmp3lame", "ac3")
+                args += ["-c:a", a, "-b:a", ("224k", "192k", "128k")[idx]]
+        elif target == "rm":
+            args += ["-c:v", tl.first("rv20", "rv10"), "-q:v", str((2, 5, 9)[idx])]
+            if not noaudio:
+                args += ["-c:a", "ac3", "-b:a", ("192k", "160k", "128k")[idx]]
+        return args + ["-vf", ",".join(vf)]
+
+    def convert_av(self, src: Path, kind, o, out_dir: Path, on_progress=None):
+        tl = self.tools
+        target = o["video_target"] if kind == VIDEO else o["audio_target"]
+        ok, hint = tl.av_target_ok(kind, target)
+        if not ok:
+            raise ConvertError(hint)
+        _, oext, _ = target_info(kind, target)
+        out = unique_path(out_dir, src.stem, oext)
+        dur = self.duration(src)
+        cmd = [tl.ffmpeg, "-hide_banner", "-nostdin", "-y", "-i", str(src)]
+        if kind == AUDIO or target.startswith(VIDEO_AUDIO_PREFIX):
+            cmd += ["-map", "0:a:0", "-vn", "-sn", "-dn"] + self._audio_args(target.split(":")[-1], o)
+        else:
+            cmd += self._video_args(target, o)
+        cmd += ["-progress", "pipe:1", "-nostats", str(out)]
+
+        def on_line(line):
+            if not on_progress or not dur:
+                return
+            key, _, val = line.partition("=")
+            if key in ("out_time_us", "out_time_ms") and val.strip().lstrip("-").isdigit():
+                on_progress(max(0.0, min(1.0, int(val) / 1e6 / dur)))
+
+        try:
+            self._run(cmd, on_line)
+        except (ConvertError, Cancelled) as e:
+            _remove(out)
+            if isinstance(e, ConvertError) and "matches no streams" in str(e):
+                raise ConvertError("Die Datei hat keine passende Spur (kein Ton bzw. kein Bild)") from e
+            raise
+        _check_written([out])
+        return [out]
+
+
+# ---------------------------------------------------------------------------
+
+def _page_no(stem):
+    m = re.search(r"-(\d+)$", stem)
+    return int(m.group(1)) if m else 0
+
+
+def _remove(p: Path):
+    try:
+        p.unlink()
+    except OSError:
+        pass
+
+
+def _check_written(paths):
+    for p in paths:
+        if not p.exists() or p.stat().st_size == 0:
+            _remove(p)
+            raise ConvertError("Es wurde keine Datei geschrieben")
+
+
+_NOISE = re.compile(r"^(Input|Output|Stream|Duration|Metadata|  |\s*encoder|\s*major_brand|frame=|size=|"
+                    r"Press|Conversion failed|Error opening output files|Exiting)")
+
+
+def _short_error(text, prog):
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not _NOISE.match(ln)]
+    msg = " · ".join(lines[-2:]) if lines else f"{prog} hat einen Fehler gemeldet"
+    msg = re.sub(r"\[[^\]]*@ 0x[0-9a-f]+\]\s*", "", msg)
+    return msg[:300]
+
+
+def default_workers():
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
