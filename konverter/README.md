@@ -7,7 +7,7 @@ umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen m
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.2.2 (Testdateien)
+Stand: Version 1.3.0 (Testdateien)
 
 | Video | Audio |
 |---|---|
@@ -64,6 +64,35 @@ steht das Zielformat in den Einstellungen gelb mit Hinweis, welches Paket nötig
   die LED-Steuerung und Keep-Notizen. Die App-Stile haben Vorrang vor einem eigenen
   `~/.config/gtk-4.0/gtk.css`.
 - Schmale Fenster werden unterstützt (Einstellungen klappen ein, Reiter wandern nach unten).
+
+## Kontextmenü in Nautilus
+
+Rechtsklick auf eine oder mehrere Dateien → **Umwandeln in** → Zielformat. Die Umwandlung läuft
+im Hintergrund ohne Fenster; eine Benachrichtigung meldet den Start und das Ergebnis, ein Klick auf
+**Im Ordner zeigen** markiert die neuen Dateien in Nautilus.
+
+- Das Menü zeigt nur Ziele, die zur Auswahl passen und auf deinem Rechner funktionieren
+  (z. B. kein HEIC, wenn der Encoder fehlt). Das Ausgangsformat selbst fehlt in der Liste.
+- Videos: zusätzlich **Nur Ton: MP3, M4A, FLAC, WAV, Opus**.
+- Mehrere Bilder: zusätzlich **Eine PDF aus allen Bildern**.
+- Gemischte Auswahl (z. B. Fotos und Videos): nur **Im Konverter öffnen …**, das die App mit allen
+  Dateien öffnet.
+- Es gelten die Einstellungen aus der App: Qualität, Größe, Speicherort, LibreOffice-Layout usw.
+- Ordner, Netzlaufwerke (smb://, sftp://) und unbekannte Dateien bekommen keinen Eintrag.
+
+Voraussetzung ist **nautilus-python** (Fedora: `nautilus-python`, Ubuntu/Debian: `python3-nautilus`);
+das Installationsskript installiert es mit. Danach Nautilus einmal neu starten: `nautilus -q`.
+
+Dasselbe geht im Terminal:
+
+```bash
+konverter --ziel bild:webp *.jpg
+konverter --ziel bild:pdf --zusammen scan-1.jpg scan-2.jpg
+konverter --ziel video:audio:mp3 konzert.mkv
+konverter --ziel dokument:pdf angebot.docx
+konverter --ziel dokument:sheet:xlsx umsatz.csv
+konverter --ziel dokument:slides:png vortrag.pptx
+```
 
 ## Installation
 
@@ -143,12 +172,14 @@ konverter/
 ├── README.md, CHANGELOG.md
 ├── install.sh, uninstall.sh
 ├── data/                     Menüeintrag (.desktop) mit „Öffnen mit“-Dateitypen
+├── nautilus/                 Erweiterung fürs Kontextmenü „Umwandeln in“
 ├── screenshots/              Bilder für diese README
 ├── tools/
 │   ├── selbsttest.py         alle Umwandlungen ohne Oberfläche prüfen (auch jedes PDF-Programm)
 │   └── screenshot.py         Screenshots mit Testdateien aufnehmen
 └── konverter/                Programm
     ├── main.py               App, Design-Aktion, „Öffnen mit“
+    ├── cli.py                Umwandeln ohne Fenster (Kontextmenü, Terminal) mit Benachrichtigungen
     ├── window.py             Fenster, Dateiliste, Einstellungen, Dialoge
     ├── engine.py             Umwandlung über ffmpeg, ImageMagick, Pandoc, LibreOffice, poppler, libheif, libjxl
     ├── formats.py            bekannte Endungen und Zielformate

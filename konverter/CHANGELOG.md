@@ -2,6 +2,16 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.0] – 2026-12-15
+
+### Neu
+- **Kontextmenü in Nautilus:** Rechtsklick auf Dateien → „Umwandeln in“ → Zielformat. Das Menü zeigt nur Formate, die zur Auswahl passen und auf dem Rechner funktionieren; bei Videos zusätzlich „Nur Ton: MP3/M4A/FLAC/WAV/Opus“, bei mehreren Bildern „Eine PDF aus allen Bildern“. „Im Konverter öffnen …“ öffnet die App mit der Auswahl.
+- Umwandeln ohne Fenster: `konverter --ziel bild:webp DATEI…` (auch im Terminal). Es gelten die in der App gespeicherten Einstellungen; Start und Ergebnis erscheinen als Benachrichtigung mit dem Knopf „Im Ordner zeigen“, der die neuen Dateien in Nautilus markiert.
+- Installationsskript installiert nautilus-python und richtet die Erweiterung ein; `uninstall.sh` entfernt sie wieder.
+
+### Geändert
+- Die App merkt sich beim Start in `~/.cache/konverter/formate.json`, welche Zielformate gehen – daraus baut die Nautilus-Erweiterung ihr Menü, ohne selbst Programme abzufragen.
+
 ## [1.2.2] – 2026-12-15
 
 ### Behoben

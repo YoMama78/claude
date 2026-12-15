@@ -9,6 +9,7 @@ Kamera-RAW notfalls über darktable-cli oder rawtherapee-cli. Video und Audio la
 Alles ist ohne GTK nutzbar (siehe tools/selbsttest.py).
 """
 
+import json
 import os
 import queue
 import re
@@ -44,6 +45,21 @@ HTML_ENGINES = {"weasyprint", "wkhtmltopdf"}
 
 class ConvertError(Exception):
     pass
+
+
+def out_dir_for(settings_data, job):
+    """Zielordner nach den gespeicherten Einstellungen (neben dem Original oder fester Ordner)."""
+    if settings_data.get("out_mode") == "folder":
+        d = Path(settings_data.get("out_dir") or Path.home())
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            raise ConvertError(f"Zielordner lässt sich nicht anlegen: {e.strerror}") from e
+    else:
+        d = job.path.parent
+    if not os.access(d, os.W_OK):
+        raise ConvertError(f"Keine Schreibrechte in {d}")
+    return d
 
 
 class Cancelled(Exception):
@@ -131,6 +147,20 @@ class Tools:
             self.pdf_engines.remove("typst")  # erst ab Pandoc 3.1.2
         self.heic_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("hevc", "x265")
         self.avif_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("aom", "av1", "svt", "rav1e")
+
+    def write_cache(self):
+        """Merkt sich, welche Ziele gehen – die Nautilus-Erweiterung blendet den Rest aus."""
+        from .formats import KINDS, target_keys
+        data = {"lesbare_dokumente": self.doc_input_exts(), "ziele": {}}
+        for kind in KINDS:
+            data["ziele"][kind] = [k for k in target_keys(kind) if self.target_ok(kind, k)[0]]
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            tmp = CACHE_DIR / "formate.json.tmp"
+            tmp.write_text(json.dumps(data, indent=1))
+            tmp.replace(CACHE_DIR / "formate.json")
+        except OSError:
+            pass
 
     def _heif_enc_has(self, *names):
         out = _run_quiet([self.heif_enc, "--list-encoders"]).lower()

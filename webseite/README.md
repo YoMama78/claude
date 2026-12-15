@@ -3,7 +3,7 @@
 Statische Projektseite für den Strato-Webspace. Sie stellt alle Projekte aus diesem Repository
 vor: LED-Steuerung, OpenDeck-Plugin „Tuya Schalter“, FritzInfo, Keep-Notizen, Konverter und Mailnag.
 
-Stand: Konverter 1.2.2, Keep-Notizen 1.1.1, FritzInfo 1.5.1, LED-Steuerung 3.19.1, Tuya Schalter 1.5.1
+Stand: Konverter 1.3.0, Keep-Notizen 1.1.1, FritzInfo 1.5.1, LED-Steuerung 3.19.1, Tuya Schalter 1.5.1
 
 - Nur HTML und CSS – kein JavaScript, keine Cookies, keine externen Schriften oder Tracker
 - Heller, klassischer Look; bei dunklem System automatisch Gruvbox dunkel (`prefers-color-scheme`)

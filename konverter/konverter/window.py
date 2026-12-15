@@ -8,7 +8,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from . import formats, theme
 from .config import APP_ID, APP_NAME, VERSION
-from .engine import Converter, ConvertError, Job, Tools
+from .engine import Converter, Job, Tools, out_dir_for
 from .engine import PDF_ENGINES
 from .formats import AUDIO, DOC, IMAGE, KINDS, SHEET, SLIDES, TEXT, VIDEO
 
@@ -687,6 +687,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _tools_ready(self, tools):
         self.tools = tools
+        threading.Thread(target=tools.write_cache, daemon=True).start()
         self.converter = Converter(tools)
         for kind in KINDS:
             self._on_target_changed(kind)
@@ -699,17 +700,7 @@ class MainWindow(Adw.ApplicationWindow):
         return False
 
     def _out_dir_for(self, job):
-        if self.settings.get("out_mode") == "folder":
-            d = Path(self.settings.get("out_dir"))
-            try:
-                d.mkdir(parents=True, exist_ok=True)
-            except OSError as e:
-                raise ConvertError(f"Zielordner lässt sich nicht anlegen: {e.strerror}") from e
-        else:
-            d = job.path.parent
-        if not os.access(d, os.W_OK):
-            raise ConvertError(f"Keine Schreibrechte in {d}")
-        return d
+        return out_dir_for(self.settings.data, job)
 
     def _start(self):
         if self.running or self.converter is None:

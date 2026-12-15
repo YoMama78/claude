@@ -190,6 +190,20 @@ def main():
         print(f"{'OK' if j.state == Job.CANCELLED else 'FEHLER':7} Abbrechen          Zustand: {j.state}")
         failures += j.state != Job.CANCELLED
 
+    # Kontextmenü/Terminal: Ziele wie „video:audio:mp3“ müssen richtig zugeordnet werden
+    try:
+        from konverter.cli import parse_target
+        checks = {"bild:webp": ("image", "image_target", "webp"),
+                  "video:audio:mp3": ("video", "video_target", "audio:mp3"),
+                  "dokument:sheet:xlsx": ("document", "sheet_target", "xlsx"),
+                  "dokument:slides:png": ("document", "slide_target", "png"),
+                  "dokument:pdf": ("document", "doc_target", "pdf")}
+        bad = [k for k, (kind, setting, val) in checks.items() if parse_target(k) != (kind, {setting: val})]
+        print(f"{'FEHLER' if bad else 'OK':7} Ziele fürs Kontextmenü {', '.join(bad)}")
+        failures += bool(bad)
+    except ImportError as e:  # ohne PyGObject
+        print(f"FEHLT   Ziele fürs Kontextmenü  {e}")
+
     print(f"\nErgebnisse in {out}")
     return 1 if failures else 0
 

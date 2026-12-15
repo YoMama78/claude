@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.Konverter"
 APP_NAME = "Konverter"
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 CONFIG_DIR = _xdg_config / "konverter"

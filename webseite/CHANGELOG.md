@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-15 (abends)
+
+### Geändert
+- Konverter auf Version 1.3.0: neuer Punkt „Kontextmenü“ (Umwandeln per Rechtsklick in Nautilus).
+
 ## 2026-12-15
 
 ### Neu
