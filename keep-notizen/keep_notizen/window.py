@@ -455,16 +455,12 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _about(self):
         about = Adw.AboutDialog(
-            application_name=APP_NAME,
-            application_icon=APP_ID,
-            version=VERSION,
-            developer_name="Andreas Rohr",
-            comments=(
-                "Google-Keep-Notizen und Checklisten unter GNOME ansehen und bearbeiten.\n"
-                "Nutzt die inoffizielle Bibliothek gkeepapi."
-            ),
-            license_type=Gtk.License.GPL_3_0,
+            application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
+            developer_name="Andreas Rohr", license_type=Gtk.License.GPL_3_0,
+            comments=GLib.markup_escape_text(ABOUT_DETAILS),   # wird als Markup gelesen („&“!)
         )
+        about.add_link("Quellcode auf GitHub", "https://github.com/YoMama78/claude/tree/main/keep-notizen")
+        about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])
         about.present(self)
 
     def _shortcuts(self):
@@ -880,3 +876,19 @@ class MainWindow(Adw.ApplicationWindow):
         self.backend.save_cache()
         self.destroy()
         return False
+
+
+ABOUT_DETAILS = (
+    "Keep-Notizen bringt Google Keep auf den GNOME-Desktop: Notizen und Checklisten ansehen, "
+    "bearbeiten und neu anlegen – ohne Browser.\n\n"
+    "Checklisten funktionieren wie in Keep: abhaken, mit Tab einrücken, Enter für den nächsten "
+    "Eintrag, erledigte Punkte in eigenem Bereich. Notizen lassen sich anheften, einfärben, mit Labels "
+    "ordnen, archivieren und aus dem Papierkorb wiederherstellen; Suche und Label-Filter helfen beim "
+    "Finden.\n\n"
+    "Änderungen werden kurz nach jeder Bearbeitung und jede Minute mit Google Keep abgeglichen. Eine "
+    "Offline-Kopie hält alles griffbereit, Änderungen ohne Verbindung werden später übertragen. Der "
+    "Zugang liegt im GNOME-Schlüsselbund.\n\n"
+    "Hinweis: Google bietet für private Konten keine Keep-Schnittstelle an; die App nutzt deshalb die "
+    "inoffizielle Bibliothek gkeepapi.\n\n"
+    "Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."
+)

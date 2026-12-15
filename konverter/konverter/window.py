@@ -12,6 +12,19 @@ from .engine import Converter, Job, Tools, out_dir_for
 from .engine import PDF_ENGINES
 from .formats import AUDIO, DOC, IMAGE, KINDS, PDF, SHEET, SLIDES, TEXT, VIDEO
 
+REPO_URL = "https://github.com/YoMama78/claude/tree/main/konverter"
+ABOUT_DETAILS = (
+    "Konverter wandelt Bilder, Videos, Audiodateien und Dokumente in andere Formate um – einzeln "
+    "oder stapelweise, per Drag & Drop, über „Öffnen mit“ oder per Rechtsklick in Nautilus.\n\n"
+    "Bilder: PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO und PDF, dazu Kamera-RAW wie ORF. "
+    "Video: MP4, WebM, MKV, MOV, AVI, GIF und Real Video, auch nur die Tonspur. "
+    "Audio: MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF und Real Audio. "
+    "Dokumente: Texte, Tabellen und Präsentationen von Word bis PowerPoint; PDFs werden zu "
+    "bearbeitbarem Word oder ODT, Scans laufen vorher durch eine Texterkennung.\n\n"
+    "Die eigentliche Arbeit erledigen bewährte freie Werkzeuge: ffmpeg, ImageMagick, Pandoc, "
+    "LibreOffice, poppler und ocrmypdf. Vorhandene Dateien werden nie überschrieben.\n\n"
+    "Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."
+)
 MAX_SIZES = [0, 3840, 2560, 1920, 1280, 800, 512, 256]
 HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360]
 QUALITIES = ["high", "medium", "small"]
@@ -897,11 +910,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _show_about(self):
         about = Adw.AboutDialog(
             application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
-            developer_name="Andreas Rohr", copyright="© 2026 Andreas Rohr",
-            comments="Bilder, Videos, Audiodateien, Dokumente, Tabellen und Präsentationen umwandeln – "
-                     "mit ffmpeg, ImageMagick, Pandoc, LibreOffice, poppler, libheif und libjxl.",
-            license_type=Gtk.License.GPL_3_0,
+            developer_name="Andreas Rohr", license_type=Gtk.License.GPL_3_0,
+            comments=GLib.markup_escape_text(ABOUT_DETAILS),   # wird als Markup gelesen („&“!)
         )
+        about.add_link("Quellcode auf GitHub", REPO_URL)
+        about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])
         about.present(self)
 
     def _show_shortcuts(self):

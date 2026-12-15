@@ -40,6 +40,16 @@ Jede neue GTK4/libadwaita-App bekommt:
 - **Design-Auswahl Hell, Dunkel und Gruvbox** – Gruvbox als Standard, Untermenü „Design“ im Hauptmenü (zustandsbehaftete Aktion `app.theme`), Auswahl in der Konfiguration gespeichert. Paletten und CSS aus `fritzinfo/fritzinfo/theme.py` übernehmen (gleiche Farben wie LED-Steuerung und Keep-Notizen); passend `Adw.ColorScheme.FORCE_DARK` bzw. `FORCE_LIGHT` setzen.
 - **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit Andys echtem Theme testen: `tests/andy-gtk.css` (Kopie seines `~/.config/gtk-4.0/gtk.css`, ein komplettes Gruvbox-GTK4-Theme) per `Gtk.CssProvider.load_from_path` mit `Gtk.STYLE_PROVIDER_PRIORITY_USER` laden und alle drei Designs prüfen – inklusive Popover, Checkboxen (sein Theme zeichnet sie als blasse runde Punkte) und farbiger Hintergründe.
 
+## Über-Dialog in allen Apps (Wunsch von Andy)
+
+Jede eigene GTK4/libadwaita-App – bestehende und künftige – bekommt denselben `Adw.AboutDialog`:
+
+- `developer_name="Andreas Rohr"`, `license_type=Gtk.License.GPL_3_0`, **kein** `copyright`
+- `comments` = aussagekräftiger Text für „Details“ (was die App kann, wie sie arbeitet, Besonderheiten), immer mit `GLib.markup_escape_text(…)` setzen – libadwaita liest ihn als Markup, ein „&“ lässt sonst den ganzen Text verschwinden; letzter Absatz: „Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic.“
+- Knopf zum Repo: `about.add_link("Quellcode auf GitHub", "https://github.com/YoMama78/claude/tree/main/<ordner>")` (kein `website`, sonst steht der Link doppelt da)
+- `about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])`
+- Gilt nicht für Portierungen fremder Projekte (z. B. `Mailnag/`): dort bleiben Autoren, Copyright und Lizenz des Originals.
+
 ## Weitere Regeln
 
 - Commit-Nachrichten auf Deutsch; vor dem Commit `__pycache__`-Ordner entfernen.

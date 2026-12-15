@@ -31,7 +31,7 @@ from .widgets import (BrightnessDisc, GlowDot, SocketFace, TileBackground,  # no
                       hue_rgb, light_level, light_rgb, white_rgb)
 
 APP_ID = "io.github.TuyaLED"
-VERSION = "3.19.1"
+VERSION = "3.19.2"
 log = logging.getLogger("tuya-led")
 
 # Vorgefertigte Farben (Name, Farbton, Sättigung) und Stimmungen (… , Helligkeit)
@@ -3381,14 +3381,27 @@ class TuyaLedApp(Adw.Application):
 
     def _on_about(self, *_a):
         about = Adw.AboutDialog(
-            application_name="LED-Steuerung",
-            application_icon="display-brightness-symbolic",
-            developer_name="Andreas",
-            version=VERSION,
-            comments="Steuerung von Tuya/Smart-Life- und TP-Link-Tapo-Geräten – lokal im LAN oder über die Cloud.",
-            license_type=Gtk.License.MIT_X11,
+            application_name="LED-Steuerung", application_icon="display-brightness-symbolic", version=VERSION,
+            developer_name="Andreas Rohr", license_type=Gtk.License.GPL_3_0,
+            comments=GLib.markup_escape_text(ABOUT_DETAILS),   # wird als Markup gelesen („&“!)
         )
+        about.add_link("Quellcode auf GitHub", "https://github.com/YoMama78/claude/tree/main/tuya-led")
+        about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])
         about.present(self._win())
+
+
+ABOUT_DETAILS = (
+    "Die LED-Steuerung bringt Lampen, LED-Strips, Steckdosen, Ventilatoren und Kameras verschiedener "
+    "Hersteller in eine gemeinsame Oberfläche unter GNOME: Tuya/Smart Life, TP-Link Tapo und Kasa, "
+    "Philips WiZ, Ledvance/Osram Smart+, Xiaomi-Ventilatoren, Govee und Nanoleaf.\n\n"
+    "Gesteuert wird zuerst direkt im Heimnetz – schnell und ohne Umweg über fremde Server. Antwortet "
+    "ein Tuya-Gerät dort nicht, übernimmt automatisch die Cloud.\n\n"
+    "Gruppen schalten mehrere Geräte auch über Hersteller hinweg, etwa „Wohnzimmer“ oder "
+    "„Fernsehabend“. Dazu kommen Effekte und Szenen, Farb-Presets, Stimmungen, Verbrauchswerte, ein "
+    "Live-Fenster für Kameras und mehrere Konten. Das OpenDeck-Plugin „Tuya Schalter“ schaltet Geräte "
+    "und Gruppen zusätzlich per Stream Deck.\n\n"
+    "Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."
+)
 
 
 def main() -> int:

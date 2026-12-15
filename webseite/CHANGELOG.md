@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-15 (nachts)
+
+### Geändert
+- Versionen nachgezogen: LED-Steuerung 3.19.2, FritzInfo 1.5.2, Keep-Notizen 1.1.2, Konverter 1.4.1 (überarbeitete Über-Dialoge).
+
 ## 2026-12-15 (spät)
 
 ### Geändert

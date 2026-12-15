@@ -86,11 +86,26 @@ class FritzInfoApp(Adw.Application):
     def _about(self, *_):
         about = Adw.AboutDialog(
             application_name="FritzInfo", application_icon=APP_ID, version=VERSION,
-            developer_name="Andy", license_type=Gtk.License.MIT_X11,
-            comments="Verbindungsdaten, DOCSIS-Werte, Heimnetzgeräte, Ereignisse und "
-                     "Onlinezähler der FRITZ!Box.\n\nFRITZ!Box ist eine Marke der FRITZ! GmbH; "
-                     "FritzInfo ist ein unabhängiges Projekt.")
+            developer_name="Andreas Rohr", license_type=Gtk.License.GPL_3_0,
+            comments=GLib.markup_escape_text(ABOUT_DETAILS),   # wird als Markup gelesen („&“!)
+        )
+        about.add_link("Quellcode auf GitHub", "https://github.com/YoMama78/claude/tree/main/fritzinfo")
+        about.add_credit_section("Umgesetzt mit Claude AI", ["Claude, KI-Assistent von Anthropic https://claude.ai"])
         about.present(self.get_active_window())
+
+
+ABOUT_DETAILS = (
+    "FritzInfo liest alles Wichtige aus der FRITZ!Box und zeigt es übersichtlich in Reitern – "
+    "optimiert für Kabelanschlüsse mit DOCSIS.\n\n"
+    "Internet: Verbindungsstatus, Geschwindigkeit, IPv4 und IPv6, DNS-Server samt DNS over TLS und "
+    "Live-Durchsatz. DOCSIS: alle Down- und Upstream-Kanäle mit Pegeln, MSE/MER und farbiger "
+    "Bewertung nach Richtwerten. Dazu alle LAN- und WLAN-Geräte, das Ereignisprotokoll mit Filter und "
+    "Suche, der Onlinezähler sowie CPU-Temperatur, Arbeitsspeicher und Speicherbelegung.\n\n"
+    "Die Daten kommen über TR-064 und die Weboberfläche der Box. Die App braucht nur Python und "
+    "GTK, keine Zusatzpakete.\n\n"
+    "FRITZ!Box ist eine Marke der FRITZ! GmbH; FritzInfo ist ein unabhängiges Projekt.\n\n"
+    "Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."
+)
 
 
 def main(argv=None):
