@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-15 (Veröffentlichung)
+
+### Sicherheit
+- Impressum und Datenschutzerklärung (Anschrift, Telefon) aus dem Repository und seiner gesamten Historie entfernt, bevor das Repository öffentlich wird. Sie liegen jetzt im privaten Repository `webseite-privat`; das ZIP für Strato enthält sie weiterhin.
+
 ## 2026-12-15 (Lizenzen)
 
 ### Geändert

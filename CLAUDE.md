@@ -23,7 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 - `webseite/CHANGELOG.md` mit Datum ergänzen; vor dem Commit hell, dunkel und in Handybreite (390 px) prüfen (Playwright, `color_scheme`)
 - Danach Andy ein frisches ZIP schicken (Inhalt von `webseite/`) und an den Upload nach `projekte/` auf Strato erinnern
 
-Impressum und Datenschutz enthalten Andys echte Kontaktdaten (gewollt, die Seite ist öffentlich); dort nur auf seinen Wunsch etwas ändern.
+Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Für das ZIP beide Dateien von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, das ZIP ohne sie schicken und Andy darauf hinweisen (die Dateien liegen ohnehin auf Strato). Dort nur auf seinen Wunsch etwas ändern.
 
 ## Markenliste aktuell halten (Wunsch von Andy)
 
@@ -53,5 +53,6 @@ Jede eigene GTK4/libadwaita-App – bestehende und künftige – bekommt denselb
 
 ## Weitere Regeln
 
+- Das Repository ist öffentlich: keine persönlichen Daten (Anschrift, Telefon, private E-Mail-Adressen), keine echten IP-/MAC-Adressen, Geräte-IDs oder Kontodaten – auch nicht in Screenshots, Testdaten, Logs oder Commit-Nachrichten. Andys Commits laufen über `YoMama78@users.noreply.github.com`.
 - Commit-Nachrichten auf Deutsch; vor dem Commit `__pycache__`-Ordner entfernen.
 - Keine Zugangsdaten, Local Keys oder Kamera-Passwörter einchecken (`account.json`, `devices.json`, `groups.json`, `favorites.json`, `colours.json` stehen in `.gitignore`).

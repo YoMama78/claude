@@ -7,16 +7,16 @@ Stand: Konverter 1.4.1, Keep-Notizen 1.1.2, FritzInfo 1.5.2, LED-Steuerung 3.19.
 
 - Nur HTML und CSS – kein JavaScript, keine Cookies, keine externen Schriften oder Tracker
 - Heller, klassischer Look; bei dunklem System automatisch Gruvbox dunkel (`prefers-color-scheme`)
-- `impressum.html` und `datenschutz.html` (beide `noindex`); Telefon und E-Mail sind per CSS
-  gegen Bots verschleiert, es gibt keine `mailto:`- oder `tel:`-Links
+- `impressum.html` und `datenschutz.html` (beide `noindex`) liegen **nicht** in diesem öffentlichen
+  Repository, sondern im privaten Repository `YoMama78/webseite-privat` – sie enthalten Anschrift
+  und Telefonnummer. Die Links im Seitenfuß zeigen trotzdem darauf; auf Strato liegen beide Dateien
+  im selben Ordner wie `index.html`. Telefon und E-Mail sind dort per CSS gegen Bots verschleiert.
 
 ## Dateien
 
 ```
 webseite/
 ├── index.html          Startseite mit allen Projekten
-├── impressum.html      Impressum (§ 5 DDG, § 18 MStV)
-├── datenschutz.html    Datenschutzerklärung (Strato-Hosting, Server-Logs)
 ├── style.css           Gestaltung, Hell und Dunkel
 └── img/                Screenshots, je Projekt ein Ordner (Kopien aus <projekt>/screenshots/)
 ```
@@ -24,6 +24,8 @@ webseite/
 ## Hochladen (Strato, Unterordner `projekte/`)
 
 Im Wurzelverzeichnis läuft WordPress, deshalb kommt die Seite in einen Unterordner.
+Das ZIP, das Claude dir schickt, enthält `impressum.html` und `datenschutz.html` aus dem privaten
+Repository mit – die Seite ist also nach dem Hochladen vollständig.
 
 ```bash
 cd ~/Projects/claude

@@ -8,3 +8,7 @@ devices.json
 groups.json
 favorites.json
 colours.json
+
+# Impressum und Datenschutz (Anschrift, Telefon) liegen im privaten Repo YoMama78/webseite-privat
+webseite/impressum.html
+webseite/datenschutz.html
