@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Andys Linux-Projekte</title>
+<meta name="description" content="LED-Steuerung mit OpenDeck-Plugin, FritzInfo und Mailnag für GNOME 51 – eigene Linux-Projekte von Andy.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <nav class="nav" aria-label="Hauptnavigation">
+    <a class="brand" href="#start"><span class="dot" aria-hidden="true"></span>Andys Linux-Projekte</a>
+    <ul>
+      <li><a href="#led">LED-Steuerung</a></li>
+      <li><a href="#opendeck">OpenDeck</a></li>
+      <li><a href="#fritzinfo">FritzInfo</a></li>
+      <li><a href="#keep">Keep-Notizen</a></li>
+      <li><a href="#konverter">Konverter</a></li>
+      <li><a href="#mailnag">Mailnag</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="start">
+
+  <section class="hero">
+    <p class="kicker">Fedora · GNOME · GTK4 / libadwaita</p>
+    <h1>Andys Linux-Projekte</h1>
+    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – fünf Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
+
+    <ol class="overview">
+      <li><a href="#led"><span class="num">01</span><strong>LED-Steuerung</strong><span>Tuya, Tapo, WiZ, Govee, Nanoleaf &amp; mehr</span></a></li>
+      <li><a href="#opendeck"><span class="num">02</span><strong>Tuya Schalter</strong><span>OpenDeck-Plugin fürs Stream Deck</span></a></li>
+      <li><a href="#fritzinfo"><span class="num">03</span><strong>FritzInfo</strong><span>FRITZ!Box-Monitor mit DOCSIS</span></a></li>
+      <li><a href="#keep"><span class="num">04</span><strong>Keep-Notizen</strong><span>Google Keep als GNOME-App</span></a></li>
+      <li><a href="#konverter"><span class="num">05</span><strong>Konverter</strong><span>Bilder, Video, Audio &amp; Office umwandeln</span></a></li>
+      <li><a href="#mailnag"><span class="num">06</span><strong>Mailnag</strong><span>Fit gemacht für GNOME 51</span></a></li>
+    </ol>
+  </section>
+
+  <!-- ============ LED-Steuerung ============ -->
+  <section class="project" id="led">
+    <div class="head">
+      <p class="kicker">01 · App · Version 3.19.1</p>
+      <h2>LED-Steuerung</h2>
+      <p class="lead">GTK4/libadwaita-App, die Lampen, Strips, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in einer Oberfläche zusammenführt – lokal im Heimnetz, bei Tuya mit Cloud-Fallback.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Hersteller:</b> Tuya / Smart Life, TP-Link Tapo &amp; Kasa, Philips WiZ, Ledvance / Osram Smart+, Xiaomi-Ventilatoren, Govee, Nanoleaf</li>
+        <li><b>Lokal zuerst:</b> Steuerung direkt im LAN, automatischer Wechsel zur Cloud, wenn ein Gerät nicht antwortet</li>
+        <li><b>Gruppen:</b> „Wohnzimmer“ oder „Fernsehabend“ – auch über Hersteller hinweg mit einem Schalter</li>
+        <li><b>Licht als Material:</b> eingeschaltete Lampen glühen in ihrer echten Farbe, Grün steht nur für „an“</li>
+        <li><b>Mehr:</b> Effekte und Szenen, Leuchtmodi für Lichterketten, Farb-Presets, Stimmungen, Verbrauchswerte, Live-Kamerafenster, mehrere Konten</li>
+        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/tuya-led" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+        <a class="btn ghost" href="https://github.com/YoMama78/claude/blob/main/tuya-led/MARKEN.md" target="_blank" rel="noopener noreferrer">Alle Marken</a>
+      </p>
+    </div>
+
+    <div class="shots phone">
+      <figure><a href="img/tuya/favoriten.png"><img src="img/tuya/favoriten.png" width="620" height="960" loading="lazy" alt="Startseite mit Gruppen und Favoriten als leuchtende Kacheln"></a><figcaption>Favoriten</figcaption></figure>
+      <figure><a href="img/tuya/lampe.png"><img src="img/tuya/lampe.png" width="620" height="960" loading="lazy" alt="Lampenseite mit Helligkeitsring und Effekt Nordlicht"></a><figcaption>Lampe mit Effekt</figcaption></figure>
+      <figure><a href="img/tuya/alle-geraete.png"><img src="img/tuya/alle-geraete.png" width="620" height="960" loading="lazy" alt="Alle Geräte nach Rubriken sortiert"></a><figcaption>Alle Geräte</figcaption></figure>
+      <figure><a href="img/tuya/gruppe.png"><img src="img/tuya/gruppe.png" width="620" height="960" loading="lazy" alt="Gruppe Fernsehabend mit zwei Geräten"></a><figcaption>Gruppe</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/tuya/designs.png"><img src="img/tuya/designs.png" width="1240" height="624" loading="lazy" alt="Startseite in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Die drei Designs: Hell, Dunkel, Gruvbox</figcaption></figure>
+  </section>
+
+  <!-- ============ OpenDeck ============ -->
+  <section class="project" id="opendeck">
+    <div class="head">
+      <p class="kicker">02 · Plugin · Version 1.5.1</p>
+      <h2>Tuya Schalter für OpenDeck</h2>
+      <p class="lead">Ein Plugin für OpenDeck, mit dem das Elgato Stream Deck unter Linux Geräte und ganze Gruppen der LED-Steuerung per Tastendruck schaltet.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Kein doppeltes Einrichten:</b> nutzt Geräte und alle Konten der LED-Steuerung</li>
+        <li><b>Echter Zustand:</b> die Taste leuchtet grün, wenn das Gerät an ist – alle 15 Sekunden aktualisiert</li>
+        <li><b>Aktionen:</b> Umschalten, nur ein, nur aus – ideal für Multi-Actions wie „Feierabend: alles aus“</li>
+        <li><b>Steckdosenleisten:</b> alle Kanäle oder eine einzelne Dose pro Taste</li>
+        <li><b>Läuft auf:</b> Fedora sowie Ubuntu/Debian, OpenDeck nativ (RPM oder AppImage)</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/opendeck-tuya" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <figure class="deck-figure">
+      <div class="deck" role="img" aria-label="Darstellung eines Stream Decks mit Tasten im Zustand an und aus">
+        <div class="key"><img src="img/opendeck/on.png" alt=""><span>Fernsehabend</span></div>
+        <div class="key"><img src="img/opendeck/on.png" alt=""><span>LED-Strip</span></div>
+        <div class="key"><img src="img/opendeck/off.png" alt=""><span>Flur</span></div>
+        <div class="key"><img src="img/opendeck/off.png" alt=""><span>Kaffee</span></div>
+        <div class="key"><img src="img/opendeck/on.png" alt=""><span>Ventilator</span></div>
+        <div class="key"><img src="img/opendeck/off.png" alt=""><span>Schlafzimmer</span></div>
+        <div class="key"><img src="img/opendeck/on.png" alt=""><span>Schreibtisch</span></div>
+        <div class="key"><img src="img/opendeck/off.png" alt=""><span>Küche</span></div>
+        <div class="key empty"></div>
+        <div class="key"><img src="img/opendeck/off.png" alt=""><span>Alles aus</span></div>
+      </div>
+      <figcaption>Tasten-Icons aus dem Plugin – grün = an, grau = aus (Darstellung)</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ FritzInfo ============ -->
+  <section class="project" id="fritzinfo">
+    <div class="head">
+      <p class="kicker">03 · App · Version 1.5.1</p>
+      <h2>FritzInfo</h2>
+      <p class="lead">GTK4/libadwaita-App, die alles Wichtige aus der FRITZ!Box ausliest – optimiert für Kabelanschlüsse mit DOCSIS. Nur Python-Standardbibliothek und PyGObject, keine pip-Pakete.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Internet:</b> Status, Geschwindigkeit, IPv4/IPv6, DNS-Server inkl. DNS over TLS, Live-Durchsatz</li>
+        <li><b>DOCSIS:</b> alle Down- und Upstream-Kanäle (3.0 und 3.1) mit Pegeln, MSE/MER und farbiger Bewertung</li>
+        <li><b>LAN &amp; WLAN:</b> alle Geräte mit IP, Port, Signalstärke und Datenrate</li>
+        <li><b>Ereignisse:</b> Protokoll nach Tagen, mit Kategorien-Filter und Suche</li>
+        <li><b>Verbrauch &amp; System:</b> Onlinezähler, CPU-Temperatur, Arbeitsspeicher, interner und USB-Speicher</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/fritzinfo" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="shots desk">
+      <figure><a href="img/fritz/internet.png"><img src="img/fritz/internet.png" width="1050" height="890" loading="lazy" alt="Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><figcaption>Internet</figcaption></figure>
+      <figure><a href="img/fritz/docsis.png"><img src="img/fritz/docsis.png" width="1050" height="890" loading="lazy" alt="Reiter DOCSIS mit Kanälen und Pegeldiagrammen"></a><figcaption>DOCSIS</figcaption></figure>
+      <figure><a href="img/fritz/wlan.png"><img src="img/fritz/wlan.png" width="1050" height="890" loading="lazy" alt="Reiter WLAN mit Funknetzen und Geräten"></a><figcaption>WLAN</figcaption></figure>
+      <figure><a href="img/fritz/ereignisse.png"><img src="img/fritz/ereignisse.png" width="1050" height="890" loading="lazy" alt="Reiter Ereignisse mit Filter und Suche"></a><figcaption>Ereignisse</figcaption></figure>
+      <figure><a href="img/fritz/verbrauch.png"><img src="img/fritz/verbrauch.png" width="1050" height="890" loading="lazy" alt="Reiter Verbrauch mit Onlinezähler-Diagramm"></a><figcaption>Verbrauch</figcaption></figure>
+      <figure><a href="img/fritz/system.png"><img src="img/fritz/system.png" width="1050" height="890" loading="lazy" alt="Reiter System mit Temperatur und Speicher"></a><figcaption>System</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/fritz/designs.png"><img src="img/fritz/designs.png" width="1771" height="509" loading="lazy" alt="Reiter Internet in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots im Demo-Modus mit Beispieldaten</figcaption></figure>
+  </section>
+
+  <!-- ============ Keep-Notizen ============ -->
+  <section class="project" id="keep">
+    <div class="head">
+      <p class="kicker">04 · App · Version 1.1.1</p>
+      <h2>Keep-Notizen</h2>
+      <p class="lead">GTK4/libadwaita-App, mit der sich Google-Keep-Notizen und Checklisten direkt unter GNOME ansehen, bearbeiten und neu anlegen lassen. Änderungen werden automatisch mit Google Keep abgeglichen.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Checklisten wie in Keep:</b> abhaken, mit Tab einrücken, Enter für neuen Eintrag, erledigte Einträge in eigenem Bereich</li>
+        <li><b>Ordnen:</b> anheften, Notizfarben, Labels zuweisen und neu anlegen, Archiv und Papierkorb mit Wiederherstellen</li>
+        <li><b>Finden:</b> Suche und Filter nach Labels</li>
+        <li><b>Synchronisation:</b> kurz nach jeder Änderung und jede Minute – mit Offline-Kopie, Änderungen werden später übertragen</li>
+        <li><b>Sicher angemeldet:</b> einmalige Google-Anmeldung im App-Fenster, der Zugang liegt im GNOME-Schlüsselbund</li>
+        <li><b>Designs:</b> Hell, Dunkel und Gruvbox – die Notizfarben passen sich an</li>
+        <li><b>Hinweis:</b> nutzt die inoffizielle Bibliothek <a href="https://github.com/kiwiz/gkeepapi" target="_blank" rel="noopener noreferrer">gkeepapi</a>, da Google für private Konten keine Keep-Schnittstelle anbietet</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/keep-notizen" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="shots keep">
+      <figure><a href="img/keep/checkliste.png"><img src="img/keep/checkliste.png" width="1050" height="710" loading="lazy" alt="Notizliste und geöffnete Checkliste Wochenmarkt im Design Gruvbox"></a><figcaption>Checkliste im Design Gruvbox</figcaption></figure>
+      <figure><a href="img/keep/anmeldung.png"><img src="img/keep/anmeldung.png" width="550" height="710" loading="lazy" alt="Anmeldedialog mit Anleitung zum Einfügen des Tokens"></a><figcaption>Anmeldung</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/keep/designs.png"><img src="img/keep/designs.png" width="1751" height="390" loading="lazy" alt="Keep-Notizen in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit Testdaten</figcaption></figure>
+  </section>
+
+  <!-- ============ Konverter ============ -->
+  <section class="project" id="konverter">
+    <div class="head">
+      <p class="kicker">05 · App · Version 1.2.2</p>
+      <h2>Konverter</h2>
+      <p class="lead">GTK4/libadwaita-App, die Bilder, Videos, Audiodateien und Office-Dokumente in andere Formate umwandelt – einzeln oder stapelweise per Drag &amp; Drop. Die eigentliche Arbeit erledigen bewährte Werkzeuge: ffmpeg, ImageMagick, Pandoc und LibreOffice.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Bilder:</b> PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO und PDF – liest auch Kamera-RAW wie ORF; Qualität, Größe, Metadaten entfernen, mehrere Bilder zu einer PDF</li>
+        <li><b>Video:</b> MP4, WebM, MKV, MOV, AVI, GIF und Real Video – Auflösung, Qualität, Tonspur herauslösen</li>
+        <li><b>Audio:</b> MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF und Real Audio</li>
+        <li><b>Dokumente:</b> Texte über Pandoc (DOCX, ODT, PDF, Markdown, HTML, EPUB …), Tabellen und Präsentationen über LibreOffice (XLSX, ODS, CSV, PPTX, ODP, PDF) – Layouts bleiben erhalten</li>
+        <li><b>Bequem:</b> ganze Ordner hineinziehen, „Öffnen mit“ im Dateimanager, mehrere Umwandlungen gleichzeitig, nichts wird überschrieben</li>
+        <li><b>Selbsttest:</b> prüft nach Systemupdates alle Formate auf einmal</li>
+        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/konverter" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="shots desk">
+      <figure><a href="img/konverter/bilder.png"><img src="img/konverter/bilder.png" width="1010" height="630" loading="lazy" alt="Reiter Bilder mit umgewandelten Fotos und Einstellungen im Design Gruvbox"></a><figcaption>Bilder</figcaption></figure>
+      <figure><a href="img/konverter/video.png"><img src="img/konverter/video.png" width="1010" height="630" loading="lazy" alt="Reiter Video mit umgewandelten Clips"></a><figcaption>Video</figcaption></figure>
+      <figure><a href="img/konverter/dokumente.png"><img src="img/konverter/dokumente.png" width="1010" height="630" loading="lazy" alt="Reiter Dokumente mit Texten, Tabelle und Präsentation"></a><figcaption>Dokumente, Tabellen, Präsentationen</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/konverter/designs.png"><img src="img/konverter/designs.png" width="2001" height="416" loading="lazy" alt="Konverter in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit Testdateien</figcaption></figure>
+  </section>
+
+  <!-- ============ Mailnag ============ -->
+  <section class="project" id="mailnag">
+    <div class="head">
+      <p class="kicker">06 · Portierung · GNOME 51 / Python 3.15</p>
+      <h2>Mailnag für GNOME 51</h2>
+      <p class="lead">Der Mail-Benachrichtigungs-Daemon Mailnag und seine GNOME-Shell-Erweiterung liefen unter GNOME 51 nicht mehr. Die angepasste Fassung bringt beide wieder zum Laufen – inklusive Patches gegen den Upstream-Stand.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>TLS-Fix:</b> <code>ssl.SSLContext(PROTOCOL_TLS_CLIENT)</code> statt des entfernten <code>PROTOCOL_TLSv1</code> – Zertifikat und Hostname werden jetzt geprüft</li>
+        <li><b>Python 3.12+:</b> <code>imp</code> durch <code>importlib</code> ersetzt, Warnungen beseitigt</li>
+        <li><b>Installation:</b> <code>setup.py</code> nutzt die echten Pfade, auch <code>/usr/local</code></li>
+        <li><b>Erweiterung:</b> auf ES-Module und die aktuelle Extension-API umgestellt, Einstellungen mit libadwaita, Deutsch per gettext</li>
+        <li><b>Im Alltag bewährt:</b> Daemon und Erweiterung laufen bei mir täglich unter Fedora mit GNOME 51</li>
+        <li><b>Original:</b> <a href="https://github.com/pulb/mailnag" target="_blank" rel="noopener noreferrer">pulb/mailnag</a> von Patrick Ulbrich, GPL 2+</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/Mailnag" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+        <a class="btn ghost" href="https://github.com/YoMama78/claude/tree/main/Mailnag/patches" target="_blank" rel="noopener noreferrer">Patches</a>
+      </p>
+    </div>
+
+    <figure class="term-figure">
+      <div class="terminal" role="img" aria-label="Terminal: vorher Fehler PROTOCOL_TLSv1, nachher läuft Mailnag">
+        <div class="bar"><span></span><span></span><span></span><em>Terminal</em></div>
+<pre><span class="p">$</span> mailnag
+<span class="err">AttributeError: module 'ssl' has no attribute 'PROTOCOL_TLSv1'</span>
+
+<span class="c"># nach dem Patch</span>
+<span class="p">$</span> git apply patches/mailnag-tls-fix.patch
+<span class="p">$</span> sudo python3 setup.py install --prefix=/usr/local
+<span class="p">$</span> mailnag
+<span class="ok">INFO</span>  Mailnag gestartet · IMAP-Verbindung über TLS hergestellt
+<span class="ok">INFO</span>  2 neue Nachrichten</pre>
+      </div>
+      <figcaption>Vorher / nachher (Darstellung)</figcaption>
+    </figure>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>Quellcode, Changelogs und Installationsanleitungen: <a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">github.com/YoMama78/claude</a></p>
+  <p class="dim">Reines HTML und CSS · kein JavaScript · keine Cookies · keine externen Schriften oder Tracker</p>
+  <p class="legal-links"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
+</footer>
+
+</body>
+</html>

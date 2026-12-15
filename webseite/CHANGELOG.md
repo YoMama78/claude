@@ -1,0 +1,18 @@
+# Changelog – Webseite „Andys Linux-Projekte“
+
+Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
+
+## 2026-12-15
+
+### Neu
+- Abschnitt **05 · Konverter** (Version 1.2.2) mit Funktionen, Screenshots der Reiter Bilder, Video und Dokumente sowie den drei Designs; Knopf zum Ordner `konverter` auf GitHub.
+- Die Seite liegt jetzt im Repository unter `webseite/` und wird bei jeder Projektänderung mitgepflegt.
+
+### Geändert
+- Navigation, Übersicht und Einleitung nennen jetzt fünf Projekte; Mailnag ist auf 06 gerückt.
+- Übersicht in zwei Reihen mit je drei Kacheln statt einer Reihe, damit die Titel nicht umbrechen.
+
+## 2026-12-14
+
+### Neu
+- Abschnitt **04 · Keep-Notizen** (Version 1.1.1). Stand vor der Aufnahme ins Repository.

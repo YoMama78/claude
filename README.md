@@ -7,6 +7,7 @@
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
 | [`keep-notizen/`](keep-notizen/) | **Keep-Notizen**: GTK4/libadwaita-App für Linux zum Ansehen, Bearbeiten und Anlegen von Google-Keep-Notizen und Checklisten – mit Labels, Farben, Archiv, Papierkorb und Offline-Kopie. |
 | [`konverter/`](konverter/) | **Konverter**: GTK4/libadwaita-App für Linux zum Umwandeln von Bildern (PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, ORF), Videos (MP4, WebM, MKV, MOV, AVI, GIF, Real Video) Audio (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio) Dokumente (DOCX, DOC, ODT, PDF, Markdown, HTML, EPUB u. v. m.), Tabellen (XLSX, XLS, ODS, CSV) und Präsentationen (PPTX, PPT, ODP, PDF) – per Drag & Drop, stapelweise, mit ffmpeg, ImageMagick, Pandoc und LibreOffice. |
+| [`webseite/`](webseite/) | **Andys Linux-Projekte**: statische Projektseite (nur HTML und CSS) für den Strato-Webspace mit allen Projekten, Impressum und Datenschutz – wird bei jeder Projektänderung mitgepflegt. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
 | [`adwaita-thunderbird/`](adwaita-thunderbird/) | **Adwaita Accent**: Thunderbird-Theme im Stil von libadwaita mit automatischem Hell-/Dunkelmodus und der in GNOME gewählten Akzentfarbe (Theme und `userChrome.css`). |
@@ -16,7 +17,7 @@
 ```
 claude/
 ├── README.md            diese Übersicht
-├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Markenliste, Designs, keine Zugangsdaten)
+├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Webseite, Markenliste, Designs, keine Zugangsdaten)
 ├── tests/andy-gtk.css   Andys GTK4-Theme zum Testen der Apps
 ├── .gitignore           hält Zugangsdaten, Logs und __pycache__ aus dem Repository
 │
@@ -44,6 +45,8 @@ claude/
 │   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
 │   ├── screenshots/, tools/, data/
 │   └── konverter/       Programm: Fenster, Umwandlung, Formate
+│
+├── webseite/            Projektseite „Andys Linux-Projekte“ (HTML/CSS, Bilder, Impressum)
 │
 ├── Mailnag/             Mailnag für GNOME 51
 │   ├── README.md, INSTALLATION.md

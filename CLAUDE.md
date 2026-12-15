@@ -12,6 +12,19 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
 
+## Webseite aktuell halten (Wunsch von Andy)
+
+`webseite/` ist Andys Projektseite „Andys Linux-Projekte“ (nur HTML und CSS, kein JavaScript, keine Cookies, keine externen Dateien). Bei **jeder** Änderung an einem Projekt im selben Commit prüfen und nachziehen:
+
+- Version im Kicker des Abschnitts (`<p class="kicker">0X · App · Version x.y.z</p>`) und die Zeile „Stand: …“ in `webseite/README.md`
+- Funktionsliste (`<ul class="facts">`), wenn sich Funktionen ändern – Texte aus Sicht von Besuchern, nichts behaupten, was nicht belegt ist
+- Screenshots: geänderte Bilder aus `<projekt>/screenshots/` nach `webseite/img/<projekt>/` kopieren und `width`/`height` im `<img>` anpassen
+- Neues Projekt: eigener Abschnitt im gleichen Aufbau, Eintrag in Navigation und Übersicht, Nummern und Einleitung („… Projekte aus meinem Alltag“) anpassen
+- `webseite/CHANGELOG.md` mit Datum ergänzen; vor dem Commit hell, dunkel und in Handybreite (390 px) prüfen (Playwright, `color_scheme`)
+- Danach Andy ein frisches ZIP schicken (Inhalt von `webseite/`) und an den Upload nach `projekte/` auf Strato erinnern
+
+Impressum und Datenschutz enthalten Andys echte Kontaktdaten (gewollt, die Seite ist öffentlich); dort nur auf seinen Wunsch etwas ändern.
+
 ## Markenliste aktuell halten (Wunsch von Andy)
 
 `tuya-led/MARKEN.md` listet alle unterstützten Marken und Plattformen. Bei **jeder** Änderung, die neue Hersteller, Marken, Gerätetypen oder Einschränkungen betrifft, die Liste im selben Commit anpassen und die Zeile „Stand: LED-Steuerung **x.y.z**“ auf die neue Version setzen. Marken nur aufnehmen, wenn belegt ist, dass sie auf einer unterstützten Plattform laufen (Quelle prüfen, nicht raten).
