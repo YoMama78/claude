@@ -35,10 +35,11 @@ SHEET_EXT = {"xlsx", "xlsm", "xlsb", "xls", "xlt", "xltx", "ods", "ots", "fods",
              "numbers", "sxc"}
 SLIDE_EXT = {"pptx", "pptm", "ppt", "pps", "ppsx", "pot", "potx", "odp", "otp", "fodp", "key", "sxi"}
 
-TEXT, SHEET, SLIDES = "text", "sheet", "slides"
-SHEET_PREFIX, SLIDE_PREFIX = "sheet:", "slides:"
+TEXT, SHEET, SLIDES, PDF = "text", "sheet", "slides", "pdf"
+SHEET_PREFIX, SLIDE_PREFIX, PDF_PREFIX = "sheet:", "slides:", "pdf:"
 
-INPUT_EXT[DOC] = set(DOC_READERS) | OFFICE_TEXT_EXT | SHEET_EXT | SLIDE_EXT
+# PDF steht in zwei Reitern: Bilder (Seiten als Bilder) und Dokumente (Text, Word, ODT, OCR)
+INPUT_EXT[DOC] = set(DOC_READERS) | OFFICE_TEXT_EXT | SHEET_EXT | SLIDE_EXT | {"pdf"}
 
 
 def doc_category(path_or_ext) -> str:
@@ -48,6 +49,8 @@ def doc_category(path_or_ext) -> str:
         return SHEET
     if e in SLIDE_EXT:
         return SLIDES
+    if e == "pdf":
+        return PDF
     return TEXT
 
 # Zielformate: Schlüssel → (Anzeigename, Dateiendung, Beschreibung)
@@ -116,6 +119,16 @@ SHEET_TARGETS = {
     "pdf": ("PDF", "pdf", "Zum Lesen und Drucken", "pdf:calc_pdf_Export"),
     "html": ("HTML", "html", "Webseite", "html:HTML (StarCalc)"),
 }
+# PDF → Dokument: (Anzeigename, Endung, Beschreibung)
+PDF_TARGETS = {
+    "docx": ("Word (DOCX)", "docx", "Bearbeitbar, mit Tabellen"),
+    "odt": ("OpenDocument (ODT)", "odt", "Bearbeitbar, mit Tabellen"),
+    "odt-layout": ("ODT – Layout wie Original", "odt", "Text in Rahmen (LibreOffice)"),
+    "md": ("Markdown", "md", "Mit Überschriften und Tabellen"),
+    "txt": ("Reiner Text", "txt", "Text in der Anordnung der Seite"),
+    "ocr": ("Durchsuchbare PDF", "pdf", "Texterkennung für Scans"),
+}
+
 SLIDE_TARGETS = {
     "pptx": ("PowerPoint (PPTX)", "pptx", "Microsoft PowerPoint", "pptx:Impress MS PowerPoint 2007 XML"),
     "odp": ("OpenDocument (ODP)", "odp", "LibreOffice Impress", "odp"),
@@ -136,9 +149,9 @@ TITLES = {IMAGE: "Bilder", VIDEO: "Video", AUDIO: "Audio", DOC: "Dokumente"}
 ICONS = {IMAGE: "image-x-generic-symbolic", VIDEO: "video-x-generic-symbolic",
          AUDIO: "audio-x-generic-symbolic", DOC: "x-office-document-symbolic"}
 CATEGORY_ICONS = {TEXT: "x-office-document-symbolic", SHEET: "x-office-spreadsheet-symbolic",
-                  SLIDES: "x-office-presentation-symbolic"}
-CATEGORY_TITLES = {TEXT: "Texte", SHEET: "Tabellen", SLIDES: "Präsentationen"}
-CATEGORY_SINGULAR = {TEXT: "Text", SHEET: "Tabelle", SLIDES: "Präsentation"}
+                  SLIDES: "x-office-presentation-symbolic", PDF: "x-office-document-symbolic"}
+CATEGORY_TITLES = {TEXT: "Texte", SHEET: "Tabellen", SLIDES: "Präsentationen", PDF: "PDFs"}
+CATEGORY_SINGULAR = {TEXT: "Text", SHEET: "Tabelle", SLIDES: "Präsentation", PDF: "PDF"}
 
 
 def icon_for(path, kind):
@@ -163,6 +176,8 @@ def target_info(kind, target):
         return SHEET_TARGETS[target[len(SHEET_PREFIX):]][:3]
     if target.startswith(SLIDE_PREFIX):
         return SLIDE_TARGETS[target[len(SLIDE_PREFIX):]][:3]
+    if target.startswith(PDF_PREFIX):
+        return PDF_TARGETS[target[len(PDF_PREFIX):]]
     if target.startswith(VIDEO_AUDIO_PREFIX):
         name, ext, desc = AUDIO_TARGETS[target[len(VIDEO_AUDIO_PREFIX):]]
         return f"Nur Ton: {name}", ext, desc
@@ -175,6 +190,7 @@ def target_keys(kind):
         keys += [VIDEO_AUDIO_PREFIX + k for k in AUDIO_TARGETS]
     if kind == DOC:
         keys += [SHEET_PREFIX + k for k in SHEET_TARGETS] + [SLIDE_PREFIX + k for k in SLIDE_TARGETS]
+        keys += [PDF_PREFIX + k for k in PDF_TARGETS]
     return keys
 
 

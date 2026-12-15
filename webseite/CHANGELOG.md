@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-15 (spät)
+
+### Geändert
+- Konverter auf Version 1.4.0: neuer Punkt „PDF → Word“ mit Texterkennung für Scans, neuer Screenshot des Reiters Dokumente.
+
 ## 2026-12-15 (abends)
 
 ### Geändert

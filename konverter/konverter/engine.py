@@ -21,9 +21,10 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .formats import (AUDIO, DOC, DOC_READERS, DOC_TARGETS, IMAGE, INPUT_EXT, OFFICE_TEXT_EXT,
-                      RAW_EXT, SHEET, SHEET_PREFIX, SHEET_TARGETS, SLIDE_PREFIX, SLIDE_TARGETS, SLIDES,
-                      VIDEO, VIDEO_AUDIO_PREFIX, doc_category, ext_of, target_info)
+from .formats import (AUDIO, DOC, DOC_READERS, DOC_TARGETS, IMAGE, INPUT_EXT, OFFICE_TEXT_EXT, PDF,
+                      PDF_PREFIX, PDF_TARGETS, RAW_EXT, SHEET, SHEET_PREFIX, SHEET_TARGETS, SLIDE_PREFIX,
+                      SLIDE_TARGETS, SLIDES, VIDEO, VIDEO_AUDIO_PREFIX, doc_category, ext_of, target_info)
+from .pdftext import xhtml_to_markdown
 
 # Arbeitsordner für LibreOffice: nicht /tmp, damit auch ein Flatpak-LibreOffice herankommt
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "konverter"
@@ -93,6 +94,13 @@ class Tools:
         self.ffprobe = w("ffprobe")
         self.im = [w("magick")] if w("magick") else ([w("convert")] if w("convert") else None)
         self.pdftoppm = w("pdftoppm")
+        self.pdftotext = w("pdftotext")
+        self.pdffonts = w("pdffonts")
+        self.ocrmypdf = w("ocrmypdf")
+        self.tess_langs = set()
+        if w("tesseract"):
+            out = _run_quiet([w("tesseract"), "--list-langs"])
+            self.tess_langs = {ln.strip() for ln in out.splitlines()[1:] if ln.strip() and " " not in ln.strip()}
         self.heif_enc = w("heif-enc")
         self.heif_dec = w("heif-dec") or w("heif-convert")
         self.cjxl = w("cjxl")
@@ -213,7 +221,10 @@ class Tools:
         return bool(self.pandoc) and DOC_READERS.get(ext) in self.pandoc_readers
 
     def doc_can_read(self, ext):
-        if doc_category(ext) != "text":
+        cat = doc_category(ext)
+        if cat == PDF:
+            return bool(self.pdftotext or self.lo or self.ocrmypdf)
+        if cat != "text":
             return bool(self.lo)
         return self.pandoc_reads(ext) or (ext in OFFICE_TEXT_EXT and bool(self.lo))
 
@@ -226,6 +237,19 @@ class Tools:
         return self.pdf_engines[0] if self.pdf_engines else None
 
     def doc_target_ok(self, target):
+        if target.startswith(PDF_PREFIX):
+            key = target[len(PDF_PREFIX):]
+            if key == "ocr":
+                return (True, "ocrmypdf + Tesseract") if self.ocrmypdf else \
+                    (False, "Für die Texterkennung fehlt ocrmypdf (Fedora: ocrmypdf tesseract-langpack-deu)")
+            if key == "odt-layout":
+                return (True, "LibreOffice") if self.lo else (False, "Dafür fehlt LibreOffice (libreoffice-writer)")
+            if not self.pdftotext:
+                return False, "pdftotext fehlt (Paket poppler-utils)"
+            if key in ("docx", "odt") and not self.pandoc:
+                return False, "Dafür fehlt Pandoc (Paket pandoc)"
+            return True, "pdftotext" + (" + Pandoc" if key in ("docx", "odt") else "") + \
+                (" · Scans mit ocrmypdf" if self.ocrmypdf else "")
         if target.startswith((SHEET_PREFIX, SLIDE_PREFIX)):
             if not self.lo:
                 return False, "LibreOffice fehlt (Fedora: libreoffice-calc bzw. libreoffice-impress)"
@@ -588,6 +612,8 @@ class Converter:
             return self._convert_sheet(src, o, out_dir)
         if cat == SLIDES:
             return self._convert_slides(src, o, out_dir)
+        if cat == PDF:
+            return self._convert_pdf(src, o, out_dir)
         t = self.tools
         target = o["doc_target"]
         ok, hint = t.doc_target_ok(target)
@@ -734,6 +760,9 @@ class Converter:
         finally:
             self._lo_slots.put(slot)
         files = sorted(p for p in outdir.iterdir() if p.is_file() and p.stat().st_size > 0)
+        if not files and infilter == "writer_pdf_import":
+            raise ConvertError("LibreOffice konnte die PDF nicht öffnen – fehlt der PDF-Import? "
+                               "(Fedora: libreoffice-pdfimport)")
         if not files:
             hint = (" – beim Flatpak-LibreOffice auch den Dateizugriff prüfen (siehe README)"
                     if self.tools.lo_flatpak else "")
@@ -772,6 +801,92 @@ class Converter:
             lang = 1031 if sep == 59 else 1033
             infilter = f"CSV:{sep},34,76,1,,{lang}"
         return self._lo_deliver(src, filt, out_dir, infilter)
+
+    # --- PDF → Dokument ---
+    def _pdf_has_text(self, pdf: Path):
+        out = _run_quiet([self.tools.pdftotext, "-l", "5", "-enc", "UTF-8", str(pdf), "-"], timeout=60)
+        return len(re.sub(r"\s", "", out)) >= 25
+
+    def _pdf_is_ocr(self, pdf: Path):
+        """Textschicht aus einer Texterkennung (Tesseract/ocrmypdf)?"""
+        return bool(self.tools.pdffonts) and "GlyphLessFont" in _run_quiet([self.tools.pdffonts, str(pdf)])
+
+    def _ocr(self, src: Path, out: Path, o):
+        t = self.tools
+        if not t.ocrmypdf:
+            raise ConvertError("Für die Texterkennung fehlt ocrmypdf (Fedora: ocrmypdf tesseract-langpack-deu)")
+        lang = o.get("pdf_ocr_lang", "deu+eng")
+        missing = [code for code in lang.split("+") if t.tess_langs and code not in t.tess_langs]
+        if missing:
+            pkg = " ".join(f"tesseract-langpack-{m}" for m in missing)
+            raise ConvertError(f"Tesseract-Sprache fehlt: {', '.join(missing)} (Fedora: {pkg})")
+        # --skip-text: nur Seiten ohne Text erkennen, vorhandenen Text unverändert lassen
+        self._run([t.ocrmypdf, "-l", lang, "--skip-text", "--output-type", "pdf", str(src), str(out)])
+
+    def _convert_pdf(self, src: Path, o, out_dir: Path):
+        t = self.tools
+        key = o.get("pdf_target", "docx")
+        ok, hint = t.doc_target_ok(PDF_PREFIX + key)
+        if not ok:
+            raise ConvertError(hint)
+        name, oext, _desc = PDF_TARGETS[key]
+        if key == "ocr":
+            out = unique_path(out_dir, f"{src.stem}-durchsuchbar", "pdf")
+            try:
+                self._ocr(src, out, o)
+            except (ConvertError, Cancelled):
+                _remove(out)
+                raise
+            _check_written([out])
+            return [out]
+        if key == "odt-layout":
+            outs = self._lo_deliver(src, "odt", out_dir, infilter="writer_pdf_import")
+            return outs
+        with self._workdir() as wd:
+            source = src
+            has_text = self._pdf_has_text(src)
+            mode = o.get("pdf_ocr", "auto")
+            if mode == "always" or (mode == "auto" and not has_text):
+                if t.ocrmypdf:
+                    source = wd / "texterkennung.pdf"
+                    self._ocr(src, source, o)
+                elif not has_text:
+                    raise ConvertError("Die PDF enthält keinen Text (Scan?) – für die Texterkennung fehlt "
+                                       "ocrmypdf (Fedora: ocrmypdf tesseract-langpack-deu)")
+            elif not has_text:
+                raise ConvertError("Die PDF enthält keinen Text (Scan?) – Texterkennung in den Einstellungen "
+                                   "auf „Automatisch“ stellen")
+            ocr_layer = self._pdf_is_ocr(source)
+            if key == "txt":
+                out = unique_path(out_dir, src.stem, "txt")
+                # Texterkennungs-Schichten haben gestauchte Wortbreiten: dort Lesereihenfolge statt Layout
+                self._run([t.pdftotext, "-enc", "UTF-8"] + ([] if ocr_layer else ["-layout"]) + [str(source), str(out)])
+                _check_written([out])
+                return [out]
+            bbox = wd / "woerter.html"
+            self._run([t.pdftotext, "-bbox-layout", "-enc", "UTF-8", str(source), str(bbox)])
+            md = xhtml_to_markdown(bbox.read_text(encoding="utf-8", errors="replace"), ocr=ocr_layer)
+            if not md.strip():
+                raise ConvertError("In der PDF wurde kein Text gefunden")
+            if key == "md":
+                out = unique_path(out_dir, src.stem, "md")
+                out.write_text(md, encoding="utf-8")
+                return [out]
+            mdfile = wd / "text.md"
+            mdfile.write_text(md, encoding="utf-8")
+            out = unique_path(out_dir, src.stem, oext)
+            cmd = [t.pandoc, "-f", "markdown-implicit_figures-auto_identifiers", str(mdfile), "-t", key,
+                   "-o", str(out), "--metadata", "lang=de-DE"]
+            ref = o.get("doc_reference") or ""
+            if ref and ext_of(ref) == key and Path(ref).is_file():
+                cmd += ["--reference-doc", ref]
+            try:
+                self._run(cmd)
+            except (ConvertError, Cancelled):
+                _remove(out)
+                raise
+            _check_written([out])
+            return [out]
 
     def _convert_slides(self, src: Path, o, out_dir: Path):
         key = o.get("slide_target", "pdf")

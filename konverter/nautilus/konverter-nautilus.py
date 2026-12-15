@@ -37,9 +37,12 @@ from konverter import formats  # noqa: E402  (reine Tabellen, lädt kein GTK)
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "konverter" / "formate.json"
 
 # Gruppen fürs Menü: Reihenfolge entscheidet bei Endungen, die in mehrere passen (GIF → Bild)
-GROUPS = ("image", "video", "audio", "text", "sheet", "slides")
+GROUPS = ("image", "video", "audio", "text", "sheet", "slides", "pdf")
 CLI_KIND = {"image": "bild", "video": "video", "audio": "audio",
-            "text": "dokument", "sheet": "dokument", "slides": "dokument"}
+            "text": "dokument", "sheet": "dokument", "slides": "dokument", "pdf": "dokument"}
+# PDF: zuerst Dokument-Ziele, dann Seiten als Bilder
+PDF_AS_IMAGES = (("png", "Seiten als PNG"), ("jpg", "Seiten als JPG"), ("webp", "Seiten als WebP"),
+                 ("tiff", "TIFF (mehrseitig)"))
 QUICK_AUDIO_FROM_VIDEO = ("mp3", "m4a", "flac", "wav", "opus")
 
 
@@ -54,6 +57,8 @@ def _group(path):
     kinds = formats.kinds_for(path)
     if not kinds:
         return None
+    if formats.ext_of(path) == "pdf":
+        return "pdf"
     kind = kinds[0]
     if kind == formats.DOC:
         return formats.doc_category(path)
@@ -64,7 +69,7 @@ def _targets(group, cache, exts):
     """[(Ziel für --ziel, Beschriftung)] für eine Gruppe, gefiltert nach dem, was installiert ist."""
     avail = None
     if cache:
-        kind = formats.DOC if group in ("text", "sheet", "slides") else group
+        kind = formats.DOC if group in ("text", "sheet", "slides", "pdf") else group
         avail = set(cache.get("ziele", {}).get(kind, []))
     out = []
 
@@ -81,6 +86,13 @@ def _targets(group, cache, exts):
     elif group == "slides":
         for k, (name, ext, _d, _f) in formats.SLIDE_TARGETS.items():
             add(formats.SLIDE_PREFIX + k, name, ext)
+    elif group == "pdf":
+        for k, (name, ext, _d) in formats.PDF_TARGETS.items():
+            add(formats.PDF_PREFIX + k, name, "-" if k == "ocr" else ext)
+        img = set(cache.get("ziele", {}).get("image", [])) if cache else None
+        for k, label in PDF_AS_IMAGES:
+            if img is None or k in img:
+                out.append((f"bild:{k}", label))
     elif group == "text":
         for k, (name, ext, _d, _w) in formats.DOC_TARGETS.items():
             add(k, name, ext)

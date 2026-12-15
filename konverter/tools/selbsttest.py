@@ -57,6 +57,24 @@ def make_samples(d: Path, tools: Tools, conv: Converter):
         s["seite.html"] = formats.DOC
         subprocess.run([tools.pandoc, str(md), "-o", str(d / "folien.pptx")], check=True, cwd=d)
         s["folien.pptx"] = formats.DOC
+    if tools.pdftotext and tools.im and tools.pdftoppm:
+        # PDF mit Text (aus bericht.md) und „Scan“ derselben Seite als reines Bild
+        try:
+            if tools.pandoc and (tools.pdf_engine() or tools.lo):
+                pdf = conv.convert_doc(d / "bericht.md", dict(DEFAULTS, doc_target="pdf"), d)[0]
+                pdf.rename(d / "textseite.pdf")
+            elif tools.lo:
+                conv._lo_deliver(d / "brief.docx", "pdf:writer_pdf_Export", d)
+                (d / "brief.pdf").rename(d / "textseite.pdf")
+            if (d / "textseite.pdf").exists():
+                s["textseite.pdf"] = formats.DOC
+                subprocess.run([tools.pdftoppm, "-r", "150", "-png", "-f", "1", "-l", "1",
+                                str(d / "textseite.pdf"), str(d / "scanbild")], check=True)
+                page = sorted(d.glob("scanbild*.png"))[0]
+                subprocess.run(tools.im + [str(page), "-density", "150", str(d / "scan.pdf")], check=True)
+                s["scan.pdf"] = formats.DOC
+        except (ConvertError, subprocess.CalledProcessError, IndexError) as e:
+            print(f"FEHLER  Test-PDFs anlegen: {e}\n")
     if tools.lo:
         # Tabelle mit zwei Blättern (openpyxl, falls vorhanden) und eine deutsche CSV mit Semikolon
         (d / "umsatz.csv").write_text("Monat;Umsatz €\nJanuar;1.200\nFebruar;980\n", encoding="utf-8")
@@ -100,7 +118,8 @@ def main():
     samples = make_samples(src, tools, conv)
     print(f"ImageMagick: {tools.im_version or '–'}\nffmpeg: {tools.ffmpeg_version or '–'}\n"
           f"Pandoc: {'.'.join(map(str, tools.pandoc_version)) or '–'}\n"
-          f"LibreOffice: {tools.lo_version or '–'}\n")
+          f"LibreOffice: {tools.lo_version or '–'}\n"
+          f"ocrmypdf: {'ja' if tools.ocrmypdf else '–'} (Tesseract-Sprachen: {', '.join(sorted(tools.tess_langs & {'deu', 'eng'})) or '–'})\n")
     failures = 0
 
     def run(name, kind, key, extra=None):
@@ -111,6 +130,8 @@ def main():
             o["sheet_target"] = key.split(":")[1]
         elif key.startswith(formats.SLIDE_PREFIX):
             o["slide_target"] = key.split(":")[1]
+        elif key.startswith(formats.PDF_PREFIX):
+            o["pdf_target"] = key.split(":")[1]
         else:
             o[{formats.IMAGE: "image_target", formats.VIDEO: "video_target", formats.AUDIO: "audio_target",
                formats.DOC: "doc_target"}[kind]] = key
@@ -149,10 +170,14 @@ def main():
             keys = [k for k in keys if k.startswith(formats.SHEET_PREFIX)]
         if formats.doc_category(name) == formats.SLIDES:
             keys = [k for k in keys if k.startswith(formats.SLIDE_PREFIX)]
+        if name == "textseite.pdf":
+            keys = [k for k in keys if k.startswith(formats.PDF_PREFIX)]
+        if name == "scan.pdf":
+            keys = [formats.PDF_PREFIX + k for k in ("md", "docx", "ocr")]
         if name == "seite.html":
             keys = ["docx", "md", "pdf"]
         for key in keys:
-            if formats.ext_of(name) == key.split(":")[-1]:
+            if formats.ext_of(name) == key.split(":")[-1] and not key.startswith(formats.PDF_PREFIX):
                 continue
             run(name, kind, key)
     # Video in alle Größen/Qualitäten nur stichprobenartig
@@ -163,6 +188,13 @@ def main():
         for eng in tools.pdf_engines:
             run("bericht.md", formats.DOC, "pdf", {"doc_pdf_engine": eng, "doc_toc": True, "doc_number": True})
             print(f"        (PDF-Programm {eng})")
+
+    # Scan → Markdown: muss die Überschrift aus bericht.md enthalten (Texterkennung hat funktioniert)
+    if (src / "scan.pdf").exists() and tools.ocrmypdf:
+        md = sorted(out.glob("scan*.md"))
+        ok = bool(md) and "berblick" in md[0].read_text(encoding="utf-8")
+        print(f"{'OK' if ok else 'FEHLER':7} Texterkennung      Scan enthält den erwarteten Text")
+        failures += not ok
 
     # Office-Text ohne LibreOffice-Layout (Pandoc) und CSV nur erstes Blatt
     if tools.lo and tools.pandoc:

@@ -7,7 +7,7 @@ umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen m
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.3.0 (Testdateien)
+Stand: Version 1.4.0 (Testdateien)
 
 | Video | Audio |
 |---|---|
@@ -24,6 +24,7 @@ Stand: Version 1.3.0 (Testdateien)
 | **Audio** | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA, RM), WMA, APE, MKA, AC3, AMR, WV | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio |
 | **Dokumente – Texte** | Word (DOCX, DOC, DOTX, DOCM), ODT, RTF, WordPerfect, Works, Apple Pages, EPUB, Markdown, reiner Text, HTML, LaTeX, reStructuredText, Org, Typst, Textile, MediaWiki, DokuWiki, DocBook, Jupyter, FB2, OPML, man | Word (DOCX), Word 97–2003 (DOC), ODT, PDF, HTML, EPUB, Markdown (GitHub), RTF, reiner Text, LaTeX, Typst, reStructuredText, AsciiDoc, Org, MediaWiki, PowerPoint (aus Überschriften) |
 | **Dokumente – Tabellen** | Excel (XLSX, XLSM, XLSB, XLS), ODS, CSV, TSV, Apple Numbers | Excel (XLSX), Excel 97–2003 (XLS), ODS, CSV, PDF, HTML |
+| **Dokumente – PDF** | PDF mit Text und gescannte PDFs (Texterkennung) | Word (DOCX), ODT, ODT mit Layout wie Original, Markdown, reiner Text, durchsuchbare PDF |
 | **Dokumente – Präsentationen** | PowerPoint (PPTX, PPT, PPS, PPSX), ODP, Apple Keynote | PowerPoint (PPTX), PowerPoint 97–2003 (PPT), ODP, PDF, PNG je Folie |
 
 Welche Formate auf deinem Rechner gehen, zeigt **Menü → Werkzeuge und Formate**. Fehlt etwas,
@@ -49,6 +50,14 @@ steht das Zielformat in den Einstellungen gelb mit Hinweis, welches Paket nötig
   Tabellen nach CSV: jedes Blatt als eigene Datei (`name-Blatt.csv`) oder nur das erste.
   Deutsche CSV-Dateien mit Semikolon werden erkannt, Zahlen wie `1.200,50` richtig gelesen.
   Präsentationen lassen sich auch als PNG-Bild je Folie ausgeben.
+- **PDF → Dokument:** Word und ODT als bearbeitbarer Text – Überschriften (an der Schriftgröße
+  erkannt), Absätze, Aufzählungen und Tabellen werden wiederhergestellt, Silbentrennung am
+  Zeilenende zusammengefügt, Seitenzahlen weggelassen. „ODT – Layout wie Original“ sieht dagegen
+  genau aus wie die PDF (LibreOffice setzt den Text in Rahmen, gut zum Ansehen, mühsam zum
+  Weiterschreiben). **Scans** erkennt die App selbst und schaltet die Texterkennung (ocrmypdf mit
+  Tesseract, Deutsch und Englisch) vor; „Durchsuchbare PDF“ legt nur die Textschicht über den
+  Scan, damit du darin suchen und kopieren kannst. Einfache Briefe, Angebote und Berichte gelingen
+  gut; mehrspaltige Layouts, Formulare und verschachtelte Tabellen brauchen Nacharbeit.
   Für Texte: Inhaltsverzeichnis, nummerierte Überschriften, eigene **Formatvorlage** für
   Word, ODT und PowerPoint (Schriften und Absatzformate aus einer Datei von dir), PDF mit
   wählbarem PDF-Programm und Papierformat (A4, A5, US Letter). Bilder in Markdown, HTML und
@@ -75,6 +84,7 @@ im Hintergrund ohne Fenster; eine Benachrichtigung meldet den Start und das Erge
   (z. B. kein HEIC, wenn der Encoder fehlt). Das Ausgangsformat selbst fehlt in der Liste.
 - Videos: zusätzlich **Nur Ton: MP3, M4A, FLAC, WAV, Opus**.
 - Mehrere Bilder: zusätzlich **Eine PDF aus allen Bildern**.
+- PDFs: Word, ODT, Markdown, Text, durchsuchbare PDF und **Seiten als PNG/JPG/WebP**.
 - Gemischte Auswahl (z. B. Fotos und Videos): nur **Im Konverter öffnen …**, das die App mit allen
   Dateien öffnet.
 - Es gelten die Einstellungen aus der App: Qualität, Größe, Speicherort, LibreOffice-Layout usw.
@@ -92,6 +102,8 @@ konverter --ziel video:audio:mp3 konzert.mkv
 konverter --ziel dokument:pdf angebot.docx
 konverter --ziel dokument:sheet:xlsx umsatz.csv
 konverter --ziel dokument:slides:png vortrag.pptx
+konverter --ziel dokument:pdf:docx angebot.pdf
+konverter --ziel dokument:pdf:ocr scan.pdf
 ```
 
 ## Installation
@@ -121,6 +133,9 @@ Entfernen: `./uninstall.sh` (mit `--alles` auch die Einstellungen).
 | JPEG XL, falls ImageMagick es nicht kann | cjxl, djxl | `libjxl-utils` |
 | Kamera-RAW, falls ImageMagick es nicht lesen kann | darktable-cli oder rawtherapee-cli | `darktable` oder `rawtherapee` |
 | Dokumente | Pandoc | `pandoc` |
+| PDF → Text, Markdown, Word, ODT | pdftotext (poppler) + Pandoc | `poppler-utils`, `pandoc` |
+| Texterkennung für Scans | ocrmypdf + Tesseract | `ocrmypdf`, `tesseract-langpack-deu`, `tesseract-langpack-eng` |
+| PDF mit Layout wie Original | LibreOffice-PDF-Import | `libreoffice-pdfimport` |
 | Tabellen, Präsentationen, Office-Layouts, DOC | LibreOffice (auch als Flatpak) | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` |
 
 **LibreOffice als Flatpak:** geht auch. Ein natives LibreOffice hat Vorrang, sonst nimmt die App
@@ -181,6 +196,7 @@ konverter/
     ├── main.py               App, Design-Aktion, „Öffnen mit“
     ├── cli.py                Umwandeln ohne Fenster (Kontextmenü, Terminal) mit Benachrichtigungen
     ├── window.py             Fenster, Dateiliste, Einstellungen, Dialoge
+    ├── pdftext.py            PDF-Text → Markdown (Überschriften, Absätze, Listen, Tabellen)
     ├── engine.py             Umwandlung über ffmpeg, ImageMagick, Pandoc, LibreOffice, poppler, libheif, libjxl
     ├── formats.py            bekannte Endungen und Zielformate
     ├── config.py             Version und gespeicherte Einstellungen

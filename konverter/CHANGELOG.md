@@ -2,6 +2,18 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.4.0] – 2026-12-15
+
+### Neu
+- **PDF → Dokument** im Reiter Dokumente (vierte Art neben Texten, Tabellen und Präsentationen): Word (DOCX) und ODT als bearbeitbarer Text mit Überschriften, Listen und Tabellen, „ODT – Layout wie Original“ über LibreOffice, Markdown, reiner Text und durchsuchbare PDF.
+- **Texterkennung für Scans** mit ocrmypdf und Tesseract: „Automatisch“ erkennt PDFs ohne Text und schaltet die Erkennung vor; „Bei jeder PDF“ erfasst auch einzelne gescannte Seiten in sonst normalen PDFs. Sprache Deutsch, Englisch oder beides.
+- Überschriften (über die Schriftgröße), Absätze mit zusammengefügter Silbentrennung, Aufzählungen und Tabellen werden aus den Wortpositionen der PDF wiederhergestellt; Seitenzahlen am unteren Rand fallen weg.
+- Kontextmenü: PDFs bieten die Dokument-Ziele und „Seiten als PNG/JPG/WebP“ bzw. „TIFF (mehrseitig)“.
+- Werkzeuge-Dialog zeigt ocrmypdf mit den installierten Tesseract-Sprachen; Installationsskript installiert ocrmypdf, die deutsche und englische Sprachdatei und den PDF-Import von LibreOffice.
+
+### Geändert
+- PDFs, die nicht in den gerade offenen Reiter passen, landen jetzt im Reiter Dokumente statt Bilder.
+
 ## [1.3.0] – 2026-12-15
 
 ### Neu

@@ -10,7 +10,7 @@ from . import formats, theme
 from .config import APP_ID, APP_NAME, VERSION
 from .engine import Converter, Job, Tools, out_dir_for
 from .engine import PDF_ENGINES
-from .formats import AUDIO, DOC, IMAGE, KINDS, SHEET, SLIDES, TEXT, VIDEO
+from .formats import AUDIO, DOC, IMAGE, KINDS, PDF, SHEET, SLIDES, TEXT, VIDEO
 
 MAX_SIZES = [0, 3840, 2560, 1920, 1280, 800, 512, 256]
 HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360]
@@ -25,7 +25,7 @@ FORMAT_HINTS = {
     IMAGE: "PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, SVG und Kamera-RAW (ORF, DNG, CR2, NEF …)",
     VIDEO: "MP4, WebM, MKV, MOV, AVI, GIF, Real Video (RM, RMVB), MPG, FLV, WMV, 3GP …",
     AUDIO: "MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA), WMA …",
-    DOC: "Texte (Word, ODT, RTF, Markdown, HTML, EPUB, LaTeX, Pages …), Tabellen (Excel, ODS, CSV, "
+    DOC: "Texte (Word, ODT, RTF, Markdown, HTML, EPUB, LaTeX, Pages …), PDFs und Scans, Tabellen (Excel, ODS, CSV, "
          "Numbers) und Präsentationen (PowerPoint, ODP, Keynote) – mit Pandoc und LibreOffice",
 }
 
@@ -348,7 +348,8 @@ class MainWindow(Adw.ApplicationWindow):
         for cat, title, setting, table, prefix in (
                 (TEXT, "Texte", "doc_target", formats.DOC_TARGETS, ""),
                 (SHEET, "Tabellen", "sheet_target", formats.SHEET_TARGETS, formats.SHEET_PREFIX),
-                (SLIDES, "Präsentationen", "slide_target", formats.SLIDE_TARGETS, formats.SLIDE_PREFIX)):
+                (SLIDES, "Präsentationen", "slide_target", formats.SLIDE_TARGETS, formats.SLIDE_PREFIX),
+                (PDF, "PDF-Dateien", "pdf_target", formats.PDF_TARGETS, formats.PDF_PREFIX)):
             keys = list(table)
             if self.settings.get(setting) not in keys:
                 self.settings.set(setting, keys[0])
@@ -369,6 +370,15 @@ class MainWindow(Adw.ApplicationWindow):
         go.add(self.sheet_all_row)
         prefs.add(go)
         self.office_group = go
+
+        gp = Adw.PreferencesGroup(title="PDF und Scans")
+        gp.add(self._combo("Texterkennung (OCR)", ["Automatisch", "Bei jeder PDF", "Nie"],
+                           ["auto", "always", "never"], "pdf_ocr",
+                           "Automatisch = nur Scans ohne Text"))
+        gp.add(self._combo("Sprache der Texterkennung", ["Deutsch und Englisch", "Deutsch", "Englisch"],
+                           ["deu+eng", "deu", "eng"], "pdf_ocr_lang"))
+        prefs.add(gp)
+        self.pdf_ocr_group = gp
 
         g = Adw.PreferencesGroup(title="Dokument")
         g.add(self._switch("Inhaltsverzeichnis", "doc_toc", "Aus den Überschriften erzeugen"))
@@ -483,7 +493,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.gif_row.set_sensitive(key == "gif")
             self.video_note.set_visible(audio_only)
         elif kind == DOC:
-            for cat in (SHEET, SLIDES):
+            for cat in (SHEET, SLIDES, PDF):
                 crow, ckeys, prefix = self.doc_target_rows[cat]
                 ckey = ckeys[crow.get_selected()]
                 cdesc = formats.target_info(DOC, prefix + ckey)[2]
@@ -613,7 +623,9 @@ class MainWindow(Adw.ApplicationWindow):
                 if not kinds:
                     skipped += 1
                     continue
-            kind = current if current in kinds else kinds[0]
+            # PDFs passen in Bilder und Dokumente: im passenden Reiter bleiben, sonst Dokumente
+            fallback = DOC if formats.ext_of(p) == "pdf" and DOC in kinds else kinds[0]
+            kind = current if current in kinds else fallback
             if any(j.path == p for j in self.jobs[kind]):
                 continue
             job = Job(p, kind)
@@ -661,7 +673,7 @@ class MainWindow(Adw.ApplicationWindow):
         for kind in KINDS:
             n = len(self.jobs[kind])
             if n and kind == DOC and hasattr(self, "doc_target_rows"):
-                for cat in (TEXT, SHEET, SLIDES):
+                for cat in (TEXT, SHEET, SLIDES, PDF):
                     c = sum(1 for j in self.jobs[DOC] if formats.doc_category(j.path) == cat)
                     if c:
                         row, keys, prefix = self.doc_target_rows[cat]
@@ -828,6 +840,9 @@ class MainWindow(Adw.ApplicationWindow):
             ("PDF-Programm für Dokumente", t.pdf_engines,
              ", ".join(t.pdf_engines) if t.pdf_engines else "typst, WeasyPrint oder LaTeX"),
             ("LibreOffice", t.lo, t.lo_version or "Office-Layouts, Tabellen, Präsentationen"),
+            ("ocrmypdf + Tesseract", t.ocrmypdf, ("Texterkennung für Scans · Sprachen: " +
+                                                  ", ".join(sorted(t.tess_langs & {"deu", "eng"})))
+             if t.ocrmypdf else "Texterkennung für Scans"),
         ]
         for name, ok, sub in progs:
             g.add(status_row(name, bool(ok), sub))
@@ -835,7 +850,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         sections = [(k, formats.TITLES[k], "") for k in (IMAGE, VIDEO, AUDIO)] + [
             (DOC, "Texte", ""), (DOC, "Tabellen", formats.SHEET_PREFIX),
-            (DOC, "Präsentationen", formats.SLIDE_PREFIX)]
+            (DOC, "Präsentationen", formats.SLIDE_PREFIX), (DOC, "PDF-Dateien", formats.PDF_PREFIX)]
         for kind, title, prefix in sections:
             gk = Adw.PreferencesGroup(title=f"Zielformate {title}")
             for key in formats.target_keys(kind):
@@ -858,7 +873,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         if t.pandoc or t.lo:
             gd = Adw.PreferencesGroup(title="Dokumente lesen")
-            for cat in (TEXT, SHEET, SLIDES):
+            for cat in (TEXT, SHEET, SLIDES, PDF):
                 exts = [e for e in t.doc_input_exts() if formats.doc_category(e) == cat]
                 gd.add(status_row(formats.CATEGORY_TITLES[cat], bool(exts),
                                   ", ".join("." + e for e in exts) if exts else "LibreOffice fehlt"))
@@ -869,7 +884,8 @@ class MainWindow(Adw.ApplicationWindow):
             "Fedora:\n"
             "sudo dnf install ffmpeg-free ImageMagick ImageMagick-heic \\\n"
             "    poppler-utils libheif-tools libjxl-utils pandoc typst \\\n"
-            "    libreoffice-writer libreoffice-calc libreoffice-impress\n\n"
+            "    libreoffice-writer libreoffice-calc libreoffice-impress \\\n"
+            "    libreoffice-pdfimport ocrmypdf tesseract-langpack-deu\n\n"
             "Mit RPM Fusion (H.264 über x264, HEIC schreiben):\n"
             "sudo dnf swap ffmpeg-free ffmpeg --allowerasing\n"
             "sudo dnf install libheif-freeworld"))

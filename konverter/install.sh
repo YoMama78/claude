@@ -28,6 +28,8 @@ if command -v dnf >/dev/null; then
     try_install ImageMagick ImageMagick-heic poppler-utils libheif-tools libjxl-utils pandoc
     # Kontextmenü in Nautilus
     try_install nautilus-python
+    # PDF → Dokument: Texterkennung für Scans (Deutsch und Englisch)
+    try_install ocrmypdf tesseract-langpack-deu tesseract-langpack-eng
     # PDF aus Dokumenten: typst ist klein und schnell, WeasyPrint als Ersatz
     try_install typst
     command -v typst >/dev/null || try_install weasyprint
@@ -35,10 +37,13 @@ if command -v dnf >/dev/null; then
     if ! command -v soffice >/dev/null && ! flatpak info org.libreoffice.LibreOffice >/dev/null 2>&1; then
         try_install libreoffice-writer libreoffice-calc libreoffice-impress
     fi
+    # PDF „Layout wie Original“ braucht den PDF-Import von LibreOffice (beim Flatpak schon dabei)
+    command -v soffice >/dev/null && try_install libreoffice-pdfimport
 elif command -v apt-get >/dev/null; then
     sudo apt-get update
     sudo apt-get install -y python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
-    try_install ffmpeg imagemagick poppler-utils libheif-examples libjxl-tools pandoc weasyprint python3-nautilus
+    try_install ffmpeg imagemagick poppler-utils libheif-examples libjxl-tools pandoc weasyprint python3-nautilus \
+        ocrmypdf tesseract-ocr-deu tesseract-ocr-eng
     if ! command -v soffice >/dev/null && ! flatpak info org.libreoffice.LibreOffice >/dev/null 2>&1; then
         try_install libreoffice-writer libreoffice-calc libreoffice-impress
     fi

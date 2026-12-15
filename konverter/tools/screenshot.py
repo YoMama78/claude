@@ -86,7 +86,11 @@ if not (docs / "Umsatz-2026.xlsx").exists():
     subprocess.run(["soffice", "--headless", "--infilter=CSV:59,34,76,1,,1031", "--convert-to", "xlsx",
                     "--outdir", str(docs), str(csv)], check=True, capture_output=True)
 csv.unlink()
-files["dokumente"] = [md, docs / "Angebot-Musterkunde.docx", docs / "Projektnotizen.odt",
+if not (docs / "Rechnung-2026-117.pdf").exists():
+    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(docs),
+                    str(docs / "Angebot-Musterkunde.docx")], check=True, capture_output=True)
+    (docs / "Angebot-Musterkunde.pdf").rename(docs / "Rechnung-2026-117.pdf")
+files["dokumente"] = [md, docs / "Angebot-Musterkunde.docx", docs / "Rechnung-2026-117.pdf",
                       docs / "Umsatz-2026.xlsx", docs / "Vertriebspräsentation.pptx"]
 
 app = KonverterApp()

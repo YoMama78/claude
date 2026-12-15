@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.Konverter"
 APP_NAME = "Konverter"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 CONFIG_DIR = _xdg_config / "konverter"
@@ -46,6 +46,9 @@ DEFAULTS = {
     "sheet_target": "xlsx",
     "sheet_all": True,           # CSV: jedes Tabellenblatt als eigene Datei
     "slide_target": "pdf",
+    "pdf_target": "docx",
+    "pdf_ocr": "auto",           # auto = nur Scans ohne Text, always = jede PDF (gemischte), never
+    "pdf_ocr_lang": "deu+eng",
 }
 
 

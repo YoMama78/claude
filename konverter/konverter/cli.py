@@ -6,6 +6,8 @@
   konverter --ziel dokument:pdf brief.docx
   konverter --ziel dokument:sheet:xlsx tabelle.ods
   konverter --ziel dokument:slides:png vortrag.pptx
+  konverter --ziel dokument:pdf:docx angebot.pdf
+  konverter --ziel dokument:pdf:ocr scan.pdf
 
 Es gelten die in der App gespeicherten Einstellungen (Qualität, Größe, Speicherort …).
 Fortschritt und Ergebnis erscheinen als Benachrichtigung mit dem Knopf „Im Ordner zeigen“.
@@ -99,6 +101,8 @@ def parse_target(spec):
         setting, value, valid = "sheet_target", key.split(":", 1)[1], formats.SHEET_TARGETS
     elif kind == DOC and key.startswith(formats.SLIDE_PREFIX):
         setting, value, valid = "slide_target", key.split(":", 1)[1], formats.SLIDE_TARGETS
+    elif kind == DOC and key.startswith(formats.PDF_PREFIX):
+        setting, value, valid = "pdf_target", key.split(":", 1)[1], formats.PDF_TARGETS
     else:
         setting = {IMAGE: "image_target", VIDEO: "video_target", AUDIO: "audio_target", DOC: "doc_target"}[kind]
         value, valid = key, formats.target_keys(kind)
@@ -143,7 +147,8 @@ def main(argv):
             j.group = 1
 
     key = next(iter(override.values()))
-    prefix = {"sheet_target": formats.SHEET_PREFIX, "slide_target": formats.SLIDE_PREFIX}.get(
+    prefix = {"sheet_target": formats.SHEET_PREFIX, "slide_target": formats.SLIDE_PREFIX,
+              "pdf_target": formats.PDF_PREFIX}.get(
         next(iter(override)), "")
     if key.startswith(formats.VIDEO_AUDIO_PREFIX):
         target_name = formats.AUDIO_TARGETS[key.split(":", 1)[1]][0] + " (nur Ton)"
