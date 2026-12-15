@@ -7,7 +7,7 @@ umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen m
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.2.0 (Testdateien)
+Stand: Version 1.2.1 (Testdateien)
 
 | Video | Audio |
 |---|---|
@@ -93,6 +93,14 @@ Entfernen: `./uninstall.sh` (mit `--alles` auch die Einstellungen).
 | Kamera-RAW, falls ImageMagick es nicht lesen kann | darktable-cli oder rawtherapee-cli | `darktable` oder `rawtherapee` |
 | Dokumente | Pandoc | `pandoc` |
 | Tabellen, Präsentationen, Office-Layouts, DOC | LibreOffice (auch als Flatpak) | `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress` |
+
+**LibreOffice als Flatpak:** geht auch. Ein natives LibreOffice hat Vorrang, sonst nimmt die App
+`org.libreoffice.LibreOffice` aus Flathub. Sie kopiert jede Datei vorher nach `~/.cache/konverter`,
+damit das Flatpak sie sieht. Dafür braucht es Zugriff auf deinen Persönlichen Ordner – prüfen mit
+`flatpak info --show-permissions org.libreoffice.LibreOffice` (bei `filesystems` muss `host` oder
+`home` stehen), sonst freigeben mit
+`flatpak override --user --filesystem=home org.libreoffice.LibreOffice`.
+Jede Umwandlung startet das Flatpak neu, große Stapel dauern daher etwas länger.
 | PDF aus Dokumenten | typst, WeasyPrint, LaTeX (xelatex, lualatex, pdflatex, tectonic) oder wkhtmltopdf | `typst` oder `weasyprint` |
 
 **PDF aus Dokumenten:** „Automatisch“ nimmt das erste vorhandene Programm in der Reihenfolge
@@ -123,7 +131,7 @@ Für alte Player reicht das; für alles andere ist MP4 bzw. MP3 die bessere Wahl
 python3 tools/selbsttest.py
 ```
 
-Erzeugt Testdateien, wandelt sie in alle Zielformate um und meldet je Format OK, FEHLT
+Erzeugt Testdateien unter `~/.cache/konverter/selbsttest-…`, wandelt sie in alle Zielformate um und meldet je Format OK, FEHLT
 (Werkzeug nicht installiert) oder FEHLER – praktisch, um nach einem Systemupdate zu prüfen,
 ob noch alles geht.
 

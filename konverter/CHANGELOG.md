@@ -2,6 +2,12 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.1] – 2026-12-15
+
+### Behoben
+- Mit LibreOffice als Flatpak schlugen Umwandlungen fehl, wenn die Datei in einem Ordner lag, den das Flatpak nicht sieht (z. B. `/tmp`). Die App kopiert die Datei jetzt vorher in ihren Arbeitsordner `~/.cache/konverter` und gibt bei Fehlern einen Hinweis zur Flatpak-Freigabe.
+- `tools/selbsttest.py` brach mit Flatpak-LibreOffice ab: Die Testdateien liegen jetzt unter `~/.cache/konverter/selbsttest-…` statt in `/tmp`, die DOC-Testdatei entsteht über die App-Engine, und ein Fehler dabei bricht den Test nicht mehr ab. Der Test zeigt außerdem die Versionen von Pandoc und LibreOffice an.
+
 ## [1.2.0] – 2026-12-15
 
 ### Neu

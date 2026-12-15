@@ -15,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from konverter import formats  # noqa: E402
 from konverter.config import DEFAULTS  # noqa: E402
-from konverter.engine import Converter, ConvertError, Job, Tools  # noqa: E402
+from konverter.engine import CACHE_DIR, Converter, ConvertError, Job, Tools  # noqa: E402
 
 
-def make_samples(d: Path, tools: Tools):
+def make_samples(d: Path, tools: Tools, conv: Converter):
     s = {}
     im = tools.im
     if im:
@@ -75,22 +75,32 @@ def make_samples(d: Path, tools: Tools):
         except ImportError:
             pass
         if tools.pandoc:
-            subprocess.run(tools.lo + ["--headless", "--convert-to", "doc", "--outdir", str(d), str(d / "brief.docx")],
-                           check=True, capture_output=True)
-            s["brief.doc"] = formats.DOC
+            # über die Engine, damit Profil und Flatpak-Arbeitsordner genauso laufen wie in der App
+            try:
+                conv._lo_deliver(d / "brief.docx", "doc:MS Word 97", d)
+                s["brief.doc"] = formats.DOC
+            except ConvertError as e:
+                print(f"FEHLER  Testdatei brief.doc mit LibreOffice: {e}\n")
     return s
 
 
 def main():
     tools = Tools()
     conv = Converter(tools)
-    base = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="konverter-test-"))
+    # Standard: unter ~/.cache/konverter statt /tmp – ein Flatpak-LibreOffice sieht /tmp nicht
+    if len(sys.argv) > 1:
+        base = Path(sys.argv[1])
+    else:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        base = Path(tempfile.mkdtemp(prefix="selbsttest-", dir=CACHE_DIR))
     src = base / "quelle"
     out = base / "ziel"
     src.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
-    samples = make_samples(src, tools)
-    print(f"ImageMagick: {tools.im_version or '–'}\nffmpeg: {tools.ffmpeg_version or '–'}\n")
+    samples = make_samples(src, tools, conv)
+    print(f"ImageMagick: {tools.im_version or '–'}\nffmpeg: {tools.ffmpeg_version or '–'}\n"
+          f"Pandoc: {'.'.join(map(str, tools.pandoc_version)) or '–'}\n"
+          f"LibreOffice: {tools.lo_version or '–'}\n")
     failures = 0
 
     def run(name, kind, key, extra=None):

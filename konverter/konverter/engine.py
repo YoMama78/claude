@@ -115,6 +115,7 @@ class Tools:
         # LibreOffice (RPM/DEB oder Flatpak)
         self.lo = None
         self.lo_version = ""
+        self.lo_flatpak = False
         for name in ("soffice", "libreoffice"):
             if w(name):
                 self.lo = [w(name)]
@@ -125,6 +126,7 @@ class Tools:
             if "org.libreoffice.LibreOffice" in apps:
                 self.lo = [w("flatpak"), "run", "org.libreoffice.LibreOffice"]
                 self.lo_version = "LibreOffice (Flatpak)"
+                self.lo_flatpak = True
         if self.pandoc_version and self.pandoc_version < (3, 1, 2) and "typst" in self.pdf_engines:
             self.pdf_engines.remove("typst")  # erst ab Pandoc 3.1.2
         self.heic_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("hevc", "x265")
@@ -647,6 +649,13 @@ class Converter:
         if not self.tools.lo:
             raise ConvertError("LibreOffice fehlt")
         outdir = Path(tempfile.mkdtemp(prefix="lo-", dir=workdir))
+        src = Path(src).resolve()
+        if self.tools.lo_flatpak and not src.is_relative_to(workdir):
+            # Ein Flatpak sieht weder das /tmp des Systems noch jeden Ordner: Quelle in den
+            # Arbeitsordner (~/.cache/konverter) kopieren, der Name bleibt gleich
+            inbox = Path(tempfile.mkdtemp(prefix="eingang-", dir=workdir))
+            shutil.copy2(src, inbox / src.name)
+            src = inbox / src.name
         slot = self._lo_slots.get()
         try:
             profile = CACHE_DIR / f"libreoffice-profil-{slot}"
@@ -654,14 +663,22 @@ class Converter:
                                    "--nologo", "--norestore", "--nodefault", "--nolockcheck"]
             if infilter:
                 cmd += [f"--infilter={infilter}"]
-            cmd += ["--convert-to", filt, "--outdir", str(outdir), str(Path(src).resolve())]
-            self._run(cmd, timeout=600)
+            cmd += ["--convert-to", filt, "--outdir", str(outdir), str(src)]
+            try:
+                self._run(cmd, timeout=600)
+            except ConvertError as e:
+                if self.tools.lo_flatpak:
+                    raise ConvertError(f"{e} – Flatpak-LibreOffice braucht Zugriff auf ~/.cache/konverter: "
+                                       "flatpak override --user --filesystem=home org.libreoffice.LibreOffice") from e
+                raise
         finally:
             self._lo_slots.put(slot)
         files = sorted(p for p in outdir.iterdir() if p.is_file() and p.stat().st_size > 0)
         if not files:
+            hint = (" – beim Flatpak-LibreOffice auch den Dateizugriff prüfen (siehe README)"
+                    if self.tools.lo_flatpak else "")
             raise ConvertError("LibreOffice konnte die Datei nicht umwandeln (beschädigt, mit Passwort "
-                               "geschützt oder Format unbekannt)")
+                               "geschützt oder Format unbekannt)" + hint)
         return files
 
     def _lo_deliver(self, src: Path, filt, out_dir: Path, infilter=None):
