@@ -4,7 +4,7 @@
 Aufruf (am besten mit eigenem HOME, damit nichts Echtes angefasst wird):
   HOME=/tmp/demo-home xvfb-run -a python3 tools/screenshot.py <ausgabeordner> [design] [szene] [andy-css]
 
-Szenen: bilder (Standard), video, audio, leer, werkzeuge
+Szenen: bilder (Standard), video, audio, dokumente, leer, werkzeuge
 """
 
 import os
@@ -69,6 +69,18 @@ files = {
     ],
 }
 
+docs = home / "Dokumente"
+docs.mkdir(parents=True, exist_ok=True)
+md = docs / "Quartalsbericht-Q4.md"
+md.write_text("# Quartalsbericht Q4\n\n## Überblick\n\nGute Zahlen.\n\n| Produkt | Stück |\n|---|---:|\n| A | 12 |\n")
+for name, extra in (("Angebot-Musterkunde.docx", []), ("Projektnotizen.odt", []),
+                    ("Anleitung-Installation.html", ["-s", "--metadata", "pagetitle=Anleitung"])):
+    if not (docs / name).exists():
+        subprocess.run(["pandoc", str(md), "-o", str(docs / name)] + extra, check=True)
+(docs / "Einkaufsliste.txt").write_text("Kartoffeln\nGurken\nZwiebeln\n")
+files["dokumente"] = [md, docs / "Angebot-Musterkunde.docx", docs / "Projektnotizen.odt",
+                      docs / "Anleitung-Installation.html", docs / "Einkaufsliste.txt"]
+
 app = KonverterApp()
 s = app.settings
 s.set("out_mode", "folder")
@@ -76,6 +88,7 @@ s.set("out_dir", str(home / "Bilder" / "Konvertiert"))
 s.set("image_target", "webp")
 s.set("video_target", "mp4")
 s.set("audio_target", "mp3")
+s.set("doc_target", "pdf")
 
 
 def shot(win, name):
@@ -99,7 +112,7 @@ def run():
         prov.load_from_path(andy_css)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     app.activate_action("theme", GLib.Variant("s", design))
-    kind = {"bilder": "image", "video": "video", "audio": "audio"}.get(scene, "image")
+    kind = {"bilder": "image", "video": "video", "audio": "audio", "dokumente": "document"}.get(scene, "image")
     win.stack.set_visible_child_name(kind)
 
     if scene == "leer":

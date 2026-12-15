@@ -9,20 +9,24 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 from . import formats, theme
 from .config import APP_ID, APP_NAME, VERSION
 from .engine import Converter, ConvertError, Job, Tools
-from .formats import AUDIO, IMAGE, VIDEO
+from .engine import PDF_ENGINES
+from .formats import AUDIO, DOC, IMAGE, KINDS, VIDEO
 
-KINDS = (IMAGE, VIDEO, AUDIO)
 MAX_SIZES = [0, 3840, 2560, 1920, 1280, 800, 512, 256]
 HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360]
 QUALITIES = ["high", "medium", "small"]
 BITRATES = [96, 128, 160, 192, 256, 320]
 RATES = [0, 44100, 48000, 96000]
 CHANNELS = [0, 2, 1]
+PAPERS = ["a4", "a5", "letter"]
+TARGET_KEYS = {IMAGE: "image_target", VIDEO: "video_target", AUDIO: "audio_target", DOC: "doc_target"}
 
 FORMAT_HINTS = {
     IMAGE: "PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, SVG und Kamera-RAW (ORF, DNG, CR2, NEF …)",
     VIDEO: "MP4, WebM, MKV, MOV, AVI, GIF, Real Video (RM, RMVB), MPG, FLV, WMV, 3GP …",
     AUDIO: "MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA), WMA …",
+    DOC: "Word (DOCX), OpenDocument (ODT), Markdown, HTML, RTF, EPUB, LaTeX, reStructuredText, "
+         "Org, Typst, Textile, MediaWiki, Jupyter, CSV und reiner Text – umgewandelt mit Pandoc",
 }
 
 
@@ -85,7 +89,7 @@ class FileRow(Adw.ActionRow):
             self.set_subtitle("Wird umgewandelt …" if j.progress is None else f"Wird umgewandelt … {int(j.progress * 100)} %")
             self.state_icon.set_visible(False)
         elif j.state == Job.DONE:
-            sizes = sum(p.stat().st_size for p in j.outputs if p.exists())
+            sizes = sum(p.stat().st_size for p in j.outputs if p.is_file())
             self.set_subtitle(f"→ {j.message} · {formats.human_size(sizes)}")
             self.state_icon.set_from_icon_name("object-select-symbolic")
             self.state_icon.set_tooltip_text("Fertig")
@@ -234,7 +238,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         prefs = Adw.PreferencesPage()
         self.settings_stack.add_named(prefs, kind)
-        {IMAGE: self._image_settings, VIDEO: self._video_settings, AUDIO: self._audio_settings}[kind](prefs)
+        {IMAGE: self._image_settings, VIDEO: self._video_settings, AUDIO: self._audio_settings,
+         DOC: self._doc_settings}[kind](prefs)
 
     # --- Hilfen für Einstellungszeilen ---
     def _combo(self, title, labels, values, key, subtitle=None, on_change=None):
@@ -273,7 +278,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _target_row(self, kind, prefs):
         keys = formats.target_keys(kind)
         labels = [formats.target_info(kind, k)[0] for k in keys]
-        key = {IMAGE: "image_target", VIDEO: "video_target", AUDIO: "audio_target"}[kind]
+        key = TARGET_KEYS[kind]
         if self.settings.get(key) not in keys:
             self.settings.set(key, keys[0])
         row = self._combo("Umwandeln in", labels, keys, key, on_change=lambda: self._on_target_changed(kind))
@@ -291,7 +296,7 @@ class MainWindow(Adw.ApplicationWindow):
                          "JPG, WebP, AVIF, HEIC, JPEG XL – 100 ist bei WebP verlustfrei"))
         g.add(self._combo("Maximale Größe",
                           ["Original"] + [f"{s} px" for s in MAX_SIZES[1:]],
-                          MAX_SIZES, "image_max", "Längste Seite – nur verkleinern, nie vergrößern"))
+                          MAX_SIZES, "image_max", "Längste Seite, nur verkleinern"))
         g.add(self._switch("Metadaten entfernen", "image_strip", "EXIF, GPS-Position, Kameradaten"))
         prefs.add(g)
         g2 = Adw.PreferencesGroup(title="PDF")
@@ -336,6 +341,63 @@ class MainWindow(Adw.ApplicationWindow):
         g.add(self.channel_row)
         prefs.add(g)
 
+    def _doc_settings(self, prefs):
+        self._target_row(DOC, prefs)
+        g = Adw.PreferencesGroup(title="Dokument")
+        g.add(self._switch("Inhaltsverzeichnis", "doc_toc", "Aus den Überschriften erzeugen"))
+        g.add(self._switch("Überschriften nummerieren", "doc_number", "1, 1.1, 1.2 …"))
+        prefs.add(g)
+
+        g2 = Adw.PreferencesGroup(title="Formatvorlage",
+                                  description="Schriften, Farben und Absatzformate aus einer eigenen Datei "
+                                              "übernehmen – für Word, ODT und PowerPoint.")
+        self.ref_row = Adw.ActionRow(title="Vorlage", activatable=True, use_markup=False)
+        self.ref_clear = Gtk.Button(icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER,
+                                    tooltip_text="Keine Vorlage verwenden")
+        self.ref_clear.add_css_class("flat")
+        self.ref_clear.connect("clicked", lambda *_: (self.settings.set("doc_reference", ""),
+                                                       self._update_ref_row()))
+        self.ref_row.add_suffix(self.ref_clear)
+        self.ref_row.add_suffix(Gtk.Image.new_from_icon_name("document-open-symbolic"))
+        self.ref_row.connect("activated", lambda *_: self._choose_reference())
+        g2.add(self.ref_row)
+        prefs.add(g2)
+        self.ref_group = g2
+
+        g3 = Adw.PreferencesGroup(title="PDF")
+        self.engine_row = self._combo("PDF-Programm", ["Automatisch"] + PDF_ENGINES, ["auto"] + PDF_ENGINES,
+                                      "doc_pdf_engine", on_change=lambda: self._on_target_changed(DOC))
+        g3.add(self.engine_row)
+        g3.add(self._combo("Papierformat", ["A4", "A5", "US Letter"], PAPERS, "doc_paper"))
+        prefs.add(g3)
+        self.pdf_group = g3
+        self._update_ref_row()
+
+    def _update_ref_row(self):
+        ref = self.settings.get("doc_reference")
+        self.ref_row.set_subtitle(Path(ref).name if ref else "Keine – Pandoc-Standard")
+        self.ref_clear.set_visible(bool(ref))
+
+    def _choose_reference(self):
+        dlg = Gtk.FileDialog(title="Formatvorlage wählen", modal=True)
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        f = Gtk.FileFilter(name="Word, ODT, PowerPoint")
+        for e in ("docx", "dotx", "odt", "ott", "pptx", "potx"):
+            f.add_suffix(e)
+        filters.append(f)
+        dlg.set_filters(filters)
+
+        def done(d, res):
+            try:
+                file = d.open_finish(res)
+            except GLib.Error:
+                return
+            if file and file.get_path():
+                self.settings.set("doc_reference", file.get_path())
+                self._update_ref_row()
+                self._on_target_changed(DOC)
+        dlg.open(self, None, done)
+
     def _build_output_group(self):
         g = Adw.PreferencesGroup(title="Speichern")
         mode = self._combo("Speicherort", ["Neben der Originaldatei", "In einem Ordner"], ["same", "folder"],
@@ -376,7 +438,9 @@ class MainWindow(Adw.ApplicationWindow):
         desc = formats.target_info(kind, key)[2]
         row.remove_css_class("missing")
         if self.tools:
-            ok, hint = (self.tools.image_target_ok(key) if kind == IMAGE else self.tools.av_target_ok(kind, key))
+            ok, hint = self.tools.target_ok(kind, key)
+            if ok and kind == DOC and key == "pdf":
+                desc = f"{desc} · mit {self.tools.pdf_engine(self.settings.get('doc_pdf_engine'))}"
             if not ok:
                 desc = f"Nicht verfügbar: {hint}"
                 row.add_css_class("missing")
@@ -391,6 +455,17 @@ class MainWindow(Adw.ApplicationWindow):
             noaudio.set_sensitive(not audio_only and key != "gif")
             self.gif_row.set_sensitive(key == "gif")
             self.video_note.set_visible(audio_only)
+        elif kind == DOC:
+            self.pdf_group.set_sensitive(key == "pdf")
+            self.ref_group.set_sensitive(key in ("docx", "odt", "pptx"))
+            want = self.settings.get("doc_pdf_engine")
+            if self.tools and want != "auto" and want not in self.tools.pdf_engines:
+                self.engine_row.set_subtitle(f"{want} ist nicht installiert – nehme "
+                                             f"{self.tools.pdf_engine() or 'keins'}")
+                self.engine_row.add_css_class("missing")
+            else:
+                self.engine_row.set_subtitle("")
+                self.engine_row.remove_css_class("missing")
         elif kind == AUDIO:
             self.bitrate_row.set_sensitive(key not in formats.LOSSLESS_AUDIO and key != "ra")
             self.rate_row.set_sensitive(key != "ra")
@@ -493,6 +568,11 @@ class MainWindow(Adw.ApplicationWindow):
             if not kinds:
                 skipped += 1
                 continue
+            if self.tools and DOC in kinds and not self.tools.doc_can_read(formats.ext_of(p)):
+                kinds.remove(DOC)
+                if not kinds:
+                    skipped += 1
+                    continue
             kind = current if current in kinds else kinds[0]
             if any(j.path == p for j in self.jobs[kind]):
                 continue
@@ -704,6 +784,10 @@ class MainWindow(Adw.ApplicationWindow):
             ("libjxl (cjxl, djxl)", t.cjxl or t.djxl, "JPEG XL, falls ImageMagick es nicht kann"),
             ("darktable-cli / rawtherapee-cli", t.darktable or t.rawtherapee,
              "Kamera-RAW, falls ImageMagick es nicht lesen kann"),
+            ("Pandoc", t.pandoc, ("Version " + ".".join(map(str, t.pandoc_version))) if t.pandoc_version
+             else "Dokumente"),
+            ("PDF-Programm für Dokumente", t.pdf_engines,
+             ", ".join(t.pdf_engines) if t.pdf_engines else "typst, WeasyPrint oder LaTeX"),
         ]
         for name, ok, sub in progs:
             g.add(status_row(name, bool(ok), sub))
@@ -714,7 +798,7 @@ class MainWindow(Adw.ApplicationWindow):
             for key in formats.target_keys(kind):
                 if key.startswith(formats.VIDEO_AUDIO_PREFIX):
                     continue
-                ok, how = t.image_target_ok(key) if kind == IMAGE else t.av_target_ok(kind, key)
+                ok, how = t.target_ok(kind, key)
                 gk.add(status_row(formats.target_info(kind, key)[0], ok, how))
             page.add(gk)
 
@@ -727,11 +811,16 @@ class MainWindow(Adw.ApplicationWindow):
             gr.add(status_row(name, ok, how))
         page.add(gr)
 
+        if t.pandoc:
+            gd = Adw.PreferencesGroup(title="Dokumente lesen")
+            gd.add(status_row("Pandoc liest", True, ", ".join("." + e for e in t.doc_input_exts())))
+            page.add(gd)
+
         gi_ = Adw.PreferencesGroup(title="Nachinstallieren")
         hint = Gtk.Label(selectable=True, wrap=True, xalign=0, label=(
             "Fedora:\n"
             "sudo dnf install ffmpeg-free ImageMagick ImageMagick-heic \\\n"
-            "    poppler-utils libheif-tools libjxl-utils\n\n"
+            "    poppler-utils libheif-tools libjxl-utils pandoc typst\n\n"
             "Mit RPM Fusion (H.264 über x264, HEIC schreiben):\n"
             "sudo dnf swap ffmpeg-free ffmpeg --allowerasing\n"
             "sudo dnf install libheif-freeworld"))
@@ -744,7 +833,8 @@ class MainWindow(Adw.ApplicationWindow):
         about = Adw.AboutDialog(
             application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
             developer_name="Andreas Rohr", copyright="© 2026 Andreas Rohr",
-            comments="Bilder, Videos und Audiodateien umwandeln – mit ffmpeg, ImageMagick, poppler, libheif und libjxl.",
+            comments="Bilder, Videos, Audiodateien und Dokumente umwandeln – mit ffmpeg, ImageMagick, "
+                     "Pandoc, poppler, libheif und libjxl.",
             license_type=Gtk.License.GPL_3_0,
         )
         about.present(self)
@@ -756,7 +846,7 @@ class MainWindow(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
         for keys, what in (("Strg+O", "Dateien hinzufügen"), ("Strg+Eingabe", "Umwandeln"),
-                           ("Alt+1 / 2 / 3", "Reiter Bilder, Video, Audio"), ("F9", "Einstellungen ein/aus"),
+                           ("Alt+1 / 2 / 3 / 4", "Reiter Bilder, Video, Audio, Dokumente"), ("F9", "Einstellungen ein/aus"),
                            ("Strg+Umschalt+Rücktaste", "Liste leeren"), ("Strg+Q", "Beenden")):
             row = Adw.ActionRow(title=what)
             lbl = Gtk.Label(label=keys)

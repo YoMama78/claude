@@ -1,17 +1,19 @@
 # Konverter
 
-GTK4/libadwaita-App für GNOME, mit der du **Bilder, Videos und Audiodateien** in andere Formate
+GTK4/libadwaita-App für GNOME, mit der du **Bilder, Videos, Audiodateien und Dokumente** in andere Formate
 umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen mit“.
 
 ![Bilder umwandeln im Design Gruvbox](screenshots/bilder.png)
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.0.0 (Testdateien)
+Stand: Version 1.1.0 (Testdateien)
 
-| Video | Audio | Werkzeuge und Formate |
-|---|---|---|
-| ![Video](screenshots/video.png) | ![Audio](screenshots/audio.png) | ![Werkzeuge](screenshots/werkzeuge.png) |
+| Video | Audio |
+|---|---|
+| ![Video](screenshots/video.png) | ![Audio](screenshots/audio.png) |
+| **Dokumente** | **Werkzeuge und Formate** |
+| ![Dokumente](screenshots/dokumente.png) | ![Werkzeuge](screenshots/werkzeuge.png) |
 
 ## Formate
 
@@ -20,14 +22,16 @@ Stand: Version 1.0.0 (Testdateien)
 | **Bilder** | PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, SVG, Kamera-RAW (ORF, DNG, CR2, CR3, NEF, ARW, RW2, RAF, PEF, SRW) | PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF |
 | **Video** | MP4, WebM, MKV, MOV, AVI, GIF, Real Video (RM, RMVB), MPG, TS, FLV, WMV, 3GP, OGV, VOB | MP4, WebM, MKV, MOV, AVI, GIF, Real Video – und **nur den Ton** als MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF oder Real Audio |
 | **Audio** | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio (RA, RM), WMA, APE, MKA, AC3, AMR, WV | MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio |
+| **Dokumente** (Pandoc) | Word (DOCX), ODT, RTF, EPUB, Markdown, reiner Text, HTML, LaTeX, reStructuredText, Org, Typst, Textile, MediaWiki, DokuWiki, DocBook, Jupyter (IPYNB), FB2, OPML, CSV/TSV, man; mit neuerem Pandoc auch AsciiDoc, PowerPoint und Excel | Word (DOCX), ODT, PDF, HTML, EPUB, Markdown (GitHub), RTF, reiner Text, LaTeX, Typst, reStructuredText, AsciiDoc, Org, MediaWiki, PowerPoint (PPTX) |
 
 Welche Formate auf deinem Rechner gehen, zeigt **Menü → Werkzeuge und Formate**. Fehlt etwas,
 steht das Zielformat in den Einstellungen gelb mit Hinweis, welches Paket nötig ist.
 
 ## Funktionen
 
-- Drei Reiter **Bilder**, **Video** und **Audio** – Dateien landen automatisch im passenden Reiter,
-  auch ganze Ordner. „Umwandeln“ bearbeitet alle drei Reiter mit ihren jeweiligen Einstellungen.
+- Vier Reiter **Bilder**, **Video**, **Audio** und **Dokumente** – Dateien landen automatisch im
+  passenden Reiter, auch ganze Ordner. „Umwandeln“ bearbeitet alle Reiter mit ihren jeweiligen
+  Einstellungen.
 - **Bilder:** Qualität, maximale Größe (nur verkleinern), Metadaten entfernen; Fotos werden
   automatisch richtig gedreht. Mehrere Bilder lassen sich zu **einer PDF** zusammenfassen,
   PDFs werden seitenweise zu Bildern (Auflösung in dpi einstellbar). Animierte GIFs bleiben als
@@ -35,6 +39,12 @@ steht das Zielformat in den Einstellungen gelb mit Hinweis, welches Paket nötig
 - **Video:** Qualität (Hoch/Mittel/Klein), Auflösung bis 360p, Ton entfernen, GIF mit wählbarer
   Bildrate und eigener Farbpalette (sauberer als Standard-GIFs), Tonspur herauslösen.
 - **Audio:** Bitrate, Abtastrate, Mono/Stereo.
+- **Dokumente:** Inhaltsverzeichnis, nummerierte Überschriften, eigene **Formatvorlage** für
+  Word, ODT und PowerPoint (Schriften und Absatzformate aus einer Datei von dir), PDF mit
+  wählbarem PDF-Programm und Papierformat (A4, A5, US Letter). Bilder in Markdown, HTML und
+  Co. werden mitgenommen; wandelst du Word, ODT oder EPUB in ein Textformat um, landen die
+  Bilder in einem Ordner `name-medien` neben dem Ergebnis. Welche Endungen deine
+  Pandoc-Version lesen kann, zeigt der Dialog „Werkzeuge und Formate“.
 - Fortschrittsanzeige je Datei, mehrere Umwandlungen gleichzeitig, jederzeit abbrechen.
 - Speichern neben der Originaldatei oder in einem Ordner deiner Wahl. Vorhandene Dateien werden
   **nie überschrieben** – es entsteht dann `name-1.webp` usw.
@@ -53,6 +63,7 @@ cd ~/Projects/konverter
 ```
 
 Das Skript installiert GTK4, libadwaita und PyGObject sowie die Umwandlungsprogramme
+inklusive Pandoc und typst (bzw. WeasyPrint) für PDFs
 (Fedora: `dnf`, Ubuntu/Debian: `apt`). Ein schon vorhandenes ffmpeg – etwa aus RPM Fusion –
 bleibt unangetastet. Danach startest du die App über die Aktivitäten-Übersicht, mit
 `konverter` oder im Dateimanager über **Öffnen mit → Konverter**.
@@ -69,6 +80,13 @@ Entfernen: `./uninstall.sh` (mit `--alles` auch die Einstellungen).
 | HEIC/AVIF, falls ImageMagick es nicht kann | heif-enc, heif-dec | `libheif-tools` |
 | JPEG XL, falls ImageMagick es nicht kann | cjxl, djxl | `libjxl-utils` |
 | Kamera-RAW, falls ImageMagick es nicht lesen kann | darktable-cli oder rawtherapee-cli | `darktable` oder `rawtherapee` |
+| Dokumente | Pandoc | `pandoc` |
+| PDF aus Dokumenten | typst, WeasyPrint, LaTeX (xelatex, lualatex, pdflatex, tectonic) oder wkhtmltopdf | `typst` oder `weasyprint` |
+
+**PDF aus Dokumenten:** „Automatisch“ nimmt das erste vorhandene Programm in der Reihenfolge
+typst → WeasyPrint → xelatex → lualatex → tectonic → pdflatex → wkhtmltopdf. typst und
+WeasyPrint sind klein und schnell. LaTeX liefert den schönsten Textsatz, braucht aber viel Platz
+(Fedora: `texlive-scheme-basic` plus `texlive-collection-latexrecommended`).
 
 **Tipp für Fedora:** `ffmpeg-free` hat aus Patentgründen kein x264. Die App nimmt dann
 automatisch OpenH264 bzw. MPEG-4. Für die beste H.264-Qualität und volle Unterstützung von
@@ -106,12 +124,12 @@ konverter/
 ├── data/                     Menüeintrag (.desktop) mit „Öffnen mit“-Dateitypen
 ├── screenshots/              Bilder für diese README
 ├── tools/
-│   ├── selbsttest.py         alle Umwandlungen ohne Oberfläche prüfen
+│   ├── selbsttest.py         alle Umwandlungen ohne Oberfläche prüfen (auch jedes PDF-Programm)
 │   └── screenshot.py         Screenshots mit Testdateien aufnehmen
 └── konverter/                Programm
     ├── main.py               App, Design-Aktion, „Öffnen mit“
     ├── window.py             Fenster, Dateiliste, Einstellungen, Dialoge
-    ├── engine.py             Umwandlung über ffmpeg, ImageMagick, poppler, libheif, libjxl
+    ├── engine.py             Umwandlung über ffmpeg, ImageMagick, Pandoc, poppler, libheif, libjxl
     ├── formats.py            bekannte Endungen und Zielformate
     ├── config.py             Version und gespeicherte Einstellungen
     ├── theme.py, styles.py   Designs Hell, Dunkel, Gruvbox und App-Stile

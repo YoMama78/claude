@@ -2,6 +2,19 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-15
+
+### Neu
+- Reiter **Dokumente** auf Basis von Pandoc: Word (DOCX), ODT, PDF, HTML, EPUB, Markdown, RTF, reiner Text, LaTeX, Typst, reStructuredText, AsciiDoc, Org, MediaWiki und PowerPoint schreiben; liest u. a. DOCX, ODT, RTF, EPUB, Markdown, TXT, HTML, LaTeX, Org, Jupyter und CSV – je nachdem, was die installierte Pandoc-Version kann.
+- Einstellungen für Dokumente: Inhaltsverzeichnis, nummerierte Überschriften, eigene Formatvorlage für Word/ODT/PowerPoint, PDF-Programm (typst, WeasyPrint, LaTeX, wkhtmltopdf oder automatisch) und Papierformat.
+- Bilder aus Word, ODT und EPUB landen beim Umwandeln in Textformate in einem Ordner `name-medien` neben dem Ergebnis; in PDFs und HTML-Dateien werden Bilder eingebettet.
+- Dialog „Werkzeuge und Formate“ zeigt Pandoc, die gefundenen PDF-Programme und alle lesbaren Dokument-Endungen.
+- Tastenkürzel Alt+4 für den neuen Reiter; „Öffnen mit“ kennt jetzt auch Dokumente.
+- Installationsskript installiert Pandoc und typst bzw. WeasyPrint mit.
+
+### Geändert
+- Kürzere Beschriftung bei „Maximale Größe“, damit die Auswahl nicht abgeschnitten wird.
+
 ## [1.0.0] – 2026-12-15
 
 ### Neu

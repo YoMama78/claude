@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.Konverter"
 APP_NAME = "Konverter"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 CONFIG_DIR = _xdg_config / "konverter"
@@ -35,6 +35,13 @@ DEFAULTS = {
     "audio_bitrate": 192,
     "audio_rate": 0,             # 0 = Original
     "audio_channels": 0,         # 0 = Original, 1 = Mono, 2 = Stereo
+    # Dokumente (Pandoc)
+    "doc_target": "docx",
+    "doc_toc": False,            # Inhaltsverzeichnis
+    "doc_number": False,         # Überschriften nummerieren
+    "doc_reference": "",         # Formatvorlage für DOCX/ODT/PPTX
+    "doc_pdf_engine": "auto",
+    "doc_paper": "a4",
 }
 
 

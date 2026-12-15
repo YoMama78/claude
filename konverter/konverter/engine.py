@@ -1,5 +1,6 @@
 """Die eigentliche Umwandlung.
 
+Dokumente laufen über Pandoc (PDF über typst, WeasyPrint, LaTeX oder wkhtmltopdf).
 Bilder laufen über ImageMagick (magick bzw. convert), PDF-Seiten über pdftoppm (poppler),
 HEIC/AVIF und JPEG XL bei Bedarf über libheif (heif-enc/heif-dec) und libjxl (cjxl/djxl),
 Kamera-RAW notfalls über darktable-cli oder rawtherapee-cli. Video und Audio laufen über ffmpeg.
@@ -16,8 +17,13 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .formats import (AUDIO, IMAGE, RAW_EXT, VIDEO, VIDEO_AUDIO_PREFIX, ext_of,
-                      target_info)
+from .formats import (AUDIO, DOC, DOC_READERS, DOC_TARGETS, IMAGE, RAW_EXT, VIDEO,
+                      VIDEO_AUDIO_PREFIX, ext_of, target_info)
+
+# PDF-Programme für Pandoc in der Reihenfolge, in der „Automatisch“ sie probiert
+PDF_ENGINES = ["typst", "weasyprint", "xelatex", "lualatex", "tectonic", "pdflatex", "wkhtmltopdf"]
+LATEX_ENGINES = {"xelatex", "lualatex", "tectonic", "pdflatex"}
+HTML_ENGINES = {"weasyprint", "wkhtmltopdf"}
 
 
 class ConvertError(Exception):
@@ -77,6 +83,21 @@ class Tools:
                 if len(parts) >= 2 and len(parts[0]) == 6 and parts[0][0] in "VAS":
                     self.encoders.add(parts[1])
             self.ffmpeg_version = _first_line(_run_quiet([self.ffmpeg, "-hide_banner", "-version"]))
+        # Pandoc
+        self.pandoc = w("pandoc")
+        self.pandoc_version = ()
+        self.pandoc_readers = set()
+        self.pandoc_writers = set()
+        if self.pandoc:
+            first = _first_line(_run_quiet([self.pandoc, "--version"]))
+            m = re.search(r"(\d+(?:\.\d+)*)", first)
+            if m:
+                self.pandoc_version = tuple(int(x) for x in m.group(1).split("."))
+            self.pandoc_readers = set(_run_quiet([self.pandoc, "--list-input-formats"]).split())
+            self.pandoc_writers = set(_run_quiet([self.pandoc, "--list-output-formats"]).split())
+        self.pdf_engines = [e for e in PDF_ENGINES if w(e)]
+        if self.pandoc_version and self.pandoc_version < (3, 1, 2) and "typst" in self.pdf_engines:
+            self.pdf_engines.remove("typst")  # erst ab Pandoc 3.1.2
         self.heic_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("hevc", "x265")
         self.avif_heif_enc_ok = bool(self.heif_enc) and self._heif_enc_has("aom", "av1", "svt", "rav1e")
 
@@ -119,6 +140,37 @@ class Tools:
             "pdf": "PDF-Ausgabe in ImageMagick fehlt",
         }.get(target, "ImageMagick kann dieses Format nicht schreiben")
         return False, hint
+
+    def target_ok(self, kind, target):
+        if kind == IMAGE:
+            return self.image_target_ok(target)
+        if kind == DOC:
+            return self.doc_target_ok(target)
+        return self.av_target_ok(kind, target)
+
+    def doc_can_read(self, ext):
+        return DOC_READERS.get(ext) in self.pandoc_readers
+
+    def doc_input_exts(self):
+        return sorted(e for e in DOC_READERS if self.doc_can_read(e))
+
+    def pdf_engine(self, wanted="auto"):
+        if wanted in self.pdf_engines:
+            return wanted
+        return self.pdf_engines[0] if self.pdf_engines else None
+
+    def doc_target_ok(self, target):
+        if not self.pandoc:
+            return False, "Pandoc fehlt (Paket pandoc)"
+        if target == "pdf":
+            eng = self.pdf_engine()
+            if not eng:
+                return False, "Für PDF fehlt typst, WeasyPrint oder LaTeX"
+            return True, f"Pandoc + {eng}"
+        writer = DOC_TARGETS[target][3]
+        if writer not in self.pandoc_writers:
+            return False, f"Pandoc {'.'.join(map(str, self.pandoc_version))} kann {writer} nicht schreiben"
+        return True, "Pandoc"
 
     def av_target_ok(self, kind, target):
         if not self.ffmpeg:
@@ -201,13 +253,13 @@ class Converter:
         if self._cancel.is_set():
             raise Cancelled()
 
-    def _run(self, cmd, on_line=None):
+    def _run(self, cmd, on_line=None, cwd=None):
         """Startet ein Programm; Fehlerausgabe landet für die Meldung in einer Datei."""
         self._check()
         with tempfile.TemporaryFile(mode="w+") as err:
             try:
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE if on_line else subprocess.DEVNULL,
-                                        stderr=err, stdin=subprocess.DEVNULL, text=True)
+                                        stderr=err, stdin=subprocess.DEVNULL, text=True, cwd=cwd)
             except OSError as e:
                 raise ConvertError(f"{Path(cmd[0]).name} lässt sich nicht starten: {e}") from e
             with self._lock:
@@ -252,6 +304,8 @@ class Converter:
                     outs = self.images_to_pdf([j.path for j in unit], opts, out_dir)
                 elif first.kind == IMAGE:
                     outs = self.convert_image(first.path, opts, out_dir)
+                elif first.kind == DOC:
+                    outs = self.convert_doc(first.path, opts, out_dir)
                 else:
                     def prog(f, _j=first):
                         _j.progress = f
@@ -259,7 +313,7 @@ class Converter:
                     outs = self.convert_av(first.path, first.kind, opts, out_dir, prog)
                 for j in unit:
                     j.state, j.outputs, j.progress = Job.DONE, outs, 1.0
-                    j.message = ", ".join(p.name for p in outs[:3]) + (" …" if len(outs) > 3 else "")
+                    j.message = ", ".join(p.name + ("/" if p.is_dir() else "") for p in outs[:3]) + (" …" if len(outs) > 3 else "")
             except Cancelled:
                 for j in unit:
                     j.state, j.message = Job.CANCELLED, "Abgebrochen"
@@ -435,6 +489,93 @@ class Converter:
         return [out]
 
     # -----------------------------------------------------------------------
+    # Dokumente (Pandoc)
+    # -----------------------------------------------------------------------
+
+    def convert_doc(self, src: Path, o, out_dir: Path):
+        t = self.tools
+        target = o["doc_target"]
+        ok, hint = t.doc_target_ok(target)
+        if not ok:
+            raise ConvertError(hint)
+        e = ext_of(src)
+        reader = DOC_READERS.get(e)
+        if not t.doc_can_read(e):
+            raise ConvertError(f"Diese Pandoc-Version kann .{e} nicht lesen")
+        name, oext, _desc, writer = DOC_TARGETS[target]
+        if e == oext:
+            raise ConvertError(f"Die Datei ist schon im Format {name}")
+        out = unique_path(out_dir, src.stem, oext)
+        src = src.resolve()
+
+        cmd = [t.pandoc, "-f", reader, str(src), "-o", str(out), "--standalone",
+               "--resource-path", f"{src.parent}{os.pathsep}."]
+        if target != "pdf":
+            cmd += ["-t", writer]
+        if o.get("doc_toc"):
+            cmd += ["--toc"]
+        if o.get("doc_number"):
+            cmd += ["--number-sections"]
+        if target in ("html", "epub"):
+            cmd += ["--metadata", f"pagetitle={src.stem}"]
+        if target == "html":
+            cmd += ["--embed-resources"] if t.pandoc_version >= (3,) else ["--self-contained"]
+        ref = o.get("doc_reference") or ""
+        if target in ("docx", "odt", "pptx") and ref and ext_of(ref) == target and Path(ref).is_file():
+            cmd += ["--reference-doc", ref]
+        # Bilder aus Word, ODT, EPUB … in Textformate: in einen Ordner neben das Ergebnis
+        media = None
+        if reader in ("docx", "odt", "epub", "pptx", "ipynb") and target in (
+                "md", "rst", "adoc", "org", "wiki", "tex", "typ", "txt"):
+            media = out_dir / f"{out.stem}-medien"
+            cmd += ["--extract-media", media.name]
+
+        with tempfile.TemporaryDirectory(prefix="konverter-") as tmpd:
+            if target == "pdf":
+                cmd += self._pdf_args(o, Path(tmpd))
+                if reader in ("docx", "odt", "epub", "pptx", "ipynb"):
+                    # Bilder aus der Quelldatei für das PDF-Programm bereitlegen
+                    cmd += ["--extract-media", str(Path(tmpd) / "medien")]
+            try:
+                # Relative Bildpfade gelten ab dem Ordner der Quelle; beim Herauslösen von Bildern
+                # ab dem Zielordner, damit die Verweise im Ergebnis relativ bleiben
+                self._run(cmd, cwd=str(out_dir if media else src.parent))
+            except (ConvertError, Cancelled) as err:
+                _remove(out)
+                if isinstance(err, ConvertError) and ".sty' not found" in str(err):
+                    raise ConvertError("Für PDF über LaTeX fehlen Pakete (Fedora: texlive-collection-latexrecommended) – "
+                                       "oder typst bzw. WeasyPrint installieren") from err
+                raise
+        _check_written([out])
+        return [out] + ([media] if media and media.is_dir() else [])
+
+    def _pdf_args(self, o, tmp: Path):
+        eng = self.tools.pdf_engine(o.get("doc_pdf_engine", "auto"))
+        paper = o.get("doc_paper", "a4")
+        args = [f"--pdf-engine={eng}", "-V", "lang=de-DE"]
+        if eng in LATEX_ENGINES:
+            args += ["-V", f"papersize={paper}", "-V", "geometry:margin=2.5cm"]
+        elif eng == "typst":
+            args += ["-V", f"papersize={paper}"]
+        elif eng in HTML_ENGINES:
+            size = {"a4": "A4", "a5": "A5", "letter": "Letter"}.get(paper, "A4")
+            css = tmp / "druck.css"
+            css.write_text(
+                f"@page {{ size: {size}; margin: 2cm; }}\n"
+                "body { font-family: 'Cantarell', 'DejaVu Sans', sans-serif; font-size: 11pt; line-height: 1.45;"
+                " max-width: none; margin: 0; padding: 0; }\n"
+                "h1, h2, h3 { line-height: 1.2; } pre, code { font-size: 9.5pt; }\n"
+                "table { border-collapse: collapse; } th, td { border: 1px solid #999; padding: 3px 6px; }\n"
+                "img { max-width: 100%; }\n")
+            # Bilder in die Zwischen-HTML einbetten, sonst findet das PDF-Programm sie nicht
+            embed = "--embed-resources" if self.tools.pandoc_version >= (3,) else "--self-contained"
+            args += ["--css", str(css), embed]
+            if eng == "wkhtmltopdf":
+                args += ["--pdf-engine-opt=--page-size", f"--pdf-engine-opt={size}",
+                         "--pdf-engine-opt=--enable-local-file-access"]
+        return args
+
+    # -----------------------------------------------------------------------
     # Video und Audio
     # -----------------------------------------------------------------------
 
@@ -590,6 +731,8 @@ def _remove(p: Path):
 
 def _check_written(paths):
     for p in paths:
+        if p.is_dir():
+            continue
         if not p.exists() or p.stat().st_size == 0:
             _remove(p)
             raise ConvertError("Es wurde keine Datei geschrieben")

@@ -25,11 +25,14 @@ if command -v dnf >/dev/null; then
     sudo dnf install -y python3 python3-gobject gtk4 libadwaita
     # ffmpeg: vorhandenes ffmpeg (auch aus RPM Fusion) nicht ersetzen
     command -v ffmpeg >/dev/null || try_install ffmpeg-free
-    try_install ImageMagick ImageMagick-heic poppler-utils libheif-tools libjxl-utils
+    try_install ImageMagick ImageMagick-heic poppler-utils libheif-tools libjxl-utils pandoc
+    # PDF aus Dokumenten: typst ist klein und schnell, WeasyPrint als Ersatz
+    try_install typst
+    command -v typst >/dev/null || try_install weasyprint
 elif command -v apt-get >/dev/null; then
     sudo apt-get update
     sudo apt-get install -y python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
-    try_install ffmpeg imagemagick poppler-utils libheif-examples libjxl-tools
+    try_install ffmpeg imagemagick poppler-utils libheif-examples libjxl-tools pandoc weasyprint
 else
     echo "Unbekannte Distribution – bitte PyGObject, GTK4, libadwaita, ffmpeg und ImageMagick selbst installieren."
 fi

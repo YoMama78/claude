@@ -42,6 +42,19 @@ def make_samples(d: Path, tools: Tools):
                              str(d / "ton.wav")], check=True)
         s["clip.mp4"] = formats.VIDEO
         s["ton.wav"] = formats.AUDIO
+    if tools.pandoc:
+        md = d / "bericht.md"
+        md.write_text(
+            "---\ntitle: Quartalsbericht\nauthor: Andy\n---\n\n"
+            "# Überblick\n\nGrüße aus Berlin – mit *Umlauten*, **Fettdruck** und `Code`.\n\n"
+            "## Zahlen\n\n| Produkt | Stück |\n|---|---:|\n| exone | 12 |\n| Calmo | 7 |\n\n"
+            "- Punkt eins\n- Punkt zwei\n\n![Ein Bild](bild.png)\n\n## Fazit\n\nAlles gut.\n")
+        s["bericht.md"] = formats.DOC
+        subprocess.run([tools.pandoc, str(md), "-o", str(d / "brief.docx")], check=True, cwd=d)
+        subprocess.run([tools.pandoc, str(md), "-s", "-o", str(d / "seite.html"),
+                        "--metadata", "pagetitle=Seite"], check=True, cwd=d)
+        s["brief.docx"] = formats.DOC
+        s["seite.html"] = formats.DOC
     return s
 
 
@@ -61,9 +74,9 @@ def main():
         nonlocal failures
         o = dict(DEFAULTS)
         o.update(extra or {})
-        o["image_target" if kind == formats.IMAGE else "video_target" if kind == formats.VIDEO
-          else "audio_target"] = key
-        ok, hint = (tools.image_target_ok(key) if kind == formats.IMAGE else tools.av_target_ok(kind, key))
+        o[{formats.IMAGE: "image_target", formats.VIDEO: "video_target", formats.AUDIO: "audio_target",
+           formats.DOC: "doc_target"}[kind]] = key
+        ok, hint = tools.target_ok(kind, key)
         label = f"{name:10} → {formats.target_info(kind, key)[0]:16}"
         if not ok:
             print(f"FEHLT   {label} {hint}")
@@ -71,9 +84,11 @@ def main():
         try:
             if kind == formats.IMAGE:
                 outs = conv.convert_image(src / name, o, out)
+            elif kind == formats.DOC:
+                outs = conv.convert_doc(src / name, o, out)
             else:
                 outs = conv.convert_av(src / name, kind, o, out)
-            print(f"OK      {label} {', '.join(f'{p.name} ({p.stat().st_size} B)' for p in outs)}")
+            print(f"OK      {label} {', '.join(f'{p.name} ({p.stat().st_size} B)' if p.is_file() else p.name + '/' for p in outs)}")
         except ConvertError as e:
             failures += 1
             print(f"FEHLER  {label} {e}")
@@ -84,6 +99,10 @@ def main():
             keys = ["webp", "png", "gif"]
         if name == "zwei.pdf":
             keys = ["png", "jpg", "tiff"]
+        if name == "brief.docx":
+            keys = ["md", "odt", "pdf", "html"]
+        if name == "seite.html":
+            keys = ["docx", "md", "pdf"]
         for key in keys:
             if formats.ext_of(name) == key:
                 continue
@@ -91,6 +110,11 @@ def main():
     # Video in alle Größen/Qualitäten nur stichprobenartig
     run("clip.mp4", formats.VIDEO, "mp4", {"video_height": 120, "video_quality": "small"})
     run("bild.png", formats.IMAGE, "ico", {})
+    # Dokumente: jedes installierte PDF-Programm einmal, dazu Inhaltsverzeichnis und Nummerierung
+    if tools.pandoc:
+        for eng in tools.pdf_engines:
+            run("bericht.md", formats.DOC, "pdf", {"doc_pdf_engine": eng, "doc_toc": True, "doc_number": True})
+            print(f"        (PDF-Programm {eng})")
 
     # Mehrere Bilder → eine PDF und Abbrechen über den Stapel
     if tools.im_can_write("PDF"):
