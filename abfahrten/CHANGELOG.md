@@ -2,6 +2,11 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.1] – 2026-12-16
+
+### Behoben
+- Filterknöpfe auf der Haltestellen-Seite: Die Kästchen für U-Bahn, Tram, Bus und RE ragten mit ihren eckigen Ecken über den runden Rand des Knopfs. In den Filterknöpfen sind sie jetzt rund wie der Knopf selbst (eigene CSS-Regel mit höherer Priorität als die Linienform).
+
 ## [1.0.0] – 2026-12-16
 
 ### Neu

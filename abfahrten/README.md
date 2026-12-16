@@ -8,7 +8,7 @@ stehen auf der Startseite, jeweils mit den nächsten fünf Abfahrten.
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.0.0 (Beispieldaten aus dem Demo-Modus)
+Stand: Version 1.0.1 (Beispieldaten aus dem Demo-Modus)
 
 | Haltestelle | Suche |
 |---|---|

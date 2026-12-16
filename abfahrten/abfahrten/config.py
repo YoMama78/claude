@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.Abfahrten"
 APP_NAME = "Abfahrten"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REPO_URL = "https://github.com/YoMama78/claude/tree/main/abfahrten"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))

@@ -61,6 +61,8 @@ button.toggle.filter-chip { border-radius: 999px; padding: 3px 12px 3px 5px; fon
                             background-image: none; background-color: alpha(currentColor, 0.08); opacity: 0.6; }
 button.toggle.filter-chip:checked { background-color: alpha(@accent_bg_color, 0.35); color: @window_fg_color;
                                     opacity: 1; box-shadow: inset 0 0 0 2px @accent_bg_color; }
+/* In den runden Filterknöpfen sind auch die Linienkästchen rund, sonst ragen die Ecken über den Rand */
+button.toggle.filter-chip label.line-badge { border-radius: 999px; }
 button.toggle.fav-star { background-image: none; background-color: transparent; }
 button.toggle.fav-star:hover { background-color: alpha(currentColor, 0.08); }
 button.toggle.fav-star:checked { color: @star_color; background-color: transparent; }

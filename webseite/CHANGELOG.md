@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-16 (später)
+
+### Geändert
+- Abfahrten auf Version 1.0.1, Screenshots „Haltestelle“ und „Designs“ neu (runde Linienkästchen in den Filterknöpfen).
+
 ## 2026-12-16
 
 ### Neu
