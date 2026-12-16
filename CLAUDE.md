@@ -10,6 +10,8 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 - `keep-notizen/` → `keep-notizen/CHANGELOG.md` (Version auch in `keep-notizen/keep_notizen/config.py`, `VERSION = "…"`); bei sichtbaren Änderungen die Bilder in `keep-notizen/screenshots/` nur mit Testdaten neu aufnehmen und „Stand: Version x.y.z“ in `keep-notizen/README.md` anpassen. Master-Token, `config.json` und `state.json` niemals einchecken.
 - `konverter/` → `konverter/CHANGELOG.md` (Version auch in `konverter/konverter/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `konverter/screenshots/` mit `tools/screenshot.py` neu aufnehmen (eigenes `HOME`, Testdateien, Design Gruvbox, 1020 × 640; `designs.png` = Reiter Bilder in Hell, Dunkel, Gruvbox nebeneinander) und „Stand: Version x.y.z“ in `konverter/README.md` anpassen
 
+- `abfahrten/` → `abfahrten/CHANGELOG.md` (Version auch in `abfahrten/abfahrten/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `abfahrten/screenshots/` mit `tools/screenshot.py` neu aufnehmen (Demo-Modus, eigenes `HOME`, Design Gruvbox; `designs.png` = Haltestelle in Hell, Dunkel, Gruvbox nebeneinander) und „Stand: Version x.y.z“ in `abfahrten/README.md` anpassen
+
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
 
 ## Webseite aktuell halten (Wunsch von Andy)

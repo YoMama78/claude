@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Abfahrten
+GenericName=BVG-Abfahrtsmonitor
+Comment=Nächste Abfahrten an Berliner Haltestellen – mit Favoriten und Echtzeit
+Exec=@BIN@/abfahrten
+Icon=de.andreasrohr.Abfahrten
+Terminal=false
+Categories=GNOME;GTK;Utility;Maps;
+Keywords=BVG;Berlin;Abfahrt;Abfahrten;Haltestelle;Fahrplan;S-Bahn;U-Bahn;Tram;Bus;VBB;ÖPNV;Nahverkehr;
+StartupNotify=true
+StartupWMClass=de.andreasrohr.Abfahrten

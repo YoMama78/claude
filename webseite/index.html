@@ -18,6 +18,7 @@
       <li><a href="#fritzinfo">FritzInfo</a></li>
       <li><a href="#keep">Keep-Notizen</a></li>
       <li><a href="#konverter">Konverter</a></li>
+      <li><a href="#abfahrten">Abfahrten</a></li>
       <li><a href="#mailnag">Mailnag</a></li>
     </ul>
   </nav>
@@ -28,7 +29,7 @@
   <section class="hero">
     <p class="kicker">Fedora · GNOME · GTK4 / libadwaita</p>
     <h1>Andys Linux-Projekte</h1>
-    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – fünf Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
+    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – sechs Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln, die nächsten Abfahrten an Berliner Haltestellen im Blick behalten und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
 
     <ol class="overview">
       <li><a href="#led"><span class="num">01</span><strong>LED-Steuerung</strong><span>Tuya, Tapo, WiZ, Govee, Nanoleaf &amp; mehr</span></a></li>
@@ -36,7 +37,8 @@
       <li><a href="#fritzinfo"><span class="num">03</span><strong>FritzInfo</strong><span>FRITZ!Box-Monitor mit DOCSIS</span></a></li>
       <li><a href="#keep"><span class="num">04</span><strong>Keep-Notizen</strong><span>Google Keep als GNOME-App</span></a></li>
       <li><a href="#konverter"><span class="num">05</span><strong>Konverter</strong><span>Bilder, Video, Audio &amp; Office umwandeln</span></a></li>
-      <li><a href="#mailnag"><span class="num">06</span><strong>Mailnag</strong><span>Fit gemacht für GNOME 51</span></a></li>
+      <li><a href="#abfahrten"><span class="num">06</span><strong>Abfahrten</strong><span>BVG-Abfahrten mit Favoriten</span></a></li>
+      <li><a href="#mailnag"><span class="num">07</span><strong>Mailnag</strong><span>Fit gemacht für GNOME 51</span></a></li>
     </ol>
   </section>
 
@@ -205,10 +207,41 @@
     <figure class="wide"><a href="img/konverter/designs.png"><img src="img/konverter/designs.png" width="2001" height="416" loading="lazy" alt="Konverter in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit Testdateien</figcaption></figure>
   </section>
 
+  <!-- ============ Abfahrten ============ -->
+  <section class="project" id="abfahrten">
+    <div class="head">
+      <p class="kicker">06 · App · Version 1.0.0</p>
+      <h2>Abfahrten</h2>
+      <p class="lead">GTK4/libadwaita-App, die die nächsten Abfahrten an Berliner Haltestellen zeigt – S-Bahn, U-Bahn, Tram, Bus, Fähre und Regionalverkehr, mit Echtzeitdaten der BVG. Die Lieblingshaltestellen stehen als Karten auf der Startseite.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Suche:</b> Haltestellennamen eintippen, Treffer erscheinen beim Tippen samt den Verkehrsmitteln, die dort halten</li>
+        <li><b>Abfahrten:</b> Linie in BVG-Farben, Richtung, Gleis, „in X min“ und Verspätung; Ausfälle, Gleiswechsel und Störungsmeldungen sind markiert</li>
+        <li><b>Favoriten:</b> Haltestellen per Stern auf die Startseite holen, jeweils mit den nächsten fünf Abfahrten</li>
+        <li><b>Filter:</b> nur bestimmte Verkehrsmittel anzeigen, z. B. nur S-Bahn und Regionalzüge – gilt auch für die Favoriten-Karte</li>
+        <li><b>Immer aktuell:</b> lädt automatisch neu, die Minuten bis zur Abfahrt zählen live herunter</li>
+        <li><b>Ohne Konto:</b> Daten von v6.bvg.transport.rest, kein API-Schlüssel nötig; gespeichert wird nur lokal</li>
+        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/abfahrten" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="shots desk">
+      <figure><a href="img/abfahrten/start.png"><img src="img/abfahrten/start.png" width="1050" height="810" loading="lazy" alt="Startseite mit vier Favoriten-Karten und ihren nächsten Abfahrten im Design Gruvbox"></a><figcaption>Favoriten auf der Startseite</figcaption></figure>
+      <figure><a href="img/abfahrten/haltestelle.png"><img src="img/abfahrten/haltestelle.png" width="750" height="810" loading="lazy" alt="Alle Abfahrten am U Nollendorfplatz mit Filterknöpfen und Störungshinweis"></a><figcaption>Haltestelle mit Filter</figcaption></figure>
+      <figure><a href="img/abfahrten/suche.png"><img src="img/abfahrten/suche.png" width="750" height="810" loading="lazy" alt="Suche nach Haltestellen mit Verkehrsmitteln und Stern"></a><figcaption>Suche</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/abfahrten/designs.png"><img src="img/abfahrten/designs.png" width="2290" height="560" loading="lazy" alt="Abfahrten in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit Beispieldaten</figcaption></figure>
+  </section>
+
   <!-- ============ Mailnag ============ -->
   <section class="project" id="mailnag">
     <div class="head">
-      <p class="kicker">06 · Portierung · GNOME 51 / Python 3.15</p>
+      <p class="kicker">07 · Portierung · GNOME 51 / Python 3.15</p>
       <h2>Mailnag für GNOME 51</h2>
       <p class="lead">Der Mail-Benachrichtigungs-Daemon Mailnag und seine GNOME-Shell-Erweiterung liefen unter GNOME 51 nicht mehr. Die angepasste Fassung bringt beide wieder zum Laufen – inklusive Patches gegen den Upstream-Stand.</p>
     </div>
