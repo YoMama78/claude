@@ -4,7 +4,7 @@
 Aufruf (mit eigenem HOME, damit keine echten Favoriten angefasst werden):
   HOME=/tmp/demo-home xvfb-run -a python3 tools/screenshot.py <ausgabeordner> [design] [szene] [andy-css]
 
-Szenen: start (Standard), haltestelle, suche, leer
+Szenen: start (Standard), haltestelle, suche, leer, stoerungen
 """
 
 import os
@@ -30,7 +30,7 @@ outdir.mkdir(parents=True, exist_ok=True)
 design = sys.argv[2] if len(sys.argv) > 2 else "gruvbox"
 scene = sys.argv[3] if len(sys.argv) > 3 else "start"
 andy_css = sys.argv[4] if len(sys.argv) > 4 else ""
-width, height = (1060, 820) if scene in ("start", "leer") else (760, 820)
+width, height = (1060, 820) if scene in ("start", "leer", "stoerungen") else (760, 820)
 
 app = AbfahrtenApp()
 s = app.settings
@@ -69,6 +69,8 @@ def run():
     name = f"{scene}-{design}" + ("-andy" if andy_css else "")
     if scene == "haltestelle":
         win.open_stop(api.Stop.from_dict(s.favorites()[1]))
+    elif scene == "stoerungen":
+        later(600, lambda: win.activate_action("win.disruptions", None))
     elif scene == "suche":
         win.search.set_text("platz")
     finish(win, name)

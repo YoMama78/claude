@@ -4,18 +4,20 @@ from datetime import datetime, timezone
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from . import api, theme
+from . import api, disruptions, theme
 from .config import APP_ID, APP_NAME, REPO_URL, VERSION
 from .widgets import PRODUCT_SHORT, DepartureRow, FavoriteCard, line_badge, product_badges, run_async
 
 FAV_DURATION = 120     # Minuten Vorschau für Favoriten (damit nachts auch 5 Abfahrten kommen)
+FAV_FETCH = 15         # mehr Abfahrten holen als angezeigt – liefert mehr Störungsmeldungen, gleiche Anzahl Anfragen
 STOP_DURATION = 90
 
 ABOUT_DETAILS = (
     "Abfahrten zeigt die nächsten Abfahrten an Berliner Haltestellen – S-Bahn, U-Bahn, Tram, Bus, "
     "Fähren und Regionalzüge – mit Echtzeitdaten, Verspätungen, Gleisänderungen, Ausfällen und Störungsmeldungen.\n\n"
     "Haltestellen findest du über die Suche; mit dem Stern landen sie als Favoriten auf der Startseite, "
-    "jeweils mit den nächsten fünf Abfahrten. Pro Haltestelle lässt sich auf bestimmte Verkehrsmittel filtern, "
+    "jeweils mit den nächsten fünf Abfahrten. Meldet die BVG bei diesen Haltestellen Störungen oder Bauarbeiten, "
+    "fasst ein Hinweis oben auf der Startseite sie zusammen – mit betroffenen Linien und Haltestellen. Pro Haltestelle lässt sich auf bestimmte Verkehrsmittel filtern, "
     "die Auswahl gilt dann auch für den Favoriten. Die Anzeige aktualisiert sich automatisch, die Minuten "
     "bis zur Abfahrt laufen dazwischen live mit.\n\n"
     "Die Daten kommen von v6.bvg.transport.rest, einem freien Dienst von Jannis Redmann, der die "
@@ -40,6 +42,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._search_timer = 0
         self._refresh_timer = 0
         self._syncing = False
+        self.fav_data = {}
+        self.disruptions = []
 
         self.toasts = Adw.ToastOverlay()
         self.nav = Adw.NavigationView()
@@ -74,6 +78,12 @@ class MainWindow(Adw.ApplicationWindow):
         clamp = Adw.Clamp(maximum_size=760, child=self.search, margin_start=12, margin_end=12,
                           margin_top=6, margin_bottom=6)
         tv.add_top_bar(clamp)
+
+        # Hinweis auf Störungen bei den Favoriten
+        self.banner = Adw.Banner(button_label="Anzeigen", revealed=False)
+        self.banner.add_css_class("stoer-banner")
+        self.banner.connect("button-clicked", lambda *_: self._show_disruptions())
+        tv.add_top_bar(self.banner)
 
         self.home_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
 
@@ -111,6 +121,7 @@ class MainWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
         sec = Gio.Menu()
         sec.append("Aktualisieren", "win.refresh")
+        sec.append("Störungen bei Favoriten", "win.disruptions")
         menu.append_section(None, sec)
         look = Gio.Menu()
         design = Gio.Menu()
@@ -142,6 +153,7 @@ class MainWindow(Adw.ApplicationWindow):
         add("refresh", lambda *_: self.refresh(manual=True), accels=("<Control>r", "F5"))
         add("search", lambda *_: self._focus_search(), accels=("<Control>f", "<Control>l"))
         add("about", lambda *_: self._show_about())
+        add("disruptions", lambda *_: self._show_disruptions(), accels=("<Control>i",))
         add("shortcuts", lambda *_: self._show_shortcuts(), accels=("<Control>question",))
         add("fav-up", lambda _a, v: self._move_fav(v.get_string(), -1), "s")
         add("fav-down", lambda _a, v: self._move_fav(v.get_string(), 1), "s")
@@ -182,6 +194,8 @@ class MainWindow(Adw.ApplicationWindow):
     def refresh_favorites(self):
         favs = self.settings.favorites()
         if not favs:
+            self.fav_data = {}
+            self._update_disruptions()
             return
         self.fav_gen += 1
         gen = self.fav_gen
@@ -195,8 +209,8 @@ class MainWindow(Adw.ApplicationWindow):
             for f in favs:
                 flt = set(f["filter"]) if f.get("filter") else None
                 try:
-                    out.append((f["id"], api.departures(f["id"], self.settings.get("fav_results"),
-                                                        FAV_DURATION, flt), None))
+                    n = max(FAV_FETCH, self.settings.get("fav_results"))
+                    out.append((f["id"], api.departures(f["id"], n, FAV_DURATION, flt), None))
                 except Exception as e:  # noqa: BLE001
                     out.append((f["id"], None, e))
                 GLib.idle_add(self._fav_result, gen, *out[-1])
@@ -213,11 +227,49 @@ class MainWindow(Adw.ApplicationWindow):
             card.set_status(str(err) if isinstance(err, api.ApiError) else f"Fehler: {err}", error=True)
         else:
             card.show_departures(deps)
+            self.fav_data[stop_id] = deps
         return False
 
     def _fav_done(self, gen):
         if gen == self.fav_gen:
             self.home_title.set_subtitle(f"Aktualisiert {datetime.now().strftime('%H:%M:%S')}")
+            self._update_disruptions()
+
+    # ------------------------------------------------------------ Störungen
+    def _update_disruptions(self):
+        favs = self.settings.favorites()
+        ids = {f["id"] for f in favs}
+        self.fav_data = {k: v for k, v in self.fav_data.items() if k in ids}   # entfernte Favoriten vergessen
+        self.disruptions = disruptions.collect(
+            [(f["name"], self.fav_data.get(f["id"], [])) for f in favs])
+        n = len(self.disruptions)
+        if n:
+            self.banner.set_title(GLib.markup_escape_text(disruptions.banner_title(n)))
+        self.banner.set_revealed(bool(n))
+
+    def _show_disruptions(self):
+        dlg = Adw.Dialog(title="Störungen bei deinen Favoriten", content_width=560, content_height=620)
+        tv = Adw.ToolbarView()
+        tv.add_top_bar(Adw.HeaderBar())
+        if not self.disruptions:
+            tv.set_content(Adw.StatusPage(
+                icon_name="emblem-ok-symbolic", title="Keine Störungen",
+                description="Bei den nächsten Abfahrten deiner Favoriten meldet die BVG gerade nichts."))
+        else:
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            for d in self.disruptions:
+                box.append(_disruption_card(d))
+            note = Gtk.Label(label="Die BVG-Schnittstelle bietet keine Übersicht für das ganze Netz. Hier stehen "
+                                   "die Meldungen, die an den nächsten Abfahrten deiner Favoriten hängen.",
+                             wrap=True, xalign=0)
+            note.add_css_class("dim-label")
+            note.add_css_class("updated")
+            box.append(note)
+            sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+            sc.set_child(Adw.Clamp(maximum_size=600, child=box, css_classes=["page-content"]))
+            tv.set_content(sc)
+        dlg.set_child(tv)
+        dlg.present(self)
 
     def _move_fav(self, stop_id, delta):
         self.settings.move_favorite(stop_id, delta)
@@ -404,7 +456,7 @@ class MainWindow(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
         for keys, what in (("Strg+F", "Haltestelle suchen"), ("Eingabe", "Ersten Treffer öffnen"),
-                           ("Strg+R / F5", "Aktualisieren"), ("Strg+D", "Haltestelle zu Favoriten / entfernen"),
+                           ("Strg+R / F5", "Aktualisieren"), ("Strg+I", "Störungen bei Favoriten"), ("Strg+D", "Haltestelle zu Favoriten / entfernen"),
                            ("Alt+← / Esc", "Zurück zur Startseite"), ("Strg+Q", "Beenden")):
             row = Adw.ActionRow(title=what)
             lbl = Gtk.Label(label=keys)
@@ -586,3 +638,31 @@ class StopPage(Adw.NavigationPage):
                 dep_row.update(now)
             row = nxt
 
+
+def _disruption_card(d):
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    card.add_css_class("card")
+    card.add_css_class("stoer-card")
+    head = Gtk.Box(spacing=10)
+    icon = Gtk.Image(icon_name="dialog-warning-symbolic", valign=Gtk.Align.START)
+    icon.add_css_class("dep-warn")
+    head.append(icon)
+    title = Gtk.Label(label=d.summary, wrap=True, xalign=0, hexpand=True)
+    title.add_css_class("stoer-title")
+    head.append(title)
+    card.append(head)
+    lines = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=12,
+                        column_spacing=4, row_spacing=4)
+    lines.add_css_class("stoer-lines")
+    for name, product in d.lines:
+        lines.append(Gtk.FlowBoxChild(child=line_badge(name, product), focusable=False))
+    card.append(lines)
+    if d.text:
+        txt = Gtk.Label(label=d.text, wrap=True, xalign=0)
+        card.append(txt)
+    where = Gtk.Label(label=("Haltestelle: " if len(d.stops) == 1 else "Haltestellen: ") + ", ".join(d.stops),
+                      wrap=True, xalign=0)
+    where.add_css_class("dim-label")
+    where.add_css_class("updated")
+    card.append(where)
+    return card

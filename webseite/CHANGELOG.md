@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-16 (abends)
+
+### Geändert
+- Abfahrten auf Version 1.1.0: neuer Punkt „Störungen“ in der Funktionsliste, Screenshot der Störungsübersicht, Startseite neu aufgenommen.
+
 ## 2026-12-16 (später)
 
 ### Geändert

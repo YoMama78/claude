@@ -4,8 +4,10 @@ Nur Standardbibliothek (urllib), damit keine Zusatzpakete nötig sind.
 Mit der Umgebungsvariable ABFAHRTEN_DEMO=1 liefert das Modul Beispieldaten (für Tests und Screenshots).
 """
 
+import html
 import json
 import os
+import re
 import random
 import urllib.error
 import urllib.parse
@@ -59,7 +61,8 @@ class Departure:
     platform: str | None
     planned_platform: str | None
     cancelled: bool = False
-    remarks: list = field(default_factory=list)    # Warnungen/Störungen (Text)
+    remarks: list = field(default_factory=list)    # Warnungen/Störungen (Kurztext)
+    remark_details: list = field(default_factory=list)  # [{"summary", "text"}] für die Störungsübersicht
     trip_id: str = ""
 
     @property
@@ -104,6 +107,17 @@ def _products(d):
     return [k for k in PRODUCTS if (d or {}).get(k)]
 
 
+def clean_text(value):
+    """Meldungstexte der BVG enthalten teils HTML (Links, Zeilenumbrüche) – in reinen Text umwandeln."""
+    if not value:
+        return ""
+    value = re.sub(r"(?i)<br\s*/?>", "\n", str(value))
+    value = re.sub(r"<[^>]+>", "", value)
+    value = html.unescape(value)
+    value = re.sub(r"[ \t]+", " ", value)
+    return re.sub(r"\n\s*\n+", "\n\n", value).strip()
+
+
 def search_stops(query, limit=12):
     """Haltestellen zum Suchbegriff (nur Haltestellen, keine Adressen oder Orte)."""
     query = query.strip()
@@ -140,12 +154,15 @@ def departures(stop_id, results=5, duration=60, products=None):
     out = []
     for d in raw or []:
         line = d.get("line") or {}
-        remarks = []
+        remarks, details = [], []
         for r in d.get("remarks") or []:
-            if r.get("type") in ("warning", "status") and (r.get("summary") or r.get("text")):
-                txt = r.get("summary") or r.get("text")
-                if txt not in remarks:
-                    remarks.append(txt)
+            if r.get("type") not in ("warning", "status"):
+                continue
+            summary, text = clean_text(r.get("summary")), clean_text(r.get("text"))
+            short = summary or text
+            if short and short not in remarks:
+                remarks.append(short)
+                details.append({"summary": short, "text": text if text != short else ""})
         out.append(Departure(
             line=line.get("name") or "?",
             product=line.get("product") or "",
@@ -157,6 +174,7 @@ def departures(stop_id, results=5, duration=60, products=None):
             planned_platform=d.get("plannedPlatform"),
             cancelled=bool(d.get("cancelled")),
             remarks=remarks,
+            remark_details=details,
             trip_id=d.get("tripId") or "",
         ))
     out.sort(key=lambda x: x.time or datetime.max.replace(tzinfo=timezone.utc))
@@ -198,6 +216,17 @@ _DEMO_LINES = {
 }
 
 
+_DEMO_REMARKS = {
+    "U2": [{"summary": "Bauarbeiten: Zwischen Gleisdreieck und Wittenbergplatz eingeschränkter Verkehr.",
+            "text": "Wegen Bauarbeiten fährt die U2 zwischen Gleisdreieck und Wittenbergplatz nur alle 10 Minuten "
+                    "und nur auf einem Gleis. Bitte planen Sie mehr Zeit ein."}],
+    "S5": [{"summary": "S5: Ersatzverkehr mit Bussen zwischen Ostkreuz und Lichtenberg",
+            "text": "Wegen Bauarbeiten am Gleis fahren zwischen Ostkreuz und Lichtenberg Busse statt Bahnen. "
+                    "Die Ersatzhaltestellen sind vor Ort ausgeschildert."}],
+    "M4": [{"summary": "Verspätungen wegen hohen Verkehrsaufkommens", "text": ""}],
+}
+
+
 def _demo_search(query):
     q = query.lower()
     hits = [s for s in _DEMO_STOPS if q in s.name.lower()]
@@ -219,16 +248,15 @@ def _demo_departures(stop_id, results, products):
         planned = now + timedelta(minutes=t)
         delay = rnd.choice((0, 0, 0, 60, 120, 0, 300, None))
         cancelled = (stop_id == "900100003" and i == 4) or (stop_id == "900120003" and i == 6)
-        remarks = []
-        if name == "U2" and stop_id == "900056102":
-            remarks = ["Bauarbeiten: Zwischen Gleisdreieck und Wittenbergplatz eingeschränkter Verkehr."]
+        details = [dict(r) for r in _DEMO_REMARKS.get(name, [])]
+        remarks = [r["summary"] for r in details]
         plat = None if prod in ("bus", "tram", "ferry") else str(rnd.choice((1, 2, 3, 4)))
         out.append(Departure(
             line=name, product=prod, direction=direction,
             when=None if cancelled else (planned + timedelta(seconds=delay or 0)),
             planned=planned, delay=None if cancelled else delay,
             platform=None if cancelled else plat, planned_platform=plat,
-            cancelled=cancelled, remarks=remarks, trip_id=f"demo-{stop_id}-{i}",
+            cancelled=cancelled, remarks=remarks, remark_details=details, trip_id=f"demo-{stop_id}-{i}",
         ))
     out.sort(key=lambda x: x.time)
     return out

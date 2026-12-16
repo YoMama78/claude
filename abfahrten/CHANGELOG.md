@@ -2,6 +2,15 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-16
+
+### Neu
+- Störungsübersicht: Melden die nächsten Abfahrten deiner Favoriten Störungen oder Bauarbeiten, erscheint oben auf der Startseite ein Hinweis wie „3 Störungen bei deinen Favoriten“. „Anzeigen“ (oder Menü → Störungen bei Favoriten, Strg+I) listet jede Meldung einmal – mit ausführlichem Text, betroffenen Linien und Haltestellen. Die API hat keine netzweite Störungsliste; die Meldungen kommen aus den Abfahrten, die ohnehin geladen werden, und kosten keine zusätzlichen Anfragen.
+
+### Geändert
+- Für Favoriten werden je Haltestelle 15 statt 5 Abfahrten geladen (angezeigt bleiben 5), damit mehr Störungsmeldungen erfasst werden – bei gleicher Zahl an Anfragen.
+- Meldungstexte der BVG werden von HTML-Resten (Zeilenumbrüche, Links, `&amp;`) befreit.
+
 ## [1.0.1] – 2026-12-16
 
 ### Behoben

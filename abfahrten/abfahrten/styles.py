@@ -69,6 +69,16 @@ button.toggle.fav-star:checked { color: @star_color; background-color: transpare
 button.toggle.fav-star:checked:hover { background-color: alpha(currentColor, 0.08); }
 flowbox.fav-grid > flowboxchild { padding: 0; background-image: none; background-color: transparent; }
 .updated { font-size: 0.85em; }
+banner.stoer-banner > revealer > widget { background-image: none; background-color: alpha(@warning_color, 0.22);
+                                         color: @window_fg_color; }
+banner.stoer-banner > revealer > widget > label { font-weight: 700; }
+banner.stoer-banner button { background-image: none; background-color: alpha(currentColor, 0.12);
+                             color: @window_fg_color; }
+banner.stoer-banner button:hover { background-color: alpha(currentColor, 0.2); }
+.stoer-card { padding: 14px 16px; }
+.stoer-title { font-weight: 800; }
+.stoer-lines > flowboxchild { padding: 0; background-image: none; background-color: transparent; }
+.stoer-lines .line-badge { min-width: 36px; }
 .big-search { min-height: 40px; font-size: 1.05em; }
 """
 
