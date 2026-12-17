@@ -1,9 +1,9 @@
 # Andys Linux-Projekte – Webseite
 
 Statische Projektseite für den Strato-Webspace. Sie stellt alle Projekte aus diesem Repository
-vor: LED-Steuerung, OpenDeck-Plugin „Tuya Schalter“, FritzInfo, Keep-Notizen, Konverter, Abfahrten und Mailnag.
+vor: LED-Steuerung, OpenDeck-Plugin „Tuya Schalter“, FritzInfo, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner und Mailnag.
 
-Stand: Abfahrten 1.1.0, Konverter 1.4.1, Keep-Notizen 1.1.2, FritzInfo 1.5.2, LED-Steuerung 3.19.2, Tuya Schalter 1.5.2
+Stand: WLAN-Scanner 1.0.0, Abfahrten 1.1.0, Konverter 1.4.1, Keep-Notizen 1.1.2, FritzInfo 1.5.2, LED-Steuerung 3.19.2, Tuya Schalter 1.5.2
 
 - Nur HTML und CSS – kein JavaScript, keine Cookies, keine externen Schriften oder Tracker
 - Heller, klassischer Look; bei dunklem System automatisch Gruvbox dunkel (`prefers-color-scheme`)

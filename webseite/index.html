@@ -19,6 +19,7 @@
       <li><a href="#keep">Keep-Notizen</a></li>
       <li><a href="#konverter">Konverter</a></li>
       <li><a href="#abfahrten">Abfahrten</a></li>
+      <li><a href="#wlan">WLAN-Scanner</a></li>
       <li><a href="#mailnag">Mailnag</a></li>
     </ul>
   </nav>
@@ -29,7 +30,7 @@
   <section class="hero">
     <p class="kicker">Fedora · GNOME · GTK4 / libadwaita</p>
     <h1>Andys Linux-Projekte</h1>
-    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – sechs Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln, die nächsten Abfahrten an Berliner Haltestellen im Blick behalten und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
+    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – sieben Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln, die nächsten Abfahrten an Berliner Haltestellen im Blick behalten, die WLANs in der Umgebung samt Kanalbelegung untersuchen und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
 
     <ol class="overview">
       <li><a href="#led"><span class="num">01</span><strong>LED-Steuerung</strong><span>Tuya, Tapo, WiZ, Govee, Nanoleaf &amp; mehr</span></a></li>
@@ -38,7 +39,8 @@
       <li><a href="#keep"><span class="num">04</span><strong>Keep-Notizen</strong><span>Google Keep als GNOME-App</span></a></li>
       <li><a href="#konverter"><span class="num">05</span><strong>Konverter</strong><span>Bilder, Video, Audio &amp; Office umwandeln</span></a></li>
       <li><a href="#abfahrten"><span class="num">06</span><strong>Abfahrten</strong><span>BVG-Abfahrten mit Favoriten</span></a></li>
-      <li><a href="#mailnag"><span class="num">07</span><strong>Mailnag</strong><span>Fit gemacht für GNOME 51</span></a></li>
+      <li><a href="#wlan"><span class="num">07</span><strong>WLAN-Scanner</strong><span>Funknetze, Kanäle &amp; Signalstärke</span></a></li>
+      <li><a href="#mailnag"><span class="num">08</span><strong>Mailnag</strong><span>Fit gemacht für GNOME 51</span></a></li>
     </ol>
   </section>
 
@@ -239,10 +241,42 @@
     <figure class="wide"><a href="img/abfahrten/designs.png"><img src="img/abfahrten/designs.png" width="2290" height="560" loading="lazy" alt="Abfahrten in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit Beispieldaten</figcaption></figure>
   </section>
 
+  <!-- ============ WLAN-Scanner ============ -->
+  <section class="project" id="wlan">
+    <div class="head">
+      <p class="kicker">07 · App · Version 1.0.0</p>
+      <h2>WLAN-Scanner</h2>
+      <p class="lead">GTK4/libadwaita-App, die alle Funknetze in Reichweite zeigt – mit Signalstärke in dBm, Kanal, Kanalbreite, Verschlüsselung und WLAN-Standard, dazu die Kanalbelegung im 2,4-, 5- und 6-GHz-Band. Vorbild war das Projekt Sparrow-wifi.</p>
+    </div>
+
+    <div class="split">
+      <ul class="facts">
+        <li><b>Netzliste:</b> SSID, BSSID, Hersteller, Band, Kanal, Breite, Signal, Sicherheit, Wi-Fi-Standard und verbundene Geräte – sortierbar, mit Suche und Bandfilter</li>
+        <li><b>Details:</b> Mittenkanal, DFS, Datenrate, Anmeldung und Verschlüsselung, WPS-Gerätename, Kanalauslastung, Minimum, Maximum und Durchschnitt</li>
+        <li><b>Kanäle:</b> Belegung je Band als Spektrum, DFS-Bereich markiert, Vorschlag für den am wenigsten gestörten Kanal</li>
+        <li><b>Signalverlauf:</b> alle Netze über die letzten Minuten, das ausgewählte hervorgehoben</li>
+        <li><b>Verfolgen:</b> große Anzeige mit Tendenz, um den besten Platz für Router oder Repeater zu finden</li>
+        <li><b>Ohne Root:</b> scannt über NetworkManager und iw; ein optionaler Schnellscan braucht einmal das Passwort</li>
+        <li><b>Speichern:</b> Scans als CSV oder JSON</li>
+        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
+      </ul>
+      <p class="actions">
+        <a class="btn" href="https://github.com/YoMama78/claude/tree/main/wlan-scanner" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+
+    <div class="shots desk">
+      <figure><a href="img/wlan-scanner/netzwerke.png"><img src="img/wlan-scanner/netzwerke.png" width="1390" height="850" loading="lazy" alt="Netzliste mit Signalbalken und Detailbereich im Design Gruvbox"></a><figcaption>Netzliste mit Details</figcaption></figure>
+      <figure><a href="img/wlan-scanner/kanaele.png"><img src="img/wlan-scanner/kanaele.png" width="1390" height="850" loading="lazy" alt="Kanalbelegung im 2,4- und 5-GHz-Band mit Kanalempfehlung"></a><figcaption>Kanalbelegung und Empfehlung</figcaption></figure>
+      <figure><a href="img/wlan-scanner/verfolgen.png"><img src="img/wlan-scanner/verfolgen.png" width="1390" height="850" loading="lazy" alt="Dialog Verfolgen mit großer dBm-Anzeige und Verlauf"></a><figcaption>Ein Netz verfolgen</figcaption></figure>
+    </div>
+    <figure class="wide"><a href="img/wlan-scanner/designs.png"><img src="img/wlan-scanner/designs.png" width="2132" height="428" loading="lazy" alt="WLAN-Scanner in den Designs Hell, Dunkel und Gruvbox"></a><figcaption>Designs Hell, Dunkel und Gruvbox · Screenshots mit erfundenen Netzen</figcaption></figure>
+  </section>
+
   <!-- ============ Mailnag ============ -->
   <section class="project" id="mailnag">
     <div class="head">
-      <p class="kicker">07 · Portierung · GNOME 51 / Python 3.15</p>
+      <p class="kicker">08 · Portierung · GNOME 51 / Python 3.15</p>
       <h2>Mailnag für GNOME 51</h2>
       <p class="lead">Der Mail-Benachrichtigungs-Daemon Mailnag und seine GNOME-Shell-Erweiterung liefen unter GNOME 51 nicht mehr. Die angepasste Fassung bringt beide wieder zum Laufen – inklusive Patches gegen den Upstream-Stand.</p>
     </div>

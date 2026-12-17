@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WLAN-Scanner
+GenericName=WLAN-Analyse
+Comment=Funknetze in Reichweite finden – Kanäle, Signalstärke, Verschlüsselung und Verlauf
+Exec=@BIN@/wlan-scanner
+Icon=de.andreasrohr.WlanScanner
+Terminal=false
+Categories=GNOME;GTK;Network;Monitor;
+Keywords=WLAN;WiFi;Wi-Fi;Scanner;Funknetz;Kanal;Signal;dBm;SSID;BSSID;2,4 GHz;5 GHz;6 GHz;Analyse;
+StartupNotify=true
+StartupWMClass=de.andreasrohr.WlanScanner

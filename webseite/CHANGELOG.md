@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-17
+
+### Neu
+- Abschnitt „WLAN-Scanner“ (Version 1.0.0) mit Funktionsliste und Screenshots; Navigation, Übersicht und Einleitung auf sieben Projekte erweitert, Mailnag ist jetzt Nummer 08.
+
 ## 2026-12-16 (abends)
 
 ### Geändert

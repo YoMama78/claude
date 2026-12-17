@@ -12,6 +12,8 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 
 - `abfahrten/` → `abfahrten/CHANGELOG.md` (Version auch in `abfahrten/abfahrten/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `abfahrten/screenshots/` mit `tools/screenshot.py` neu aufnehmen (Demo-Modus, eigenes `HOME`, Design Gruvbox; `designs.png` = Haltestelle in Hell, Dunkel, Gruvbox nebeneinander) und „Stand: Version x.y.z“ in `abfahrten/README.md` anpassen
 
+- `wlan-scanner/` → `wlan-scanner/CHANGELOG.md` (Version auch in `wlan-scanner/wlanscanner/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `wlan-scanner/screenshots/` mit `tools/screenshot.py` neu aufnehmen (Demo-Modus mit erfundenen Netzen, eigenes `HOME`, Design Gruvbox; `designs.png` = Reiter Kanäle in Hell, Dunkel, Gruvbox per `tools/designs.py`) und „Stand: Version x.y.z“ in `wlan-scanner/README.md` anpassen. Keine echten BSSIDs/SSIDs aus Andys Umgebung in Screenshots, Tests oder Beispielen.
+
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
 
 ## Webseite aktuell halten (Wunsch von Andy)
