@@ -19,46 +19,49 @@
 ```
 claude/
 ├── README.md            diese Übersicht
-├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Webseite, Markenliste, Designs, keine Zugangsdaten)
+├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Webseite, Markenliste, Designs, Über-Dialog, keine Zugangsdaten)
 ├── tests/andy-gtk.css   Andys GTK4-Theme zum Testen der Apps
 ├── .gitignore           hält Zugangsdaten, Logs und __pycache__ aus dem Repository
 │
 ├── tuya-led/            LED-Steuerung (App)
-│   ├── README.md, CHANGELOG.md, MARKEN.md
+│   ├── README.md, CHANGELOG.md, MARKEN.md, LICENSE
 │   ├── install.sh, requirements.txt, diagnose.py
-│   ├── data/            Eintrag im Anwendungsmenü
+│   ├── screenshots/, data/   Bilder für die README, Eintrag im Anwendungsmenü
 │   └── tuya_led/        Programm: Oberfläche, Unterbau, ein Modul je Hersteller
 │
 ├── opendeck-tuya/       Stream-Deck-Plugin „Tuya Schalter“
-│   ├── README.md, CHANGELOG.md, install.sh
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh
 │   └── io.github.tuyaled.switch.sdPlugin/   Plugin für OpenDeck
 │
 ├── fritzinfo/           FritzInfo (FRITZ!Box-Monitor)
-│   ├── README.md, CHANGELOG.md, install.sh
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, fritzinfo-launcher
 │   ├── screenshots/, tools/, data/
 │   └── fritzinfo/       Programm: Client, Oberfläche, ein Modul je Reiter
 │
 ├── keep-notizen/        Keep-Notizen (Google Keep)
-│   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh, requirements.txt
 │   ├── screenshots/, data/
 │   └── keep_notizen/    Programm: Fenster, Editor, Anmeldung, Sync
 │
 ├── konverter/           Konverter (Bilder, Video, Audio, Dokumente, Tabellen, Präsentationen)
-│   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
-│   ├── screenshots/, tools/, data/
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh
+│   ├── screenshots/, tools/, data/, nautilus/   nautilus/ = Kontextmenü im Dateimanager
 │   └── konverter/       Programm: Fenster, Umwandlung, Formate
 │
 ├── abfahrten/           Abfahrten (BVG-Abfahrtsmonitor)
-│   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh
 │   ├── screenshots/, tools/, data/
 │   └── abfahrten/       Programm: API, Fenster, Favoriten
 │
 ├── wlan-scanner/        WLAN-Scanner (Funknetze, Kanäle, Signalverlauf)
-│   ├── README.md, CHANGELOG.md, install.sh, uninstall.sh
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh
 │   ├── screenshots/, tools/, data/
 │   └── wlanscanner/     Programm: Scanner, Parser, Fenster, Diagramme
 │
-├── webseite/            Projektseite „Andys Linux-Projekte“ (HTML/CSS, Bilder, Impressum)
+├── webseite/            Projektseite „Andys Linux-Projekte“
+│   ├── README.md, CHANGELOG.md, index.html, style.css
+│   └── img/             Screenshots je Projekt
+│                        (Impressum und Datenschutz liegen nur im privaten Repo webseite-privat)
 │
 ├── Mailnag/             Mailnag für GNOME 51
 │   ├── README.md, INSTALLATION.md
@@ -73,11 +76,37 @@ claude/
 └── adwaita-thunderbird/ Adwaita Accent (Thunderbird)
     ├── README.md, CHANGELOG.md
     ├── manifest.json, adwaita-accent-thunderbird.xpi
-    └── userChrome.css
+    └── userChrome.css, userContent.css
 ```
 
-Die Dateien im Detail stehen jeweils im Abschnitt „Projektstruktur“ der README im Ordner: [LED-Steuerung](tuya-led/README.md#projektstruktur), [OpenDeck-Plugin](opendeck-tuya/README.md#projektstruktur), [FritzInfo](fritzinfo/README.md#projektstruktur), [Keep-Notizen](keep-notizen/README.md#projektstruktur), [Konverter](konverter/README.md#projektstruktur).
+## Details, Installation und Änderungen
 
-Installation und Bedienung stehen jeweils im README des Ordners. Alle Änderungen stehen in den Changelogs: [LED-Steuerung](tuya-led/CHANGELOG.md) und [OpenDeck-Plugin](opendeck-tuya/CHANGELOG.md) und [FritzInfo](fritzinfo/CHANGELOG.md) und [Keep-Notizen](keep-notizen/CHANGELOG.md) und [Konverter](konverter/CHANGELOG.md).
+Installation und Bedienung stehen jeweils in der README des Ordners, alle Änderungen in den Changelogs:
 
-Zugangsdaten und Local Keys liegen nur lokal unter `~/.config/tuya-led/` und gehören **nicht** ins Repository.
+| Projekt | Dateien im Detail | Changelog |
+|---|---|---|
+| LED-Steuerung | [Projektstruktur](tuya-led/README.md#projektstruktur) | [CHANGELOG](tuya-led/CHANGELOG.md) |
+| Tuya Schalter (OpenDeck-Plugin) | [Projektstruktur](opendeck-tuya/README.md#projektstruktur) | [CHANGELOG](opendeck-tuya/CHANGELOG.md) |
+| FritzInfo | [Projektstruktur](fritzinfo/README.md#projektstruktur) | [CHANGELOG](fritzinfo/CHANGELOG.md) |
+| Keep-Notizen | [Projektstruktur](keep-notizen/README.md#projektstruktur) | [CHANGELOG](keep-notizen/CHANGELOG.md) |
+| Konverter | [Projektstruktur](konverter/README.md#projektstruktur) | [CHANGELOG](konverter/CHANGELOG.md) |
+| Abfahrten | [Für Entwickler](abfahrten/README.md#für-entwickler) | [CHANGELOG](abfahrten/CHANGELOG.md) |
+| WLAN-Scanner | [Für Entwickler](wlan-scanner/README.md#für-entwickler) | [CHANGELOG](wlan-scanner/CHANGELOG.md) |
+| Andys Linux-Projekte (Webseite) | [Dateien](webseite/README.md#dateien) | [CHANGELOG](webseite/CHANGELOG.md) |
+| Mailnag für GNOME 51 | [Was geändert wurde](Mailnag/README.md#was-geändert-wurde), [Installation](Mailnag/INSTALLATION.md) | – (Stand in der README) |
+| Gruvbox Green | [Projektstruktur](gruvbox-themes/README.md#projektstruktur) | [CHANGELOG](gruvbox-themes/CHANGELOG.md) |
+| Adwaita Accent | [Projektstruktur](adwaita-thunderbird/README.md#projektstruktur) | [CHANGELOG](adwaita-thunderbird/CHANGELOG.md) |
+
+Die eigenen Apps stehen unter der GNU GPL 3.0 (jeweils `LICENSE` im Ordner); Mailnag behält Autoren und
+Lizenz des Originalprojekts.
+
+## Zugangsdaten
+
+Zugangsdaten gehören **nicht** ins Repository – dieses Repository ist öffentlich. Sie liegen nur lokal:
+
+- **LED-Steuerung:** Konten, Geräte und Local Keys in `~/.config/tuya-led/` (`account.json`, `devices.json` usw., stehen in `.gitignore`)
+- **FritzInfo:** FRITZ!Box-Passwort im GNOME-Schlüsselbund, übrige Einstellungen in `~/.config/fritzinfo/`
+- **Keep-Notizen:** Master-Token im GNOME-Schlüsselbund (ohne Schlüsselbund in `~/.config/keep-notizen/`)
+- **Webseite:** Impressum und Datenschutz mit Anschrift und Telefon nur im privaten Repository `webseite-privat`
+
+Konverter, Abfahrten und WLAN-Scanner speichern nur Einstellungen (`~/.config/<app>/settings.json`).
