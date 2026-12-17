@@ -2,6 +2,15 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18
+
+### Geändert
+- **Ecken in Ecken:** Beim nachgebauten Stream Deck wird der Gehäuseradius jetzt aus Tastenradius, Innenabstand und Rahmen berechnet (41 px am Desktop, 29 px auf dem Handy). Die Rundungen von Gehäuse und Tasten laufen dadurch parallel.
+- **Rahmen:** Alle Rahmen und Trennlinien sind halbtransparent (hell `rgb(0 0 0 / 0.08–0.12)`, dunkel `rgb(255 255 255 / 0.08–0.12)`) statt fester Grautöne und passen sich so jeder Fläche an.
+- **Farben in OKLCH:** Die ganze Palette ist als `oklch()` angelegt, optisch unverändert. Die Status-Farben im Terminal (Prompt, Fehler, INFO) haben jetzt alle dieselbe Helligkeit (L 76 %). Das Rot ist dadurch etwas heller und besser lesbar (Kontrast 7,2:1 statt 4,8:1). Alle Textfarben liegen bei mindestens 4,5:1.
+- **Dunkelmodus:** Übersichtskarten und Terminal haben eine feine helle Oberkante. Beim Überfahren werden die Karten heller, statt einen kaum sichtbaren Schatten zu werfen. Die schwarze Tastenfuge im Stream Deck ist jetzt halbtransparent.
+- **Terminal auf dem Handy:** Der waagerecht scrollbare Text wird am Rand weich ausgeblendet statt hart abgeschnitten, in Chrome und Safari nur an der Seite, an der noch Text kommt (reines CSS über scroll-gesteuerte Animationen). In Firefox wird nur rechts ausgeblendet, das Zeilenende bleibt am Schluss voll lesbar.
+
 ## 2026-12-17 (später)
 
 ### Geändert
