@@ -104,7 +104,7 @@ Lizenz des Originalprojekts.
 
 Zugangsdaten gehören **nicht** ins Repository – dieses Repository ist öffentlich. Sie liegen nur lokal:
 
-- **LED-Steuerung:** Kennwörter, Secrets, Tokens und Local Keys im GNOME-Schlüsselbund (ab Version 3.17.0, Einträge „LED-Steuerung – Konten“ und „– Geräte“); die übrigen Konto- und Gerätedaten in `~/.config/tuya-led/` (`account.json`, `devices.json` usw., stehen in `.gitignore`, ohne Schlüsselbund dort auch die Zugangsdaten)
+- **LED-Steuerung:** Kennwörter, Secrets, Tokens und Local Keys im GNOME-Schlüsselbund, die übrigen Konto- und Gerätedaten in `~/.config/tuya-led/`
 - **FritzInfo:** FRITZ!Box-Passwort im GNOME-Schlüsselbund, übrige Einstellungen in `~/.config/fritzinfo/`
 - **Keep-Notizen:** Master-Token im GNOME-Schlüsselbund (ohne Schlüsselbund in `~/.config/keep-notizen/`)
 - **Webseite:** Impressum und Datenschutz mit Anschrift und Telefon nur im privaten Repository `webseite-privat`
