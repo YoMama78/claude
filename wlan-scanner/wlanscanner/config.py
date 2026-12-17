@@ -6,7 +6,7 @@ from pathlib import Path
 
 APP_ID = "de.andreasrohr.WlanScanner"
 APP_NAME = "WLAN-Scanner"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REPO_URL = "https://github.com/YoMama78/claude/tree/main/wlan-scanner"
 
 _xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
@@ -20,7 +20,9 @@ DEFAULTS = {
     "iface": "",
     "bands": ["2.4", "5", "6"],
     "window": [1280, 820],
+    "maximized": False,
     "paned": 880,
+    "columns": {},              # {"widths": {Spalte: Pixel}, "order": [Spalte, …]}
 }
 
 

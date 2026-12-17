@@ -9,7 +9,7 @@ Kanal, Kanalbreite, Verschlüsselung, WLAN-Standard und Hersteller. Dazu die **K
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.0.0 (erfundene Netze aus dem Demo-Modus)
+Stand: Version 1.1.0 (erfundene Netze aus dem Demo-Modus)
 
 | Kanäle | Signalverlauf | Verfolgen |
 |---|---|---|
@@ -20,7 +20,8 @@ Stand: Version 1.0.0 (erfundene Netze aus dem Demo-Modus)
 - **Netzliste:** Name (SSID, verborgene Netze kursiv), BSSID, Hersteller, Band, Kanal, Kanalbreite,
   Signal als Balken und in dBm, Sicherheit, WLAN-Standard (Wi-Fi 4 bis 7, 6E), verbundene Geräte,
   zuletzt und zuerst gesehen. Jede Spalte lässt sich sortieren, verschieben und in der Breite
-  ändern. Das Netz, mit dem du verbunden bist, trägt ein WLAN-Symbol; offene, WEP- und reine
+  ändern – Breiten und Reihenfolge merkt sich die App (Menü → Spalten zurücksetzen stellt den
+  Ausgangszustand wieder her). Das Netz, mit dem du verbunden bist, trägt ein WLAN-Symbol; offene, WEP- und reine
   WPA/TKIP-Netze stehen rot da. Netze, die über eine Minute nicht mehr gesehen wurden, werden blass.
 - **Details** zum ausgewählten Netz: Signal mit Qualität und kleinem Verlauf, Frequenz und
   Mittenkanal bei 40/80/160 MHz, DFS-Kennzeichnung, Max. Datenrate, Land, Minimum/Maximum/
@@ -87,7 +88,8 @@ WPS-Gerätename verrät oft mehr.
 Nicht übernommen aus Sparrow-wifi: Bluetooth, GPS/Karten, Spektrumanalysatoren (HackRF, Ubertooth)
 und der Fernzugriff über einen Agenten.
 
-Gespeichert wird nur lokal: Design, Intervall, Filter und Fenstergröße in
+Gespeichert wird nur lokal: Design, Intervall, Filter, Spaltenbreiten und -reihenfolge sowie
+Fenstergröße in
 `~/.config/wlan-scanner/settings.json`. Scans landen nur auf der Platte, wenn du sie speicherst.
 
 ## Installation

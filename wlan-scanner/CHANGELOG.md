@@ -2,6 +2,16 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-17
+
+### Neu
+- Spaltenbreiten und Spaltenreihenfolge der Netzliste werden gespeichert: Wer eine Spalte breiter zieht oder verschiebt, findet sie beim nächsten Start genauso wieder (gespeichert kurz nach der Änderung und beim Schließen in `~/.config/wlan-scanner/settings.json`).
+- Menü → Spalten zurücksetzen stellt die ursprünglichen Breiten und die Reihenfolge wieder her.
+- Ein maximiertes Fenster startet wieder maximiert.
+
+### Behoben
+- Das Fenster wurde bei jedem Start um 10 Pixel kleiner, weil die gespeicherte Größe ohne den Fensterschatten gemessen wurde. Gespeichert wird jetzt die Standardgröße des Fensters, die GTK beim Größenziehen mitführt.
+
 ## [1.0.0] – 2026-12-17
 
 ### Neu

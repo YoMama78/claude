@@ -78,6 +78,8 @@ class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         w, h = app.settings.get("window")
         super().__init__(application=app, title=APP_NAME, default_width=w, default_height=h)
+        if app.settings.get("maximized"):
+            self.maximize()
         self.app = app
         self.settings = app.settings
         self.store = scanner.NetworkStore()
@@ -157,6 +159,7 @@ class MainWindow(Adw.ApplicationWindow):
         for val, label in HISTORY:
             hi.append(label, f"win.history::{val}")
         look.append_submenu("Signalverlauf", hi)
+        look.append("Spalten zurücksetzen", "win.reset-columns")
         menu.append_section(None, look)
         s3 = Gio.Menu()
         s3.append("Tastenkürzel", "win.shortcuts")
@@ -275,6 +278,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.view.set_model(self.selection)
         self.view.connect("activate", lambda *_: self.activate_action("win.hunt", None))
         self.sorters = []
+        self.col_defaults = []          # (Spalten-ID, Standardbreite) in der ursprünglichen Reihenfolge
+        self._col_timer = 0
+        saved_widths = (self.settings.get("columns") or {}).get("widths") or {}
 
         def add(title, setup, bind, key, expand=False, width=-1):
             f = Gtk.SignalListItemFactory()
@@ -296,9 +302,15 @@ class MainWindow(Adw.ApplicationWindow):
 
             f.connect("bind", do_bind)
             f.connect("unbind", do_unbind)
-            col = Gtk.ColumnViewColumn(title=title, factory=f, expand=expand, resizable=True)
+            cid = title or "Farbe"
+            col = Gtk.ColumnViewColumn(title=title, factory=f, expand=expand, resizable=True, id=cid)
+            self.col_defaults.append((cid, width))
+            saved = saved_widths.get(cid)
+            if isinstance(saved, int) and saved > 0:
+                width = saved
             if width > 0:
                 col.set_fixed_width(width)
+            col.connect("notify::fixed-width", lambda *_: self._save_columns_later())
             if key:
                 sorter = Gtk.CustomSorter.new(lambda a, b, _d: _ord(key(a.rec), key(b.rec)), None)
                 col.set_sorter(sorter)
@@ -380,11 +392,54 @@ class MainWindow(Adw.ApplicationWindow):
         add("Zuerst", label(("cell-num",)), lambda l, r, d: set_label(l, _clock(r.first_seen), d),
             lambda r: r.first_seen, width=82)
 
+        self._restore_column_order()
+        self.view.get_columns().connect("items-changed", lambda *_: self._save_columns_later())
         self.view.sort_by_column(self.signal_col, Gtk.SortType.DESCENDING)
         sc = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         sc.set_child(self.view)
         sc.set_size_request(520, -1)
         return sc
+
+    # ------------------------------------------------------------ Spaltenbreiten und -reihenfolge merken
+    def _columns(self):
+        cols = self.view.get_columns()
+        return [cols.get_item(i) for i in range(cols.get_n_items())]
+
+    def _restore_column_order(self):
+        order = (self.settings.get("columns") or {}).get("order") or []
+        by_id = {c.get_id(): c for c in self._columns()}
+        pos = 0
+        for cid in order:
+            col = by_id.get(cid)
+            if col is not None:
+                self.view.insert_column(pos, col)     # verschiebt die vorhandene Spalte
+                pos += 1
+
+    def _save_columns_later(self):
+        if self._col_timer:
+            GLib.source_remove(self._col_timer)
+        self._col_timer = GLib.timeout_add(600, self._save_columns)
+
+    def _save_columns(self):
+        self._col_timer = 0
+        cols = self._columns()
+        self.settings.set("columns", {
+            "widths": {c.get_id(): c.get_fixed_width() for c in cols if c.get_fixed_width() > 0},
+            "order": [c.get_id() for c in cols],
+        })
+        return False
+
+    def _reset_columns(self):
+        by_id = {c.get_id(): c for c in self._columns()}
+        for pos, (cid, width) in enumerate(self.col_defaults):
+            col = by_id[cid]
+            self.view.insert_column(pos, col)
+            col.set_fixed_width(width)
+        self.settings.set("columns", {})
+        if self._col_timer:
+            GLib.source_remove(self._col_timer)
+            self._col_timer = 0
+        self.toasts.add_toast(Adw.Toast(title="Spalten zurückgesetzt", timeout=2))
 
     def _filter_func(self, item):
         n = item.rec.net
@@ -743,6 +798,7 @@ class MainWindow(Adw.ApplicationWindow):
         add("scan", lambda *_: self._scan(), accels=("<Control>r", "F5"))
         add("pause", lambda *_: self.pause_btn.set_active(not self.pause_btn.get_active()), accels=("<Control>p",))
         add("clear", lambda *_: self._clear(), accels=("<Control>l",))
+        add("reset-columns", lambda *_: self._reset_columns())
         add("search", lambda *_: self.search.grab_focus(), accels=("<Control>f",))
         self.hunt_action = add("hunt", lambda *_: self._open_hunt(), accels=("<Control>t",))
         add("export", lambda _a, v: self._export(v.get_string()), "s")
@@ -893,7 +949,15 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_close(self, *_):
         self.root.stop()
+        if self._col_timer:
+            GLib.source_remove(self._col_timer)
+        self._save_columns()
         self.settings.data["paned"] = self.paned.get_position()
-        self.settings.set("window", [self.get_width() or 1280, self.get_height() or 820])
+        # get_default_size() folgt dem Größenziehen; get_width() wäre ohne Schatten und ließe das Fenster schrumpfen
+        if not self.is_maximized():
+            w, h = self.get_default_size()
+            if w > 0 and h > 0:
+                self.settings.data["window"] = [w, h]
+        self.settings.set("maximized", self.is_maximized())
         return False
 

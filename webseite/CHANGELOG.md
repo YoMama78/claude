@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-17 (später)
+
+### Geändert
+- WLAN-Scanner auf Version 1.1.0: Funktionsliste nennt jetzt die gespeicherten Spaltenbreiten.
+
 ## 2026-12-17
 
 ### Neu
