@@ -2,6 +2,14 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18 (RustyFritz)
+
+### Neu
+- Abschnitt **08 RustyFritz** (Version 1.0.0): FritzInfo in Rust neu geschrieben, mit Funktionsliste, drei Screenshots und den Designs. Eintrag in Navigation und Übersicht; Mailnag ist jetzt Nummer 09, die Einleitung spricht von acht Projekten.
+
+### Geändert
+- Übersicht: Bleibt in der letzten Reihe nur ein Projekt übrig, nimmt es die ganze Breite ein – so entsteht mit neun Projekten keine Lücke (am Desktop wie auf dem Tablet).
+
 ## 2026-12-18 (Feinschliff Startseite)
 
 ### Geändert

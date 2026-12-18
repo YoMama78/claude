@@ -1,0 +1,32 @@
+[package]
+name = "rustyfritz"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.92"
+description = "FRITZ!Box-Monitor für Linux (GTK4/libadwaita) – Rust-Version von FritzInfo"
+license = "GPL-3.0-or-later"
+authors = ["Andreas Rohr"]
+repository = "https://github.com/YoMama78/claude/tree/main/rustyfritz"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+pangocairo = "0.22"
+libsecret = "0.9"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = { version = "0.4", features = ["serde"] }
+regex = "1"
+md-5 = "0.11"
+sha2 = "0.11"
+pbkdf2 = "0.13"
+hex = "0.4"
+dns-lookup = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
