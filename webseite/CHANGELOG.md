@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18 (RustyFritz 1.0.1)
+
+### Geändert
+- RustyFritz auf Version 1.0.1 (Fehlerbehebung, Funktionsliste unverändert).
+
 ## 2026-12-18 (FritzInfo 1.5.3)
 
 ### Geändert

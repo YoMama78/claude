@@ -22,6 +22,9 @@ impl FritzError {
     pub fn is_auth(&self) -> bool {
         matches!(self, FritzError::Auth(_))
     }
+    pub fn is_not_supported(&self) -> bool {
+        matches!(self, FritzError::NotSupported(_))
+    }
 }
 
 impl fmt::Display for FritzError {

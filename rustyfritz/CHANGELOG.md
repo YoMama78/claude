@@ -2,6 +2,16 @@
 
 Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.1] – 2026-12-18
+
+### Behoben
+- Reiter LAN und WLAN blieben leer mit „Keine Antwort von „192.168.178.1“ innerhalb von 10 s.“. Ursache: Die Zeitgrenze von 10 Sekunden galt für die ganze Anfrage samt Anmeldung, die FRITZ!Box erzeugt die Geräteliste aber erst auf Anfrage und braucht dafür bei vielen Geräten länger. Die Zeitgrenze gilt jetzt wie in FritzInfo je Verbindungsaufbau und Lesevorgang; Geräteliste, WLAN-Geräteliste und Ereignisprotokoll dürfen bis zu 45 Sekunden brauchen.
+- Verbindungen zur Box werden nicht mehr wiederverwendet (wie in FritzInfo). Die TR-064-Schnittstelle schließt offene Verbindungen teils stillschweigend, eine wiederverwendete Verbindung lief dann in die Zeitüberschreitung.
+- Hakt der WLAN-Teil (Funknetze, Signalstärken), zeigt die App die Geräte trotzdem an; was nicht klappte, steht in den Rohdaten unter „Geräte › wlan_fehler“.
+
+### Geändert
+- Fehlermeldungen nennen den betroffenen Bereich, z. B. „… innerhalb von 45 s. (Geräteliste)“.
+
 ## [1.0.0] – 2026-12-18
 
 ### Neu

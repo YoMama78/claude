@@ -93,6 +93,11 @@ impl Client {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .proxy(None) // LAN-Gerät: nie über einen Proxy
+            // Keine Verbindungen wiederverwenden (wie FritzInfo): Die TR-064-Schnittstelle der
+            // Box schließt Keep-alive-Verbindungen teils stillschweigend, eine wiederverwendete
+            // Verbindung wartet dann bis zur Zeitüberschreitung.
+            .max_idle_connections(0)
+            .max_idle_connections_per_host(0)
             .user_agent("RustyFritz")
             .build()
             .into();
@@ -111,15 +116,35 @@ impl Client {
         timeout: f64,
         host: &str,
     ) -> Result<Response> {
+        // Wie Pythons Socket-Timeout: Grenze je Verbindungsaufbau und je Lese-/Schreibvorgang,
+        // nicht für die ganze Anfrage – die Box erzeugt große Listen (Geräte, Ereignisse)
+        // mitunter langsam. Die Gesamtgrenze ist nur ein Sicherheitsnetz.
         let t = Some(Duration::from_secs_f64(timeout));
+        let total = Some(Duration::from_secs_f64((timeout * 6.0).max(120.0)));
         let res = if method == "POST" {
-            let mut req = self.agent.post(url).config().timeout_global(t).build();
+            let mut req = self
+                .agent
+                .post(url)
+                .config()
+                .timeout_global(total)
+                .timeout_connect(t)
+                .timeout_per_read(t)
+                .timeout_per_write(t)
+                .build();
             for (k, v) in headers {
                 req = req.header(*k, v);
             }
             req.send(body.unwrap_or(&[]))
         } else {
-            let mut req = self.agent.get(url).config().timeout_global(t).build();
+            let mut req = self
+                .agent
+                .get(url)
+                .config()
+                .timeout_global(total)
+                .timeout_connect(t)
+                .timeout_per_read(t)
+                .timeout_per_write(t)
+                .build();
             for (k, v) in headers {
                 req = req.header(*k, v);
             }

@@ -24,6 +24,15 @@ const EMPTY_SID: &str = "0000000000000000";
 /// Seiten der Weboberfläche (z. B. Onlinezähler) brauchen teils lange
 const WEB_TIMEOUT: f64 = 45.0;
 
+/// Fehlermeldung um den betroffenen Bereich ergänzen (hilft bei der Fehlersuche).
+fn context(e: FritzError, what: &str) -> FritzError {
+    match e {
+        FritzError::Timeout(m) => FritzError::Timeout(format!("{m} ({what})")),
+        FritzError::General(m) => FritzError::General(format!("{m} ({what})")),
+        other => other,
+    }
+}
+
 fn xml_escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -903,12 +912,17 @@ impl Backend for FritzBox {
     fn get_hosts(&self) -> Result<Hosts> {
         let base = self.tr64_base();
         let hosts: Vec<Fields> = match self.call("Hosts:1", "X_AVM-DE_GetHostListPath", &[]) {
-            Ok(f) if f.get("NewX_AVM-DE_HostListPath").is_some() => parse::items(&self.request(
-                &(base.clone() + &f.s("NewX_AVM-DE_HostListPath")),
-                None,
-                &[],
-                None,
-            )?)?,
+            // Die Box erzeugt die Liste erst auf Anfrage – bei vielen Geräten dauert das.
+            Ok(f) if f.get("NewX_AVM-DE_HostListPath").is_some() => parse::items(
+                &self
+                    .request(
+                        &(base.clone() + &f.s("NewX_AVM-DE_HostListPath")),
+                        None,
+                        &[],
+                        Some(WEB_TIMEOUT),
+                    )
+                    .map_err(|e| context(e, "Geräteliste"))?,
+            )?,
             Ok(_) | Err(FritzError::NotSupported(_)) => {
                 let n = self
                     .call("Hosts:1", "GetHostNumberOfEntries", &[])?
@@ -926,7 +940,7 @@ impl Backend for FritzBox {
                 }
                 v
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(context(e, "Geräteliste")),
         };
 
         // WLAN: Zuordnung Gerät -> Funknetz über GetTotalAssociations/GetGenericAssociatedDeviceInfo.
@@ -935,18 +949,29 @@ impl Backend for FritzBox {
         let mut assoc: HashMap<String, parse::WlanDevice> = HashMap::new();
         let mut details: Vec<(String, Fields)> = Vec::new();
         let mut list_loaded = false;
+        // Fehler im WLAN-Teil verhindern nicht die Anzeige der Geräteliste
+        let mut wlan_errors: Vec<String> = Vec::new();
         for idx in 1..=4u32 {
             let svc = format!("WLANConfiguration:{idx}");
             if !self.has(&svc)? {
                 continue;
             }
-            let info = self.try_call(&svc, "GetInfo")?;
+            let info = match self.try_call(&svc, "GetInfo") {
+                Ok(i) => i,
+                Err(e @ FritzError::Auth(_)) => return Err(e),
+                Err(e) => {
+                    wlan_errors.push(format!("{svc} GetInfo: {e}"));
+                    continue;
+                }
+            };
             let band = parse::wlan_band(&info, idx);
             if !list_loaded {
                 list_loaded = true;
                 if let Ok(f) = self.call(&svc, "X_AVM-DE_GetWLANDeviceListPath", &[]) {
                     if let Some(p) = f.get("NewX_AVM-DE_WLANDeviceListPath") {
-                        if let Ok(text) = self.request(&(base.clone() + p), None, &[], None) {
+                        if let Ok(text) =
+                            self.request(&(base.clone() + p), None, &[], Some(WEB_TIMEOUT))
+                        {
                             for d in parse::items(&text).unwrap_or_default() {
                                 let mac = d
                                     .pick(&["AssociatedDeviceMACAddress", "MACAddress"])
@@ -959,10 +984,13 @@ impl Backend for FritzBox {
                     }
                 }
             }
-            let total = self
-                .try_call(&svc, "GetTotalAssociations")?
-                .int0("NewTotalAssociations")
-                .clamp(0, 128);
+            let total = match self.try_call(&svc, "GetTotalAssociations") {
+                Ok(f) => f.int0("NewTotalAssociations").clamp(0, 128),
+                Err(e) => {
+                    wlan_errors.push(format!("{svc} GetTotalAssociations: {e}"));
+                    0
+                }
+            };
             let mut members = Vec::new();
             for i in 0..total {
                 match self.call(
@@ -971,7 +999,12 @@ impl Backend for FritzBox {
                     &[("NewAssociatedDeviceIndex", i.to_string())],
                 ) {
                     Ok(d) => members.push(d.strip_prefix("New")),
-                    Err(_) => break,
+                    Err(e) => {
+                        if !e.is_not_supported() {
+                            wlan_errors.push(format!("{svc} Gerät {i}: {e}"));
+                        }
+                        break;
+                    }
                 }
             }
             for d in &members {
@@ -1050,7 +1083,8 @@ impl Backend for FritzBox {
         }
         self.set_raw(
             "Geräte",
-            json!({"hosts": hosts.iter().map(Fields::to_json).collect::<Vec<_>>(), "wlan": wlans}),
+            json!({"hosts": hosts.iter().map(Fields::to_json).collect::<Vec<_>>(), "wlan": wlans,
+                   "wlan_fehler": wlan_errors}),
         );
         Ok(Hosts { hosts: out, wlans })
     }
@@ -1060,7 +1094,7 @@ impl Backend for FritzBox {
         match self.call("DeviceInfo:1", "X_AVM-DE_GetDeviceLogPath", &[]) {
             Ok(f) => {
                 if let Some(path) = f.get("NewDeviceLogPath") {
-                    match self.request(&(self.tr64_base() + path), None, &[], None) {
+                    match self.request(&(self.tr64_base() + path), None, &[], Some(WEB_TIMEOUT)) {
                         Ok(xml) => {
                             if let Ok(events) = parse::parse_log_xml(&xml) {
                                 if !events.is_empty() {
