@@ -5,6 +5,7 @@
 | [`tuya-led/`](tuya-led/) | **LED-Steuerung**: GTK4/libadwaita-App für Linux zum Steuern von Tuya/Smart Life, TP-Link Tapo und Kasa, Philips WiZ, Ledvance, Xiaomi-Ventilatoren, Govee und Nanoleaf (Lichter, Steckdosen, Schalter, Ventilatoren, Kameras, Gruppen, mehrere Konten). Steuert lokal im Heimnetz, bei Tuya mit Cloud-Fallback. Alle Marken: [MARKEN.md](tuya-led/MARKEN.md). |
 | [`opendeck-tuya/`](opendeck-tuya/) | **Tuya Schalter**: OpenDeck-Plugin für das Elgato Stream Deck. Schaltet Geräte und Gruppen der LED-Steuerung per Tastendruck. |
 | [`fritzinfo/`](fritzinfo/) | **FritzInfo**: GTK4/libadwaita-App für Linux zum Auslesen der FRITZ!Box am Kabelanschluss – Verbindungsdaten, DOCSIS-Kanäle und Pegel, LAN- und WLAN-Geräte, Ereignisse und Onlinezähler. |
+| [`rustyfritz/`](rustyfritz/) | **RustyFritz**: FritzInfo komplett in Rust neu geschrieben (gtk4-rs, libadwaita) – gleiche Reiter und Daten, ein einziges Programm ohne Python. Übernimmt beim ersten Start die Zugangsdaten von FritzInfo, mit Diagnose im Terminal (`rustyfritz --check`). |
 | [`keep-notizen/`](keep-notizen/) | **Keep-Notizen**: GTK4/libadwaita-App für Linux zum Ansehen, Bearbeiten und Anlegen von Google-Keep-Notizen und Checklisten – mit Labels, Farben, Archiv, Papierkorb und Offline-Kopie. |
 | [`konverter/`](konverter/) | **Konverter**: GTK4/libadwaita-App für Linux zum Umwandeln von Bildern (PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, ORF), Videos (MP4, WebM, MKV, MOV, AVI, GIF, Real Video) Audio (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio) Dokumente (DOCX, DOC, ODT, PDF, Markdown, HTML, EPUB u. v. m.), Tabellen (XLSX, XLS, ODS, CSV) und Präsentationen (PPTX, PPT, ODP, PDF) – per Drag & Drop, stapelweise, mit ffmpeg, ImageMagick, Pandoc und LibreOffice. |
 | [`abfahrten/`](abfahrten/) | **Abfahrten**: GTK4/libadwaita-App für Linux mit den nächsten Abfahrten an Berliner Haltestellen (S-Bahn, U-Bahn, Tram, Bus, Fähre, Regionalverkehr) in Echtzeit – Haltestellensuche, Favoriten mit den nächsten fünf Abfahrten auf der Startseite, Filter nach Verkehrsmitteln. Daten von v6.bvg.transport.rest. |
@@ -37,6 +38,11 @@ claude/
 │   ├── README.md, CHANGELOG.md, LICENSE, install.sh, fritzinfo-launcher
 │   ├── screenshots/, tools/, data/
 │   └── fritzinfo/       Programm: Client, Oberfläche, ein Modul je Reiter
+│
+├── rustyfritz/          RustyFritz (FritzInfo in Rust)
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, Cargo.toml, Cargo.lock
+│   ├── screenshots/, tools/, data/
+│   └── src/             Programm: Client, Parser, Oberfläche, ein Modul je Reiter
 │
 ├── keep-notizen/        Keep-Notizen (Google Keep)
 │   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh, requirements.txt
@@ -88,6 +94,7 @@ Installation und Bedienung stehen jeweils in der README des Ordners, alle Änder
 | LED-Steuerung | [Projektstruktur](tuya-led/README.md#projektstruktur) | [CHANGELOG](tuya-led/CHANGELOG.md) |
 | Tuya Schalter (OpenDeck-Plugin) | [Projektstruktur](opendeck-tuya/README.md#projektstruktur) | [CHANGELOG](opendeck-tuya/CHANGELOG.md) |
 | FritzInfo | [Projektstruktur](fritzinfo/README.md#projektstruktur) | [CHANGELOG](fritzinfo/CHANGELOG.md) |
+| RustyFritz | [Projektstruktur](rustyfritz/README.md#projektstruktur) | [CHANGELOG](rustyfritz/CHANGELOG.md) |
 | Keep-Notizen | [Projektstruktur](keep-notizen/README.md#projektstruktur) | [CHANGELOG](keep-notizen/CHANGELOG.md) |
 | Konverter | [Projektstruktur](konverter/README.md#projektstruktur) | [CHANGELOG](konverter/CHANGELOG.md) |
 | Abfahrten | [Für Entwickler](abfahrten/README.md#für-entwickler) | [CHANGELOG](abfahrten/CHANGELOG.md) |
@@ -106,6 +113,7 @@ Zugangsdaten gehören **nicht** ins Repository – dieses Repository ist öffent
 
 - **LED-Steuerung:** Kennwörter, Secrets, Tokens und Local Keys im GNOME-Schlüsselbund, die übrigen Konto- und Gerätedaten in `~/.config/tuya-led/`
 - **FritzInfo:** FRITZ!Box-Passwort im GNOME-Schlüsselbund, übrige Einstellungen in `~/.config/fritzinfo/`
+- **RustyFritz:** FRITZ!Box-Passwort im GNOME-Schlüsselbund, übrige Einstellungen in `~/.config/rustyfritz/`
 - **Keep-Notizen:** Master-Token im GNOME-Schlüsselbund (ohne Schlüsselbund in `~/.config/keep-notizen/`)
 - **Webseite:** Impressum und Datenschutz mit Anschrift und Telefon nur im privaten Repository `webseite-privat`
 

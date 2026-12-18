@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RustyFritz
+GenericName=FRITZ!Box-Monitor
+Comment=Verbindungsdaten, DOCSIS-Werte, Heimnetzgeräte, Ereignisse und Onlinezähler der FRITZ!Box
+Exec=rustyfritz
+Icon=io.github.rustyfritz.RustyFritz
+Terminal=false
+Categories=Network;Monitor;GTK;
+Keywords=FRITZ!Box;Fritzbox;DOCSIS;Kabel;Router;WLAN;LAN;Netzwerk;Rust;
+StartupNotify=true
