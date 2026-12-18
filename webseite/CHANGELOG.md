@@ -2,6 +2,17 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18 (Feinschliff Startseite)
+
+### Geändert
+- **Ruhigere Farben:** Der grüne Lichtschein hinter dem Seitenkopf im Dunkelmodus und das Leuchten am Logo-Punkt sind weg. Die Aufzählungspunkte sind grau. Grün bleibt für Kicker, Nummern, Knöpfe, Links und den Logo-Punkt.
+- **Schrift:** Die Kicker stehen in normaler Schreibweise ohne Sperrung („01 · App · Version …“). Überschriften und Logo sind in der Serifenschrift jetzt normal gewichtet, Karten-Titel, Fettungen und Knöpfe halbfett statt fett.
+- **Kopfzeile:** Am Desktop stehen Logo und Navigation in einer Zeile, die Kopfzeile ist 57 statt 89 px hoch.
+- **Übersicht:** Vier Spalten am Desktop, zwei auf dem Tablet, sodass keine Lücke in der letzten Reihe bleibt.
+- **Blocksatz mit Silbentrennung** im Einleitungstext, damit vor allem auf dem Handy keine großen Wortlücken entstehen.
+- **Abstände** einheitlich auf einem 4-px-Raster. Auf dem Handy fluchten jetzt auch Fußzeile und Inhalt.
+- **Überfahren:** Karten und Screenshots heben sich nicht mehr an, nur Rahmen und Fläche ändern sich.
+
 ## 2026-12-18
 
 ### Geändert
