@@ -162,8 +162,9 @@ h2 { font-size: clamp(30px, 4vw, 42px); }
   list-style: none; padding: 0; margin: 48px 0 0;
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
 }
-/* bleibt in der letzten Reihe nur ein Projekt übrig, nimmt es die ganze Breite ein (keine Lücke) */
-.overview li:last-child:nth-child(4n + 1) { grid-column: 1 / -1; }
+.overview li {
+  min-height: 140px;
+}
 .overview a {
   display: flex; flex-direction: column; gap: 4px; height: 100%;
   padding: 20px; border-radius: var(--radius);
