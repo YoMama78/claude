@@ -31,7 +31,7 @@
   <section class="hero">
     <p class="kicker">Fedora · GNOME · GTK4 / libadwaita</p>
     <h1>Andys Linux-Projekte</h1>
-    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – acht Projekte aus meinem Alltag: Smart-Home-Geräte vom Desktop und vom Stream Deck schalten, die FRITZ!Box am Kabelanschluss im Blick behalten – auch als in Rust neu geschriebene Fassung –, Google-Keep-Notizen direkt am Desktop bearbeiten, Dateien aller Art in andere Formate umwandeln, die nächsten Abfahrten an Berliner Haltestellen im Blick behalten, die WLANs in der Umgebung samt Kanalbelegung untersuchen und einen alten Mail-Notifier wieder zum Laufen bringen. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
+    <p class="lead">Eigene Werkzeuge für den Linux-Desktop – acht Projekte aus meinem Alltag. Damit schalte ich Smart-Home-Geräte vom Desktop und vom Stream Deck, behalte die FRITZ!Box am Kabelanschluss im Blick (inzwischen auch in einer Fassung in Rust), bearbeite Google-Keep-Notizen, wandle Dateien in andere Formate um, sehe die nächsten Abfahrten an Berliner Haltestellen und prüfe, welche WLANs in der Umgebung welche Kanäle belegen. Dazu kommt ein alter Mail-Notifier, den ich wieder zum Laufen gebracht habe. Alle GTK-Apps gibt es in den Designs Hell, Dunkel und Gruvbox. Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic: Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
 
     <ol class="overview">
       <li><a href="#led"><span class="num">01</span><strong>LED-Steuerung</strong><span>Tuya, Tapo, WiZ, Govee, Nanoleaf &amp; mehr</span></a></li>
@@ -51,7 +51,7 @@
     <div class="head">
       <p class="kicker">01 · App · Version 3.19.2</p>
       <h2>LED-Steuerung</h2>
-      <p class="lead">GTK4/libadwaita-App, die Lampen, Strips, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in einer Oberfläche zusammenführt – lokal im Heimnetz, bei Tuya mit Cloud-Fallback.</p>
+      <p class="lead">Bringt Lampen, Strips, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in eine Oberfläche, lokal im Heimnetz und bei Tuya notfalls über die Cloud.</p>
     </div>
 
     <div class="split">
@@ -61,7 +61,6 @@
         <li><b>Gruppen:</b> „Wohnzimmer“ oder „Fernsehabend“ – auch über Hersteller hinweg mit einem Schalter</li>
         <li><b>Licht als Material:</b> eingeschaltete Lampen glühen in ihrer echten Farbe, Grün steht nur für „an“</li>
         <li><b>Mehr:</b> Effekte und Szenen, Leuchtmodi für Lichterketten, Farb-Presets, Stimmungen, Verbrauchswerte, Live-Kamerafenster, mehrere Konten</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
       </ul>
       <p class="actions">
         <a class="btn" href="https://github.com/YoMama78/claude/tree/main/tuya-led" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
@@ -89,8 +88,8 @@
     <div class="split">
       <ul class="facts">
         <li><b>Kein doppeltes Einrichten:</b> nutzt Geräte und alle Konten der LED-Steuerung</li>
-        <li><b>Echter Zustand:</b> die Taste leuchtet grün, wenn das Gerät an ist – alle 15 Sekunden aktualisiert</li>
-        <li><b>Aktionen:</b> Umschalten, nur ein, nur aus – ideal für Multi-Actions wie „Feierabend: alles aus“</li>
+        <li><b>Echter Zustand:</b> die Taste leuchtet grün, wenn das Gerät an ist, und wird alle 15 Sekunden aktualisiert</li>
+        <li><b>Aktionen:</b> Umschalten, nur ein oder nur aus, zum Beispiel für Multi-Actions wie „Feierabend: alles aus“</li>
         <li><b>Steckdosenleisten:</b> alle Kanäle oder eine einzelne Dose pro Taste</li>
         <li><b>Läuft auf:</b> Fedora sowie Ubuntu/Debian, OpenDeck nativ (RPM oder AppImage)</li>
       </ul>
@@ -121,7 +120,7 @@
     <div class="head">
       <p class="kicker">03 · App · Version 1.5.3</p>
       <h2>FritzInfo</h2>
-      <p class="lead">GTK4/libadwaita-App, die alles Wichtige aus der FRITZ!Box ausliest – optimiert für Kabelanschlüsse mit DOCSIS. Nur Python-Standardbibliothek und PyGObject, keine pip-Pakete.</p>
+      <p class="lead">Liest Verbindung, Geräte, Ereignisse, Verbrauch und Systemwerte aus der FRITZ!Box aus, mit eigenem Reiter für die DOCSIS-Werte am Kabelanschluss. Braucht nur die Python-Standardbibliothek und PyGObject, keine pip-Pakete.</p>
     </div>
 
     <div class="split">
@@ -153,7 +152,7 @@
     <div class="head">
       <p class="kicker">04 · App · Version 1.1.2</p>
       <h2>Keep-Notizen</h2>
-      <p class="lead">GTK4/libadwaita-App, mit der sich Google-Keep-Notizen und Checklisten direkt unter GNOME ansehen, bearbeiten und neu anlegen lassen. Änderungen werden automatisch mit Google Keep abgeglichen.</p>
+      <p class="lead">Holt Google-Keep-Notizen und Checklisten auf den GNOME-Desktop: ansehen, bearbeiten, neu anlegen. Änderungen gleicht die App automatisch mit Google Keep ab.</p>
     </div>
 
     <div class="split">
@@ -161,9 +160,9 @@
         <li><b>Checklisten wie in Keep:</b> abhaken, mit Tab einrücken, Enter für neuen Eintrag, erledigte Einträge in eigenem Bereich</li>
         <li><b>Ordnen:</b> anheften, Notizfarben, Labels zuweisen und neu anlegen, Archiv und Papierkorb mit Wiederherstellen</li>
         <li><b>Finden:</b> Suche und Filter nach Labels</li>
-        <li><b>Synchronisation:</b> kurz nach jeder Änderung und jede Minute – mit Offline-Kopie, Änderungen werden später übertragen</li>
+        <li><b>Synchronisation:</b> kurz nach jeder Änderung und jede Minute; ohne Verbindung arbeitet die App mit einer Offline-Kopie und überträgt Änderungen später</li>
         <li><b>Sicher angemeldet:</b> einmalige Google-Anmeldung im App-Fenster, der Zugang liegt im GNOME-Schlüsselbund</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox – die Notizfarben passen sich an</li>
+        <li><b>Notizfarben:</b> passen sich an das gewählte Design an</li>
         <li><b>Hinweis:</b> nutzt die inoffizielle Bibliothek <a href="https://github.com/kiwiz/gkeepapi" target="_blank" rel="noopener noreferrer">gkeepapi</a>, da Google für private Konten keine Keep-Schnittstelle anbietet</li>
       </ul>
       <p class="actions">
@@ -183,20 +182,19 @@
     <div class="head">
       <p class="kicker">05 · App · Version 1.4.1</p>
       <h2>Konverter</h2>
-      <p class="lead">GTK4/libadwaita-App, die Bilder, Videos, Audiodateien und Office-Dokumente in andere Formate umwandelt – einzeln oder stapelweise per Drag &amp; Drop. Die eigentliche Arbeit erledigen bewährte Werkzeuge: ffmpeg, ImageMagick, Pandoc und LibreOffice.</p>
+      <p class="lead">Wandelt Bilder, Videos, Audiodateien und Office-Dokumente in andere Formate um, einzeln oder stapelweise per Drag &amp; Drop. Die eigentliche Umwandlung übernehmen ffmpeg, ImageMagick, Pandoc und LibreOffice.</p>
     </div>
 
     <div class="split">
       <ul class="facts">
-        <li><b>Bilder:</b> PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO und PDF – liest auch Kamera-RAW wie ORF; Qualität, Größe, Metadaten entfernen, mehrere Bilder zu einer PDF</li>
+        <li><b>Bilder:</b> PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO und PDF, dazu Kamera-RAW wie ORF; Qualität, Größe, Metadaten entfernen, mehrere Bilder zu einer PDF</li>
         <li><b>Video:</b> MP4, WebM, MKV, MOV, AVI, GIF und Real Video – Auflösung, Qualität, Tonspur herauslösen</li>
         <li><b>Audio:</b> MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF und Real Audio</li>
         <li><b>Dokumente:</b> Texte über Pandoc (DOCX, ODT, PDF, Markdown, HTML, EPUB …), Tabellen und Präsentationen über LibreOffice (XLSX, ODS, CSV, PPTX, ODP, PDF) – Layouts bleiben erhalten</li>
         <li><b>PDF → Word:</b> PDFs werden zu bearbeitbaren Word- und ODT-Dateien mit Überschriften, Listen und Tabellen; gescannte PDFs laufen vorher automatisch durch eine Texterkennung (OCR)</li>
-        <li><b>Kontextmenü:</b> Rechtsklick in Nautilus → „Umwandeln in“ → Zielformat – läuft im Hintergrund, eine Benachrichtigung meldet das Ergebnis</li>
-        <li><b>Bequem:</b> ganze Ordner hineinziehen, „Öffnen mit“ im Dateimanager, mehrere Umwandlungen gleichzeitig, nichts wird überschrieben</li>
+        <li><b>Kontextmenü:</b> Rechtsklick in Nautilus → „Umwandeln in“ → Zielformat. Die Umwandlung läuft im Hintergrund, eine Benachrichtigung meldet das Ergebnis</li>
+        <li><b>Handhabung:</b> ganze Ordner hineinziehen, „Öffnen mit“ im Dateimanager, mehrere Umwandlungen gleichzeitig, nichts wird überschrieben</li>
         <li><b>Selbsttest:</b> prüft nach Systemupdates alle Formate auf einmal</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
       </ul>
       <p class="actions">
         <a class="btn" href="https://github.com/YoMama78/claude/tree/main/konverter" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
@@ -216,7 +214,7 @@
     <div class="head">
       <p class="kicker">06 · App · Version 1.1.0</p>
       <h2>Abfahrten</h2>
-      <p class="lead">GTK4/libadwaita-App, die die nächsten Abfahrten an Berliner Haltestellen zeigt – S-Bahn, U-Bahn, Tram, Bus, Fähre und Regionalverkehr, mit Echtzeitdaten der BVG. Die Lieblingshaltestellen stehen als Karten auf der Startseite.</p>
+      <p class="lead">Die nächsten Abfahrten an Berliner Haltestellen mit Echtzeitdaten der BVG: S-Bahn, U-Bahn, Tram, Bus, Fähre und Regionalverkehr. Die Lieblingshaltestellen stehen als Karten auf der Startseite.</p>
     </div>
 
     <div class="split">
@@ -224,11 +222,10 @@
         <li><b>Suche:</b> Haltestellennamen eintippen, Treffer erscheinen beim Tippen samt den Verkehrsmitteln, die dort halten</li>
         <li><b>Abfahrten:</b> Linie in BVG-Farben, Richtung, Gleis, „in X min“ und Verspätung; Ausfälle, Gleiswechsel und Störungsmeldungen sind markiert</li>
         <li><b>Favoriten:</b> Haltestellen per Stern auf die Startseite holen, jeweils mit den nächsten fünf Abfahrten</li>
-        <li><b>Störungen:</b> ein Hinweis oben auf der Startseite fasst die Störungsmeldungen bei den Favoriten zusammen – mit betroffenen Linien und Haltestellen</li>
+        <li><b>Störungen:</b> ein Hinweis oben auf der Startseite fasst die Störungsmeldungen bei den Favoriten zusammen, mit betroffenen Linien und Haltestellen</li>
         <li><b>Filter:</b> nur bestimmte Verkehrsmittel anzeigen, z. B. nur S-Bahn und Regionalzüge – gilt auch für die Favoriten-Karte</li>
-        <li><b>Immer aktuell:</b> lädt automatisch neu, die Minuten bis zur Abfahrt zählen live herunter</li>
+        <li><b>Aktualisierung:</b> lädt automatisch neu, die Minuten bis zur Abfahrt zählen live herunter</li>
         <li><b>Ohne Konto:</b> Daten von v6.bvg.transport.rest, kein API-Schlüssel nötig; gespeichert wird nur lokal</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
       </ul>
       <p class="actions">
         <a class="btn" href="https://github.com/YoMama78/claude/tree/main/abfahrten" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
@@ -248,19 +245,18 @@
     <div class="head">
       <p class="kicker">07 · App · Version 1.1.0</p>
       <h2>WLAN-Scanner</h2>
-      <p class="lead">GTK4/libadwaita-App, die alle Funknetze in Reichweite zeigt – mit Signalstärke in dBm, Kanal, Kanalbreite, Verschlüsselung und WLAN-Standard, dazu die Kanalbelegung im 2,4-, 5- und 6-GHz-Band. Vorbild war das Projekt Sparrow-wifi.</p>
+      <p class="lead">Listet alle Funknetze in Reichweite auf, mit Signalstärke in dBm, Kanal, Kanalbreite, Verschlüsselung und WLAN-Standard, dazu die Kanalbelegung im 2,4-, 5- und 6-GHz-Band. Vorbild war das Projekt Sparrow-wifi.</p>
     </div>
 
     <div class="split">
       <ul class="facts">
-        <li><b>Netzliste:</b> SSID, BSSID, Hersteller, Band, Kanal, Breite, Signal, Sicherheit, Wi-Fi-Standard und verbundene Geräte – sortierbar, mit Suche und Bandfilter; Spaltenbreiten und -reihenfolge bleiben gespeichert</li>
+        <li><b>Netzliste:</b> SSID, BSSID, Hersteller, Band, Kanal, Breite, Signal, Sicherheit, Wi-Fi-Standard und verbundene Geräte. Sortierbar, mit Suche und Bandfilter; Spaltenbreiten und -reihenfolge bleiben gespeichert</li>
         <li><b>Details:</b> Mittenkanal, DFS, Datenrate, Anmeldung und Verschlüsselung, WPS-Gerätename, Kanalauslastung, Minimum, Maximum und Durchschnitt</li>
         <li><b>Kanäle:</b> Belegung je Band als Spektrum, DFS-Bereich markiert, Vorschlag für den am wenigsten gestörten Kanal</li>
         <li><b>Signalverlauf:</b> alle Netze über die letzten Minuten, das ausgewählte hervorgehoben</li>
         <li><b>Verfolgen:</b> große Anzeige mit Tendenz, um den besten Platz für Router oder Repeater zu finden</li>
         <li><b>Ohne Root:</b> scannt über NetworkManager und iw; ein optionaler Schnellscan braucht einmal das Passwort</li>
         <li><b>Speichern:</b> Scans als CSV oder JSON</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
       </ul>
       <p class="actions">
         <a class="btn" href="https://github.com/YoMama78/claude/tree/main/wlan-scanner" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
@@ -289,7 +285,6 @@
         <li><b>Ein Programm:</b> gebaut mit gtk4-rs und libadwaita, braucht zur Laufzeit nur GTK, libadwaita und libsecret</li>
         <li><b>Umstieg ohne Neueingabe:</b> übernimmt beim ersten Start Verbindung und Passwort von FritzInfo</li>
         <li><b>Diagnose im Terminal:</b> <code>rustyfritz --check</code> ruft alle Bereiche ab und gibt sie als JSON aus</li>
-        <li><b>Designs:</b> Hell, Dunkel und Gruvbox</li>
       </ul>
       <p class="actions">
         <a class="btn" href="https://github.com/YoMama78/claude/tree/main/rustyfritz" target="_blank" rel="noopener noreferrer">Ordner auf GitHub öffnen <span aria-hidden="true">→</span></a>
@@ -309,7 +304,7 @@
     <div class="head">
       <p class="kicker">09 · Portierung · GNOME 51 / Python 3.15</p>
       <h2>Mailnag für GNOME 51</h2>
-      <p class="lead">Der Mail-Benachrichtigungs-Daemon Mailnag und seine GNOME-Shell-Erweiterung liefen unter GNOME 51 nicht mehr. Die angepasste Fassung bringt beide wieder zum Laufen – inklusive Patches gegen den Upstream-Stand.</p>
+      <p class="lead">Der Mail-Benachrichtigungs-Daemon Mailnag und seine GNOME-Shell-Erweiterung liefen unter GNOME 51 nicht mehr. Meine angepasste Fassung bringt beide wieder zum Laufen. Die Änderungen liegen auch als Patches gegen den Upstream-Stand bei.</p>
     </div>
 
     <div class="split">
@@ -318,7 +313,7 @@
         <li><b>Python 3.12+:</b> <code>imp</code> durch <code>importlib</code> ersetzt, Warnungen beseitigt</li>
         <li><b>Installation:</b> <code>setup.py</code> nutzt die echten Pfade, auch <code>/usr/local</code></li>
         <li><b>Erweiterung:</b> auf ES-Module und die aktuelle Extension-API umgestellt, Einstellungen mit libadwaita, Deutsch per gettext</li>
-        <li><b>Im Alltag bewährt:</b> Daemon und Erweiterung laufen bei mir täglich unter Fedora mit GNOME 51</li>
+        <li><b>Im Einsatz:</b> Daemon und Erweiterung laufen bei mir täglich unter Fedora mit GNOME 51</li>
         <li><b>Original:</b> <a href="https://github.com/pulb/mailnag" target="_blank" rel="noopener noreferrer">pulb/mailnag</a> von Patrick Ulbrich, GPL 2+</li>
       </ul>
       <p class="actions">
