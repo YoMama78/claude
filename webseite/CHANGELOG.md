@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18 (FritzInfo 1.5.3)
+
+### Geändert
+- FritzInfo auf Version 1.5.3; Screenshot DOCSIS neu (Überschrift „32 Kanäle“ statt „Kanale“).
+
 ## 2026-12-18 (RustyFritz)
 
 ### Neu

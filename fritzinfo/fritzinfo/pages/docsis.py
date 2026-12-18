@@ -144,7 +144,7 @@ class DocsisPage(Page):
             ([c for c in us if c["version"] == "3.1"], US_COLUMNS, "Upstream DOCSIS 3.1 (OFDMA)"),
         ):
             if chans:
-                g = group(f"{title} – {len(chans)} Kanal" + ("" if len(chans) == 1 else "e"))
+                g = group(f"{title} – {len(chans)} " + ("Kanal" if len(chans) == 1 else "Kanäle"))
                 g.add(channel_table(chans, cols))
                 self.content.append(g)
 

@@ -2,6 +2,14 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.5.3] – 2026-12-18
+
+### Behoben
+- Reiter DOCSIS: Die Überschriften der Kanaltabellen lauteten „… – 32 Kanale“, jetzt korrekt „… – 32 Kanäle“ (bei einem Kanal weiterhin „1 Kanal“). Ursache: Die Mehrzahl wurde durch Anhängen von „e“ gebildet.
+
+### Geändert
+- Screenshot `docsis.png` neu aufgenommen.
+
 ## [1.5.2] – 2026-12-15
 
 ### Geändert

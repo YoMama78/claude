@@ -13,4 +13,4 @@ Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelo
 - Über-Dialog mit Entwickler, GPL 3.0, Knopf „Quellcode auf GitHub“ und Hinweis auf Claude AI.
 
 ### Geändert
-- Gegenüber FritzInfo: Kanal-Überschriften im Reiter DOCSIS lauten jetzt korrekt „… – 32 Kanäle“ statt „Kanale“.
+- Kanal-Überschriften im Reiter DOCSIS lauten korrekt „… – 32 Kanäle“ (in FritzInfo ab 1.5.3 ebenso behoben).
