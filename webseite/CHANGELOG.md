@@ -2,6 +2,15 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-18 (Texte)
+
+### Geändert
+- **Einleitung:** Der lange Einleitungssatz ist in mehrere kürzere Sätze geteilt, ohne doppeltes „im Blick behalten“. Der Hinweis auf die Designs Hell, Dunkel und Gruvbox steht jetzt einmal hier statt in jedem Abschnitt.
+- **Abschnittsanfänge:** Die Beschreibungen beginnen mit dem, was die App tut, statt sechsmal mit „GTK4/libadwaita-App, die …“. Die Technik steht ohnehin im Seitenkopf.
+- **Weniger Werbesprache:** „ideal für“, „alles Wichtige“, „optimiert für“, „bewährte Werkzeuge“, „Bequem“, „Immer aktuell“, „Im Alltag bewährt“ und „Dateien aller Art“ sind durch konkrete Angaben oder schlichtere Stichworte ersetzt.
+- **Gedankenstriche:** von 23 auf 7 reduziert, meist durch Punkt oder Komma ersetzt.
+- **Keep-Notizen:** Der Punkt „Designs“ heißt jetzt „Notizfarben: passen sich an das gewählte Design an“.
+
 ## 2026-12-18 (RustyFritz 1.0.1)
 
 ### Geändert
