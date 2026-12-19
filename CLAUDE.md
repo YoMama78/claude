@@ -19,16 +19,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 
 ## Webseite aktuell halten (Wunsch von Andy)
 
-`webseite/` ist Andys Projektseite „Andys Linux-Projekte“ (nur HTML und CSS, kein JavaScript, keine Cookies, keine externen Dateien). Bei **jeder** Änderung an einem Projekt im selben Commit prüfen und nachziehen:
+`webseite/` ist Andys Projektseite „Andys Linux-Projekte“ (nur HTML und CSS, kein JavaScript, keine Cookies, keine externen Dateien; Schrift IBM Plex Sans lokal in `fonts/`). Aufbau: `index.html` (Startseite mit Verzeichnis aller Projekte), `apps.html` (alle Apps), `tools.html` (Tuya Schalter für OpenDeck, Mailnag), gemeinsame `style.css`. Bei **jeder** Änderung an einem Projekt im selben Commit prüfen und nachziehen:
 
-- Version im Kicker des Abschnitts (`<p class="kicker">0X · App · Version x.y.z</p>`) und die Zeile „Stand: …“ in `webseite/README.md`
-- Funktionsliste (`<ul class="facts">`), wenn sich Funktionen ändern – Texte aus Sicht von Besuchern, nichts behaupten, was nicht belegt ist
-- Screenshots: geänderte Bilder aus `<projekt>/screenshots/` nach `webseite/img/<projekt>/` kopieren und `width`/`height` im `<img>` anpassen
-- Neues Projekt: eigener Abschnitt im gleichen Aufbau, Eintrag in Navigation und Übersicht, Nummern und Einleitung („… Projekte aus meinem Alltag“) anpassen
-- `webseite/CHANGELOG.md` mit Datum ergänzen; vor dem Commit hell, dunkel und in Handybreite (390 px) prüfen (Playwright, `color_scheme`)
-- Danach Andy ein frisches ZIP schicken (Inhalt von `webseite/`) und an den Upload nach `projekte/` auf Strato erinnern
+- Version an **zwei** Stellen: im Verzeichnis der Startseite (`<small>Version x.y.z</small>` in `index.html`) und unter der Überschrift des Abschnitts (`<div class="title">` in `apps.html` bzw. `tools.html`); dazu die Zeile „Stand: …“ in `webseite/README.md`
+- Funktionsliste (`<dl class="facts">`, je Punkt `<div><dt>…</dt><dd>…</dd></div>`), wenn sich Funktionen ändern – Texte aus Sicht von Besuchern, nichts behaupten, was nicht belegt ist
+- Screenshots immer als Paar: `webseite/img/<projekt>/<name>-hell.webp` (Design Hell) und `<name>-dunkel.webp` (Design Gruvbox), verlustfreies WebP, gleiche Größe und gleicher Inhalt. Im HTML stehen beide Bilder mit `class="in-light"` bzw. `class="in-dark"`; `width`/`height` anpassen. Nur Demo- oder Testdaten, eigenes `HOME`, Schrift Adwaita Sans. Ohne `xvfb-run` geht es unsichtbar mit `mutter --headless --virtual-monitor 1920x1200`. LED-Steuerung und Keep-Notizen haben keinen Demo-Modus: mit erfundenen Geräten bzw. Notizen und ohne Netzwerk starten
+- Die PNG-Bilder in `<projekt>/screenshots/` (für die READMEs) sind davon unabhängig und werden weiter nach den Regeln oben gepflegt
+- Neues Projekt: Abschnitt in `apps.html` oder `tools.html` im gleichen Aufbau, Eintrag in der Sprungliste (`<ul class="jump">`) und im Verzeichnis der Startseite, Icon nach `webseite/img/icons/`, Anzahl in den Einleitungen („Sieben Programme …“, „Zwei Helfer …“) und die `meta`-Beschreibungen anpassen
+- `webseite/CHANGELOG.md` mit Datum ergänzen; vor dem Commit alle Seiten hell, dunkel und in Handybreite (390 px) prüfen (Playwright oder Chrome headless, `prefers-color-scheme`)
+- Danach Andy ein frisches ZIP schicken (Inhalt von `webseite/`, aber ohne `README.md`, `CHANGELOG.md`, `.htaccess` und `speeddial_v2/`) und an den Upload nach `projekte/` auf Strato erinnern. Das ZIP enthält Impressum und Datenschutz und darf deshalb nicht ins Repository
 
-Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Für das ZIP beide Dateien von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, das ZIP ohne sie schicken und Andy darauf hinweisen (die Dateien liegen ohnehin auf Strato). Dort nur auf seinen Wunsch etwas ändern.
+Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Für das ZIP beide Dateien von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, das ZIP ohne sie schicken und Andy darauf hinweisen (die Dateien liegen ohnehin auf Strato). Die Fassungen im privaten Repository haben noch Kopf- und Fußzeile der alten Seite: fürs ZIP `<header>` und `<footer>` aus `apps.html` übernehmen (ohne `aria-current`) und `id="inhalt"` an `<main>` setzen, den Text unverändert lassen. Dort nur auf seinen Wunsch etwas ändern.
 
 ## Markenliste aktuell halten (Wunsch von Andy)
 
