@@ -1,15 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fabd2f"/><stop offset="1" stop-color="#d79921"/>
-    </linearGradient>
-  </defs>
-  <rect x="16" y="10" width="96" height="112" rx="12" fill="#1d2021" opacity=".25"/>
-  <path d="M24 8h66l18 18v86a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="url(#g)"/>
-  <path d="M90 8v12a6 6 0 0 0 6 6h12z" fill="#b57614"/>
-  <g fill="none" stroke="#282828" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M32 52l7 7 12-14"/><path d="M32 84l7 7 12-14"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#282828"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="none" stroke="#3c3836" stroke-width="2"/>
+  <!-- Notizzettel mit Eselsohr -->
+  <path d="M32 24h46l18 18v56a6 6 0 0 1-6 6H32a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z" fill="#fabd2f"/>
+  <path d="M78 24v12a6 6 0 0 0 6 6h12z" fill="#d79921"/>
+  <!-- Checkliste -->
+  <g fill="none" stroke="#3c3836" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 50l5 5 9-10"/>
+    <path d="M36 72l5 5 9-10"/>
   </g>
-  <g fill="#3c3836"><rect x="60" y="48" width="34" height="7" rx="3.5"/><rect x="60" y="80" width="34" height="7" rx="3.5"/></g>
-  <circle cx="92" cy="104" r="15" fill="#98971a"/><path d="M85 104l5 5 9-10" fill="none" stroke="#fbf1c7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="35" y="88" width="13" height="11" rx="2.5" fill="none" stroke="#3c3836" stroke-width="3.5"/>
+  <g fill="#3c3836">
+    <rect x="57" y="48" width="28" height="6" rx="3"/>
+    <rect x="57" y="70" width="22" height="6" rx="3"/>
+    <rect x="57" y="90" width="18" height="6" rx="3" opacity="0.55"/>
+  </g>
+  <!-- Abgleich-Haken -->
+  <circle cx="94" cy="96" r="15" fill="#282828"/>
+  <circle cx="94" cy="96" r="12" fill="#b8bb26"/>
+  <path d="M88 96l4.5 4.5 8-9" fill="none" stroke="#282828" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

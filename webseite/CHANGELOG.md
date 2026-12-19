@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-19 (Keep-Notizen 1.1.3)
+
+### Geändert
+- **Keep-Notizen:** neues App-Symbol auf der Startseite, in der Sprungliste und im Abschnitt der App; Version auf 1.1.3 aktualisiert.
+
 ## 2026-12-19 (Neugestaltung)
 
 ### Neu
