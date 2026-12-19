@@ -124,7 +124,6 @@ code { font: .9em var(--mono); overflow-wrap: anywhere; }
 .title p { color: var(--ink-2); font-size: 16px; margin-top: 4px; }
 .summary { margin-block: 24px 28px; font-size: 18px; }
 .shot img { width: 100%; border-radius: 12px; box-shadow: var(--shot-shadow); }
-.shot.square img { border-radius: 4px; }
 figcaption { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
 .narrow { max-width: 400px; margin-inline: auto; width: 100%; }
 .more { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 32px 28px; margin-top: 56px; align-items: start; }
