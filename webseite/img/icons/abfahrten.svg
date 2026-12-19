@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#282828"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="none" stroke="#3c3836" stroke-width="2"/>
+  <!-- Haltestellenschild: grünes H auf gelbem Kreis -->
+  <circle cx="44" cy="44" r="24" fill="#fabd2f"/>
+  <circle cx="44" cy="44" r="24" fill="none" stroke="#98971a" stroke-width="3"/>
+  <path d="M34 30h6v11h8V30h6v28h-6V47h-8v11h-6z" fill="#79740e"/>
+  <!-- Anzeigetafel -->
+  <rect x="22" y="76" width="84" height="32" rx="7" fill="#3c3836"/>
+  <rect x="28" y="82" width="20" height="9" rx="2" fill="#b8bb26"/>
+  <rect x="52" y="83" width="30" height="7" rx="3" fill="#ebdbb2" opacity="0.85"/>
+  <rect x="87" y="83" width="13" height="7" rx="3" fill="#fe8019"/>
+  <rect x="28" y="95" width="20" height="9" rx="4.5" fill="#83a598"/>
+  <rect x="52" y="96" width="24" height="7" rx="3" fill="#ebdbb2" opacity="0.6"/>
+  <rect x="87" y="96" width="13" height="7" rx="3" fill="#ebdbb2" opacity="0.6"/>
+  <!-- Uhr -->
+  <circle cx="90" cy="44" r="17" fill="#32302f" stroke="#b8bb26" stroke-width="4"/>
+  <path d="M90 34v11l7 5" fill="none" stroke="#ebdbb2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

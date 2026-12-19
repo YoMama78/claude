@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Apps – Andys Linux-Projekte</title>
+<meta name="description" content="Sieben GTK4-Apps für GNOME: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten und WLAN-Scanner.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+<header class="top">
+  <nav class="nav" aria-label="Hauptnavigation">
+    <a class="brand" href="index.html">Andys Linux-Projekte</a>
+    <ul><li><a href="index.html">Start</a></li><li><a href="apps.html" aria-current="page">Apps</a></li><li><a href="tools.html">Tools</a></li></ul>
+  </nav>
+</header>
+
+<main id="inhalt">
+  <div class="pagehead"><div class="wrap">
+    <h1>Apps</h1>
+    <p>Sieben Programme für den GNOME-Desktop, gebaut mit GTK4 und libadwaita. Alle gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
+    <ul class="jump"><li><a href="#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt="">LED-Steuerung</a></li><li><a href="#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt="">FritzInfo</a></li><li><a href="#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt="">RustyFritz</a></li><li><a href="#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt="">Keep-Notizen</a></li><li><a href="#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt="">Konverter</a></li><li><a href="#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt="">Abfahrten</a></li><li><a href="#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt="">WLAN-Scanner</a></li></ul>
+  </div></div>
+
+  <section class="project wrap" id="led">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt=""><div><h2>LED-Steuerung</h2><p>Version 3.19.2</p></div></div>
+        <p class="summary">Bringt Lampen, Strips, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in eine Oberfläche, lokal im Heimnetz und bei Tuya notfalls über die Cloud.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/tuya-led" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a>
+        <a class="btn ghost" href="https://github.com/YoMama78/claude/blob/main/tuya-led/MARKEN.md" target="_blank" rel="noopener noreferrer">Alle Marken</a></p>
+      </div>
+      <figure class="shot square narrow"><a class="in-light" href="img/led-steuerung/favoriten-hell.webp"><img src="img/led-steuerung/favoriten-hell.webp" width="402" height="624" loading="lazy" alt="Startseite mit Gruppen und Favoriten als leuchtende Kacheln"></a><a class="in-dark" href="img/led-steuerung/favoriten-dunkel.webp"><img src="img/led-steuerung/favoriten-dunkel.webp" width="620" height="960" loading="lazy" alt="Startseite mit Gruppen und Favoriten als leuchtende Kacheln"></a><figcaption>Favoriten</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Hersteller</dt><dd>Tuya / Smart Life, TP-Link Tapo &amp; Kasa, Philips WiZ, Ledvance / Osram Smart+, Xiaomi-Ventilatoren, Govee, Nanoleaf</dd></div>
+      <div><dt>Lokal zuerst</dt><dd>Steuerung direkt im LAN, automatischer Wechsel zur Cloud, wenn ein Gerät nicht antwortet</dd></div>
+      <div><dt>Gruppen</dt><dd>„Wohnzimmer“ oder „Fernsehabend“ – auch über Hersteller hinweg mit einem Schalter</dd></div>
+      <div><dt>Licht als Material</dt><dd>Eingeschaltete Lampen glühen in ihrer echten Farbe, Grün steht nur für „an“</dd></div>
+      <div><dt>Mehr</dt><dd>Effekte und Szenen, Leuchtmodi für Lichterketten, Farb-Presets, Stimmungen, Verbrauchswerte, Live-Kamerafenster, mehrere Konten</dd></div>
+    </dl>
+    <div class="more phones" style="--n:3">
+      <figure class="shot square"><a href="img/led-steuerung/lampe-dunkel.webp"><img src="img/led-steuerung/lampe-dunkel.webp" width="620" height="960" loading="lazy" alt="Lampenseite mit Helligkeitsring und Effekt Nordlicht"></a><figcaption>Lampe mit Effekt</figcaption></figure>
+      <figure class="shot square"><a href="img/led-steuerung/alle-geraete-dunkel.webp"><img src="img/led-steuerung/alle-geraete-dunkel.webp" width="620" height="960" loading="lazy" alt="Alle Geräte nach Rubriken sortiert"></a><figcaption>Alle Geräte</figcaption></figure>
+      <figure class="shot square"><a href="img/led-steuerung/gruppe-dunkel.webp"><img src="img/led-steuerung/gruppe-dunkel.webp" width="620" height="960" loading="lazy" alt="Gruppe Fernsehabend mit zwei Geräten"></a><figcaption>Gruppe</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit Testgeräten.</p>
+  </section>
+
+  <section class="project wrap" id="fritzinfo">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt=""><div><h2>FritzInfo</h2><p>Version 1.5.3</p></div></div>
+        <p class="summary">Liest Verbindung, Geräte, Ereignisse, Verbrauch und Systemwerte aus der FRITZ!Box aus, mit eigenem Reiter für die DOCSIS-Werte am Kabelanschluss. Braucht nur die Python-Standardbibliothek und PyGObject, keine pip-Pakete.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/fritzinfo" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/internet-hell.webp"><img src="img/fritzinfo/internet-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><a class="in-dark" href="img/fritzinfo/internet-dunkel.webp"><img src="img/fritzinfo/internet-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><figcaption>Internet</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Internet</dt><dd>Status, Geschwindigkeit, IPv4/IPv6, DNS-Server inkl. DNS over TLS, Live-Durchsatz</dd></div>
+      <div><dt>DOCSIS</dt><dd>Alle Down- und Upstream-Kanäle (3.0 und 3.1) mit Pegeln, MSE/MER und farbiger Bewertung</dd></div>
+      <div><dt>LAN &amp; WLAN</dt><dd>Alle Geräte mit IP, Port, Signalstärke und Datenrate</dd></div>
+      <div><dt>Ereignisse</dt><dd>Protokoll nach Tagen, mit Kategorien-Filter und Suche</dd></div>
+      <div><dt>Verbrauch &amp; System</dt><dd>Onlinezähler, CPU-Temperatur, Arbeitsspeicher, interner und USB-Speicher</dd></div>
+    </dl>
+    <div class="more" style="--n:3">
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/docsis-hell.webp"><img src="img/fritzinfo/docsis-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter DOCSIS mit Pegeldiagrammen"></a><a class="in-dark" href="img/fritzinfo/docsis-dunkel.webp"><img src="img/fritzinfo/docsis-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter DOCSIS mit Pegeldiagrammen"></a><figcaption>DOCSIS</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/wlan-hell.webp"><img src="img/fritzinfo/wlan-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter WLAN mit Funknetzen und Geräten"></a><a class="in-dark" href="img/fritzinfo/wlan-dunkel.webp"><img src="img/fritzinfo/wlan-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter WLAN mit Funknetzen und Geräten"></a><figcaption>WLAN</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/events-hell.webp"><img src="img/fritzinfo/events-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter Ereignisse mit Filter und Suche"></a><a class="in-dark" href="img/fritzinfo/events-dunkel.webp"><img src="img/fritzinfo/events-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter Ereignisse mit Filter und Suche"></a><figcaption>Ereignisse</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/usage-hell.webp"><img src="img/fritzinfo/usage-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter Verbrauch mit Onlinezähler-Diagramm"></a><a class="in-dark" href="img/fritzinfo/usage-dunkel.webp"><img src="img/fritzinfo/usage-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter Verbrauch mit Onlinezähler-Diagramm"></a><figcaption>Verbrauch</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/fritzinfo/system-hell.webp"><img src="img/fritzinfo/system-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter System mit Temperatur und Speicher"></a><a class="in-dark" href="img/fritzinfo/system-dunkel.webp"><img src="img/fritzinfo/system-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter System mit Temperatur und Speicher"></a><figcaption>System</figcaption></figure>
+    </div>
+    <p class="note">Screenshots im Demo-Modus mit Beispieldaten.</p>
+  </section>
+
+  <section class="project wrap" id="rustyfritz">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt=""><div><h2>RustyFritz</h2><p>Version 1.0.1</p></div></div>
+        <p class="summary">FritzInfo, komplett in Rust neu geschrieben: dieselben Reiter, Daten und Designs, aber ein einziges Programm ohne Python, das schnell startet und die FRITZ!Box parallel abfragt.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/rustyfritz" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/rustyfritz/internet-hell.webp"><img src="img/rustyfritz/internet-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><a class="in-dark" href="img/rustyfritz/internet-dunkel.webp"><img src="img/rustyfritz/internet-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><figcaption>Internet</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Alle Reiter wie FritzInfo</dt><dd>Internet, DOCSIS, LAN, WLAN, Ereignisse, Verbrauch und System</dd></div>
+      <div><dt>Ein Programm</dt><dd>Gebaut mit gtk4-rs und libadwaita, braucht zur Laufzeit nur GTK, libadwaita und libsecret</dd></div>
+      <div><dt>Umstieg ohne Neueingabe</dt><dd>Übernimmt beim ersten Start Verbindung und Passwort von FritzInfo</dd></div>
+      <div><dt>Diagnose im Terminal</dt><dd><code>rustyfritz --check</code> ruft alle Bereiche ab und gibt sie als JSON aus</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/rustyfritz/dns-hell.webp"><img src="img/rustyfritz/dns-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Adressen und DNS-Server mit Betreiber"></a><a class="in-dark" href="img/rustyfritz/dns-dunkel.webp"><img src="img/rustyfritz/dns-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Adressen und DNS-Server mit Betreiber"></a><figcaption>Adressen und DNS</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/rustyfritz/docsis-hell.webp"><img src="img/rustyfritz/docsis-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter DOCSIS mit Pegeldiagrammen"></a><a class="in-dark" href="img/rustyfritz/docsis-dunkel.webp"><img src="img/rustyfritz/docsis-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter DOCSIS mit Pegeldiagrammen"></a><figcaption>DOCSIS</figcaption></figure>
+    </div>
+    <p class="note">Screenshots im Demo-Modus mit Beispieldaten.</p>
+  </section>
+
+  <section class="project wrap" id="keep">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt=""><div><h2>Keep-Notizen</h2><p>Version 1.1.2</p></div></div>
+        <p class="summary">Holt Google-Keep-Notizen und Checklisten auf den GNOME-Desktop: ansehen, bearbeiten, neu anlegen. Änderungen gleicht die App automatisch mit Google Keep ab.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/keep-notizen" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot square"><a class="in-light" href="img/keep-notizen/checkliste-hell.webp"><img src="img/keep-notizen/checkliste-hell.webp" width="577" height="390" loading="lazy" alt="Notizliste und geöffnete Checkliste Wochenmarkt"></a><a class="in-dark" href="img/keep-notizen/checkliste-dunkel.webp"><img src="img/keep-notizen/checkliste-dunkel.webp" width="1050" height="710" loading="lazy" alt="Notizliste und geöffnete Checkliste Wochenmarkt"></a><figcaption>Checkliste</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Checklisten wie in Keep</dt><dd>Abhaken, mit Tab einrücken, Enter für neuen Eintrag, erledigte Einträge in eigenem Bereich</dd></div>
+      <div><dt>Ordnen</dt><dd>Anheften, Notizfarben, Labels zuweisen und neu anlegen, Archiv und Papierkorb mit Wiederherstellen</dd></div>
+      <div><dt>Finden</dt><dd>Suche und Filter nach Labels</dd></div>
+      <div><dt>Synchronisation</dt><dd>Kurz nach jeder Änderung und jede Minute; ohne Verbindung arbeitet die App mit einer Offline-Kopie und überträgt Änderungen später</dd></div>
+      <div><dt>Sicher angemeldet</dt><dd>Einmalige Google-Anmeldung im App-Fenster, der Zugang liegt im GNOME-Schlüsselbund</dd></div>
+      <div><dt>Notizfarben</dt><dd>Passen sich an das gewählte Design an</dd></div>
+      <div><dt>Hinweis</dt><dd>Nutzt die inoffizielle Bibliothek <a href="https://github.com/kiwiz/gkeepapi" target="_blank" rel="noopener noreferrer">gkeepapi</a>, da Google für private Konten keine Keep-Schnittstelle anbietet</dd></div>
+    </dl>
+    <div class="more" style="--n:3">
+      <figure class="shot square"><a href="img/keep-notizen/anmeldung-dunkel.webp"><img src="img/keep-notizen/anmeldung-dunkel.webp" width="550" height="710" loading="lazy" alt="Anmeldedialog mit Anleitung zum Einfügen des Tokens"></a><figcaption>Anmeldung</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit Testdaten.</p>
+  </section>
+
+  <section class="project wrap" id="konverter">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt=""><div><h2>Konverter</h2><p>Version 1.4.1</p></div></div>
+        <p class="summary">Wandelt Bilder, Videos, Audiodateien und Office-Dokumente in andere Formate um, einzeln oder stapelweise per Drag &amp; Drop. Die eigentliche Umwandlung übernehmen ffmpeg, ImageMagick, Pandoc und LibreOffice.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/konverter" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/konverter/bilder-hell.webp"><img src="img/konverter/bilder-hell.webp" width="1020" height="640" loading="lazy" alt="Reiter Bilder mit umgewandelten Fotos und Einstellungen"></a><a class="in-dark" href="img/konverter/bilder-dunkel.webp"><img src="img/konverter/bilder-dunkel.webp" width="1020" height="640" loading="lazy" alt="Reiter Bilder mit umgewandelten Fotos und Einstellungen"></a><figcaption>Bilder</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Bilder</dt><dd>PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO und PDF, dazu Kamera-RAW wie ORF; Qualität, Größe, Metadaten entfernen, mehrere Bilder zu einer PDF</dd></div>
+      <div><dt>Video</dt><dd>MP4, WebM, MKV, MOV, AVI, GIF und Real Video – Auflösung, Qualität, Tonspur herauslösen</dd></div>
+      <div><dt>Audio</dt><dd>MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF und Real Audio</dd></div>
+      <div><dt>Dokumente</dt><dd>Texte über Pandoc (DOCX, ODT, PDF, Markdown, HTML, EPUB …), Tabellen und Präsentationen über LibreOffice (XLSX, ODS, CSV, PPTX, ODP, PDF) – Layouts bleiben erhalten</dd></div>
+      <div><dt>PDF → Word</dt><dd>PDFs werden zu bearbeitbaren Word- und ODT-Dateien mit Überschriften, Listen und Tabellen; gescannte PDFs laufen vorher automatisch durch eine Texterkennung (OCR)</dd></div>
+      <div><dt>Kontextmenü</dt><dd>Rechtsklick in Nautilus → „Umwandeln in“ → Zielformat. Die Umwandlung läuft im Hintergrund, eine Benachrichtigung meldet das Ergebnis</dd></div>
+      <div><dt>Handhabung</dt><dd>Ganze Ordner hineinziehen, „Öffnen mit“ im Dateimanager, mehrere Umwandlungen gleichzeitig, nichts wird überschrieben</dd></div>
+      <div><dt>Selbsttest</dt><dd>Prüft nach Systemupdates alle Formate auf einmal</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/konverter/video-hell.webp"><img src="img/konverter/video-hell.webp" width="1020" height="640" loading="lazy" alt="Reiter Video mit umgewandelten Clips"></a><a class="in-dark" href="img/konverter/video-dunkel.webp"><img src="img/konverter/video-dunkel.webp" width="1020" height="640" loading="lazy" alt="Reiter Video mit umgewandelten Clips"></a><figcaption>Video</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/konverter/dokumente-hell.webp"><img src="img/konverter/dokumente-hell.webp" width="1020" height="640" loading="lazy" alt="Reiter Dokumente mit Texten, PDF, Tabelle und Präsentation"></a><a class="in-dark" href="img/konverter/dokumente-dunkel.webp"><img src="img/konverter/dokumente-dunkel.webp" width="1020" height="640" loading="lazy" alt="Reiter Dokumente mit Texten, PDF, Tabelle und Präsentation"></a><figcaption>Dokumente, Tabellen, Präsentationen</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit Testdateien.</p>
+  </section>
+
+  <section class="project wrap" id="abfahrten">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt=""><div><h2>Abfahrten</h2><p>Version 1.1.0</p></div></div>
+        <p class="summary">Die nächsten Abfahrten an Berliner Haltestellen mit Echtzeitdaten der BVG: S-Bahn, U-Bahn, Tram, Bus, Fähre und Regionalverkehr. Die Lieblingshaltestellen stehen als Karten auf der Startseite.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/abfahrten" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/abfahrten/start-hell.webp"><img src="img/abfahrten/start-hell.webp" width="1060" height="820" loading="lazy" alt="Startseite mit vier Favoriten und ihren nächsten Abfahrten"></a><a class="in-dark" href="img/abfahrten/start-dunkel.webp"><img src="img/abfahrten/start-dunkel.webp" width="1060" height="820" loading="lazy" alt="Startseite mit vier Favoriten und ihren nächsten Abfahrten"></a><figcaption>Favoriten auf der Startseite</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Suche</dt><dd>Haltestellennamen eintippen, Treffer erscheinen beim Tippen samt den Verkehrsmitteln, die dort halten</dd></div>
+      <div><dt>Abfahrten</dt><dd>Linie in BVG-Farben, Richtung, Gleis, „in X min“ und Verspätung; Ausfälle, Gleiswechsel und Störungsmeldungen sind markiert</dd></div>
+      <div><dt>Favoriten</dt><dd>Haltestellen per Stern auf die Startseite holen, jeweils mit den nächsten fünf Abfahrten</dd></div>
+      <div><dt>Störungen</dt><dd>Ein Hinweis oben auf der Startseite fasst die Störungsmeldungen bei den Favoriten zusammen, mit betroffenen Linien und Haltestellen</dd></div>
+      <div><dt>Filter</dt><dd>Nur bestimmte Verkehrsmittel anzeigen, z. B. nur S-Bahn und Regionalzüge – gilt auch für die Favoriten-Karte</dd></div>
+      <div><dt>Aktualisierung</dt><dd>Lädt automatisch neu, die Minuten bis zur Abfahrt zählen live herunter</dd></div>
+      <div><dt>Ohne Konto</dt><dd>Daten von v6.bvg.transport.rest, kein API-Schlüssel nötig; gespeichert wird nur lokal</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/abfahrten/haltestelle-hell.webp"><img src="img/abfahrten/haltestelle-hell.webp" width="760" height="820" loading="lazy" alt="Alle Abfahrten am U Nollendorfplatz mit Filterknöpfen"></a><a class="in-dark" href="img/abfahrten/haltestelle-dunkel.webp"><img src="img/abfahrten/haltestelle-dunkel.webp" width="760" height="820" loading="lazy" alt="Alle Abfahrten am U Nollendorfplatz mit Filterknöpfen"></a><figcaption>Haltestelle mit Filter</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/abfahrten/stoerungen-hell.webp"><img src="img/abfahrten/stoerungen-hell.webp" width="1060" height="820" loading="lazy" alt="Übersicht der Störungen bei den Favoriten"></a><a class="in-dark" href="img/abfahrten/stoerungen-dunkel.webp"><img src="img/abfahrten/stoerungen-dunkel.webp" width="1060" height="820" loading="lazy" alt="Übersicht der Störungen bei den Favoriten"></a><figcaption>Störungen bei den Favoriten</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit Beispieldaten.</p>
+  </section>
+
+  <section class="project wrap" id="wlan">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt=""><div><h2>WLAN-Scanner</h2><p>Version 1.1.0</p></div></div>
+        <p class="summary">Listet alle Funknetze in Reichweite auf, mit Signalstärke in dBm, Kanal, Kanalbreite, Verschlüsselung und WLAN-Standard, dazu die Kanalbelegung im 2,4-, 5- und 6-GHz-Band. Vorbild war das Projekt Sparrow-wifi.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/wlan-scanner" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/wlan-scanner/kanaele-hell.webp"><img src="img/wlan-scanner/kanaele-hell.webp" width="1400" height="860" loading="lazy" alt="Kanalbelegung im 2,4- und 5-GHz-Band mit Kanalempfehlung"></a><a class="in-dark" href="img/wlan-scanner/kanaele-dunkel.webp"><img src="img/wlan-scanner/kanaele-dunkel.webp" width="1400" height="860" loading="lazy" alt="Kanalbelegung im 2,4- und 5-GHz-Band mit Kanalempfehlung"></a><figcaption>Kanalbelegung und Empfehlung</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Netzliste</dt><dd>SSID, BSSID, Hersteller, Band, Kanal, Breite, Signal, Sicherheit, Wi-Fi-Standard und verbundene Geräte. Sortierbar, mit Suche und Bandfilter; Spaltenbreiten und -reihenfolge bleiben gespeichert</dd></div>
+      <div><dt>Details</dt><dd>Mittenkanal, DFS, Datenrate, Anmeldung und Verschlüsselung, WPS-Gerätename, Kanalauslastung, Minimum, Maximum und Durchschnitt</dd></div>
+      <div><dt>Kanäle</dt><dd>Belegung je Band als Spektrum, DFS-Bereich markiert, Vorschlag für den am wenigsten gestörten Kanal</dd></div>
+      <div><dt>Signalverlauf</dt><dd>Alle Netze über die letzten Minuten, das ausgewählte hervorgehoben</dd></div>
+      <div><dt>Verfolgen</dt><dd>Große Anzeige mit Tendenz, um den besten Platz für Router oder Repeater zu finden</dd></div>
+      <div><dt>Ohne Root</dt><dd>Scannt über NetworkManager und iw; ein optionaler Schnellscan braucht einmal das Passwort</dd></div>
+      <div><dt>Speichern</dt><dd>Scans als CSV oder JSON</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/wlan-scanner/netzwerke-hell.webp"><img src="img/wlan-scanner/netzwerke-hell.webp" width="1400" height="860" loading="lazy" alt="Netzliste mit Signalbalken und Detailbereich"></a><a class="in-dark" href="img/wlan-scanner/netzwerke-dunkel.webp"><img src="img/wlan-scanner/netzwerke-dunkel.webp" width="1400" height="860" loading="lazy" alt="Netzliste mit Signalbalken und Detailbereich"></a><figcaption>Netzliste mit Details</figcaption></figure>
+      <figure class="shot"><a class="in-light" href="img/wlan-scanner/verfolgen-hell.webp"><img src="img/wlan-scanner/verfolgen-hell.webp" width="1400" height="860" loading="lazy" alt="Dialog Verfolgen mit großer dBm-Anzeige und Verlauf"></a><a class="in-dark" href="img/wlan-scanner/verfolgen-dunkel.webp"><img src="img/wlan-scanner/verfolgen-dunkel.webp" width="1400" height="860" loading="lazy" alt="Dialog Verfolgen mit großer dBm-Anzeige und Verlauf"></a><figcaption>Ein Netz verfolgen</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit erfundenen Netzen.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <p>Quellcode, Changelogs und Installationsanleitungen: <a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">github.com/YoMama78/claude</a></p>
+      <p class="dim">Kein JavaScript, keine Cookies, keine externen Schriften oder Tracker.</p>
+    </div>
+    <p class="legal-links"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

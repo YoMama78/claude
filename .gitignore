@@ -12,3 +12,6 @@ colours.json
 # Impressum und Datenschutz (Anschrift, Telefon) liegen im privaten Repo YoMama78/webseite-privat
 webseite/impressum.html
 webseite/datenschutz.html
+
+# Private Startseite (enthält .htpasswd), nicht veröffentlichen
+webseite/speeddial_v2/
