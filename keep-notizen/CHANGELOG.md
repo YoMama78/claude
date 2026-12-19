@@ -2,6 +2,11 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.3] – 2026-12-19
+
+### Geändert
+- Neues App-Symbol im Stil der anderen eigenen Apps: dunkle, abgerundete Gruvbox-Kachel mit gelbem Notizzettel, Checkliste und grünem Haken.
+
 ## [1.1.2] – 2026-12-15
 
 ### Geändert
