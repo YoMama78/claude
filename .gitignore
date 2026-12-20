@@ -15,3 +15,6 @@ webseite/datenschutz.html
 
 # Private Startseite (enthält .htpasswd), nicht veröffentlichen
 webseite/speeddial_v2/
+
+# Favoriten-Verwaltung: liegt im privaten Repository webseite-privat (enthält Passwort-Hashes)
+/speeddial/
