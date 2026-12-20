@@ -6,7 +6,7 @@ Steuert Tuya-/Smart-Life-, TP-Link-Tapo-/Kasa-, Philips-WiZ-, Ledvance-/Osram-Sm
 |:---:|:---:|:---:|
 | <img src="screenshots/favoriten.png" width="260" alt="Startseite mit Gruppen und Favoriten als leuchtende Kacheln"> | <img src="screenshots/lampe.png" width="260" alt="Lampenseite mit Helligkeitsring und Effekt „Nordlicht“"> | <img src="screenshots/alle-geraete.png" width="260" alt="Alle Geräte nach Rubriken sortiert"> |
 
-<sub>Screenshots mit Testgeräten (Simulatoren), Stand: Version 3.18.1.</sub>
+<sub>Screenshots mit Testgeräten (Simulatoren), Stand: Version 3.19.2.</sub>
 
 - **Anmeldung über dein Tuya-Konto**: Die Geräteliste und die Local Keys kommen aus der Tuya-Cloud.
 - **Lokale Steuerung**: Gesteuert wird direkt im LAN, also schnell und ohne Cloud-Umweg. Wenn das nicht klappt, nimmt die App automatisch die Cloud.

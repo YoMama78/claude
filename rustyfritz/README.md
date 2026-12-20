@@ -19,7 +19,7 @@ Programm (ca. 5 MB) ohne Python, das schnell startet und Anfragen an die Box par
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.0.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.0.1 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 

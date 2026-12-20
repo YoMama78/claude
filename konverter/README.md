@@ -7,7 +7,7 @@ umwandelst – einzeln oder stapelweise, per Drag & Drop oder über „Öffnen m
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.4.0 (Testdateien)
+Stand: Version 1.4.1 (Testdateien)
 
 | Video | Audio |
 |---|---|

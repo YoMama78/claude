@@ -7,7 +7,7 @@ bearbeiten und neu anlegen kannst. Änderungen werden automatisch mit Google Kee
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.1.1 (Testdaten)
+Stand: Version 1.1.3 (Testdaten)
 
 ## Funktionen
 

@@ -2,6 +2,11 @@
 
 Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Screenshots in der README mit der aktuellen Version neu aufgenommen; an der App selbst ändert sich nichts.
+
 ## [1.0.1] – 2026-12-18
 
 ### Behoben

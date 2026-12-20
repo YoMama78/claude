@@ -3,6 +3,11 @@
 Alle Änderungen an der App, die neueste Version oben.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [Unveröffentlicht]
+
+### Geändert
+- Screenshots in der README mit der aktuellen Version neu aufgenommen; an der App selbst ändert sich nichts. Standangabe der Markenliste auf 3.19.2 gesetzt (keine neuen Marken).
+
 ## [3.19.2] – 2026-12-15
 
 ### Geändert
