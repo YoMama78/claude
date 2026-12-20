@@ -22,6 +22,10 @@ Installation, Aufräumen und Fehlersuche: [INSTALLATION.md](INSTALLATION.md).
 - Umstellung auf ES-Module und die aktuelle Erweiterungs-API (Klasse `Extension`, Einstellungen mit libadwaita), `convenience.js` entfällt.
 - Übersetzbar mit gettext: `po/` mit Vorlage und deutscher Übersetzung, Makefile-Ziele `locale`, `pot`, `update-po`. Behebt außerdem einen falschen Pfad im Ziel `install-local`.
 
+### Neues Icon
+
+Mailnag hat ein neues App-Icon im Stil von LED-Steuerung, FritzInfo & Co.: dunkle Platte, Gruvbox-Farben, gelber Briefumschlag mit roter „1“. Es liegt als `mailnag/data/icons/hicolor/scalable/apps/mailnag.svg` und in allen PNG-Größen (16–256 px) im Quellbaum und wird von `setup.py` mitinstalliert. Es ist nicht Teil der beiden Patches in `patches/`.
+
 ## Stand der Prüfung
 
 Mailnag und die GNOME-Shell-Erweiterung sind im **täglichen Einsatz** unter Fedora mit GNOME 51 und Python 3.15 – mit echtem Postfach in einer echten GNOME-Shell-51-Sitzung. Vorab getestet wurde zusätzlich mit Platzhaltern für die GNOME-Module, einem lokalen TLS-Testserver und Testinstallationen in Temp-Verzeichnissen. Direkte Event-Signale (`key-press-event` u. ä.) sind in Shell 51 als veraltet markiert, funktionieren aber noch und wurden bewusst nicht umgestellt.
