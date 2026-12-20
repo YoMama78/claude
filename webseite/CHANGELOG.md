@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-21 (Mailnag-Icon)
+
+### Geändert
+- **Mailnag:** neues App-Symbol (gelber Briefumschlag mit roter „1“ im Stil der anderen Apps) auf der Startseite, in der Sprungliste und im Abschnitt von Mailnag; als SVG statt PNG.
+
 ## 2026-12-19 (Keep-Notizen 1.1.3)
 
 ### Geändert
