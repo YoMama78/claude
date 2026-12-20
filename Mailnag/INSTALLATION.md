@@ -81,9 +81,21 @@ Der Pfad `python3.15` gilt für die aktuelle Python-Version. Bei einem Python-Up
 | `FileNotFoundError` für `/usr/share/applications/mailnag.desktop` | Mailnag mit dem alten `setup.py` installiert | Aufräumen, neu installieren |
 | `SSLCertVerificationError` | Mailnag prüft das Zertifikat des Mailservers jetzt (selbstsigniert oder abgelaufen fällt auf) | Zertifikat des Servers korrigieren |
 | `msgfmt` oder `valac` nicht gefunden | `gettext` oder `vala` fehlt | Paket nachinstallieren, Befehl wiederholen |
+| Keine Absender-Avatare im Menü | Der Helfer `aggregate-avatars` fehlt oder findet keine Kontaktfotos | Siehe „Avatare prüfen“ unten |
 | Symbol fehlt im Panel | Erweiterung nicht aktiviert, nicht neu angemeldet oder Mailnag läuft nicht | `gnome-extensions info mailnag@pulb.github.com`, `pgrep -af mailnag`, neu anmelden |
 
 Bei allem anderen helfen die Meldungen der Shell: `journalctl --user -b | grep -i mailnag` zeigt das Protokoll der aktuellen Sitzung. Fehler der Erweiterung stehen außerdem in Looking Glass (Alt+F2, dann `lg`).
+
+### Avatare prüfen
+
+Die Avatare kommen nicht von Mailnag, sondern aus deinen Kontakten: Der Helfer `aggregate-avatars` fragt über libfolks (Evolution-Kontakte, Online-Konten wie Google oder Nextcloud) alle Kontakte mit Foto und E-Mail-Adresse ab und legt die Bilder in `$XDG_RUNTIME_DIR/aggregate-avatars-cache/` ab. Die Erweiterung ordnet sie der Absenderadresse zu. Prüfen:
+
+```
+which aggregate-avatars || ls ~/.local/share/gnome-shell/extensions/mailnag@pulb.github.com/aggregate-avatars
+aggregate-avatars        # Ausgabe: adresse;pfad;adresse;pfad;…
+```
+
+Bleibt die Ausgabe leer, hat libfolks keine Kontakte mit Foto und Adresse. Ist der Befehl nicht da, `make install` oder `make install-local` neu ausführen (braucht `vala` und `folks-devel`). In der Erweiterung muss „Avatare anzeigen“ eingeschaltet sein.
 
 ## Eine Sprache hinzufügen
 
