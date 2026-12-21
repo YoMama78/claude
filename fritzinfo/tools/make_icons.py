@@ -70,6 +70,13 @@ svg("fritz-system-symbolic",
     "M4.6 4.6v6.8h6.8V4.6z",
     "M6.3 6.3h3.4v3.4H6.3z", pins)
 
+# 7) Tools: Terminal-Fenster mit Eingabeaufforderung „>_“
+svg("fritz-tools-symbolic",
+    "M3 1.5h10A2 2 0 0 1 15 3.5v9a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"
+    "M3 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-9A.5.5 0 0 0 13 3z",
+    "M4.2 5.4l1-1 3 3-3 3-1-1 2-2z",
+    "M8.6 9.6h3.4v1.4H8.6z")
+
 # App-Icon (farbig)
 (apps / "io.github.fritzinfo.FritzInfo.svg").write_text('''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
  <defs>

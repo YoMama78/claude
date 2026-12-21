@@ -10,14 +10,14 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 | ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
 | **LAN** | **Ereignisse** | **Verbrauch** |
 | ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/ereignisse.png) | ![Verbrauch](screenshots/verbrauch.png) |
-| **System** | **Internet: Adressen und DNS** | |
-| ![System](screenshots/system.png) | ![DNS](screenshots/dns.png) | |
+| **System** | **Tools** | **Internet: Adressen und DNS** |
+| ![System](screenshots/system.png) | ![Tools](screenshots/tools.png) | ![DNS](screenshots/dns.png) |
 
 **Designs** Hell, Dunkel und Gruvbox:
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.5.3 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.6.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
@@ -31,8 +31,32 @@ Stand: Version 1.5.3 (Demo-Modus, Beispieldaten, Design Gruvbox)
 | 📊 Balken | **Verbrauch** | Onlinezähler (Heute, Gestern, Woche, Monat, Vormonat) als Diagramm und Tabelle, Datenvolumen der laufenden Verbindung live |
 
 | 🔲 Chip | **System** | CPU-Temperatur und -Auslastung mit Verlauf, Taktfrequenz, Arbeitsspeicher (belegt, Cache, frei) sowie interner Speicher und USB-Speicher mit Belegung |
+| ⌨ Terminal | **Tools** | Netzwerk-Tools: ping, traceroute, DNS-Abfrage mit dig, nslookup, Rückwärtssuche (Reverse-Lookup) und whois, mit Live-Ausgabe |
 
-Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand.
+Die Reiter stehen in einer eigenen Zeile unter der Kopfleiste. Bei schmalem Fenster wandern sie
+in eine Leiste am unteren Rand (Mindestbreite des Fensters 640 px).
+
+## Netzwerk-Tools
+
+Der Reiter **Tools** startet die bekannten Kommandozeilenprogramme und zeigt ihre Ausgabe live:
+
+| Werkzeug | Programm | Einstellungen |
+|---|---|---|
+| Ping | `ping` | Anzahl, IPv4/IPv6 |
+| Traceroute | `traceroute`, sonst `tracepath` | maximale Sprünge, IPv4/IPv6 |
+| DNS (dig) | `dig` | Eintragstyp (A, AAAA, MX, TXT, NS, CNAME, SOA, CAA, SRV, PTR, ANY), DNS-Server, Kurzausgabe |
+| nslookup | `nslookup` | Eintragstyp, DNS-Server |
+| Reverse | `nslookup` (sonst `dig -x`) | DNS-Server; Ziel muss eine IP-Adresse sein |
+| whois | `whois` | – |
+
+- Über den Listenknopf neben dem Eingabefeld lassen sich Ziele direkt übernehmen: die FRITZ!Box, die
+  aktuell genutzten DNS-Server (mit Betreiber), die öffentliche IPv4 der Box und Beispielziele.
+- **Stopp** bricht einen laufenden Befehl ab; `ping` zeigt dabei noch seine Statistik.
+- Die Programme laufen ohne Shell, Ziele und DNS-Server werden vorher geprüft. Eingaben wie `-f`
+  oder `x; rm …` werden abgelehnt.
+- Fehlt ein Programm, nennt die App den passenden Installationsbefehl für die Distribution.
+  `install.sh` installiert die Programme mit (Fedora: `iputils traceroute bind-utils whois`).
+- Im Demo-Modus zeigen die Tools Beispielausgaben mit Dokumentationsadressen.
 
 ## Adressen aus Sicht des Internets
 
@@ -70,8 +94,10 @@ damit sie sich vom Gruvbox-Grün klar abhebt.
 
 Abhängigkeiten (macht `install.sh` automatisch):
 
-- **Fedora:** `sudo dnf install python3-gobject gtk4 libadwaita libsecret`
-- **Debian/Ubuntu:** `sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 librsvg2-common`
+- **Fedora:** `sudo dnf install python3-gobject gtk4 libadwaita libsecret iputils traceroute bind-utils whois`
+- **Debian/Ubuntu:** `sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-secret-1 librsvg2-common iputils-ping traceroute dnsutils whois`
+
+Die Netzwerkprogramme (`ping`, `traceroute`, `dig`, `nslookup`, `whois`) braucht nur der Reiter Tools.
 
 Benötigt libadwaita ≥ 1.5 (Fedora 40+, Ubuntu 24.04+, Debian 13).
 
@@ -143,6 +169,7 @@ fritzinfo/
     ├── theme.py          Designs Hell, Dunkel, Gruvbox
     ├── external.py       Adressen aus Sicht des Internets (ipify.org)
     ├── dnsproviders.py   Betreiber bekannter DNS-Resolver
+    ├── nettools.py       Netzwerk-Tools: Befehle, Eingabeprüfung, Demo-Ausgaben
     ├── pages/            ein Modul je Reiter
     └── icons/            Reiter-Icons und App-Icon
 ```

@@ -2,6 +2,14 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-21 (FritzInfo 1.6.0)
+
+### Neu
+- **FritzInfo:** Funktionsliste um „Netzwerk-Tools“ ergänzt (Ping, Traceroute, dig, nslookup, Rückwärtssuche, whois), neuer Screenshot „Tools“ in Hell und Dunkel.
+
+### Geändert
+- **FritzInfo:** Version auf 1.6.0, Kurzbeschreibung erwähnt die Netzwerk-Tools; alle FritzInfo-Screenshots neu aufgenommen, weil die Reiter jetzt in einer eigenen Zeile unter der Kopfleiste stehen.
+
 ## 2026-12-21 (Mailnag-Icon)
 
 ### Geändert

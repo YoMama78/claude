@@ -33,16 +33,18 @@ fi
 
 install_deps() {
   if command -v dnf >/dev/null; then
-    sudo dnf install -y python3-gobject gtk4 libadwaita libsecret
+    sudo dnf install -y python3-gobject gtk4 libadwaita libsecret \
+      iputils traceroute bind-utils whois
   elif command -v apt-get >/dev/null; then
     sudo apt-get update
     sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
-      gir1.2-secret-1 librsvg2-common
+      gir1.2-secret-1 librsvg2-common iputils-ping traceroute dnsutils whois
   elif command -v pacman >/dev/null; then
-    sudo pacman -S --needed --noconfirm python-gobject gtk4 libadwaita libsecret
+    sudo pacman -S --needed --noconfirm python-gobject gtk4 libadwaita libsecret \
+      iputils traceroute bind whois
   elif command -v zypper >/dev/null; then
     sudo zypper install -y python3-gobject python3-gobject-cairo typelib-1_0-Gtk-4_0 \
-      typelib-1_0-Adw-1 typelib-1_0-Secret-1
+      typelib-1_0-Adw-1 typelib-1_0-Secret-1 iputils traceroute bind-utils whois
   else
     echo "Paketmanager nicht erkannt – bitte PyGObject, GTK 4, libadwaita (≥ 1.5) und libsecret selbst installieren."
   fi

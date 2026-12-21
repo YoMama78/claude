@@ -13,6 +13,7 @@ from .pages.docsis import DocsisPage
 from .pages.events import EventsPage
 from .pages.usage import UsagePage
 from .pages.system import SystemPage
+from .pages.tools import ToolsPage
 from .util import run_async
 
 RATE_INTERVAL = 2  # Sekunden
@@ -21,7 +22,7 @@ RATE_INTERVAL = 2  # Sekunden
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app, demo=False):
         super().__init__(application=app, title="FritzInfo", default_width=1060, default_height=800)
-        self.set_size_request(360, 400)
+        self.set_size_request(640, 400)   # acht Reiter in der unteren Leiste brauchen ~624 px
         self.cfg = config.load()
         self.backend = None
         self._rates_busy = False
@@ -37,6 +38,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.p_events = EventsPage()
         self.p_usage = UsagePage()
         self.p_system = SystemPage()
+        self.p_tools = ToolsPage()
+        self.p_tools.get_presets = self._tool_presets
         self.pages = {}
         for name, title, icon, page in (
             ("internet", "Internet", "fritz-internet-symbolic", self.p_conn),
@@ -46,6 +49,7 @@ class MainWindow(Adw.ApplicationWindow):
             ("events", "Ereignisse", "fritz-events-symbolic", self.p_events),
             ("usage", "Verbrauch", "fritz-usage-symbolic", self.p_usage),
             ("system", "System", "fritz-system-symbolic", self.p_system),
+            ("tools", "Tools", "fritz-tools-symbolic", self.p_tools),
         ):
             self.pages[name] = self.view.add_titled_with_icon(page, name, title, icon)
             page.on_retry = self.refresh
@@ -57,8 +61,12 @@ class MainWindow(Adw.ApplicationWindow):
         # ---------- Kopfleiste
         header = self.header = Adw.HeaderBar()
         self.plain_title = Adw.WindowTitle(title="FritzInfo")
-        self.switcher = Adw.ViewSwitcher(stack=self.view, policy=Adw.ViewSwitcherPolicy.WIDE)
-        header.set_title_widget(self.switcher)
+        # Acht Reiter: eigene Zeile unter der Kopfleiste, damit alle Titel voll lesbar sind
+        self.switcher = Adw.ViewSwitcher(stack=self.view, policy=Adw.ViewSwitcherPolicy.WIDE,
+                                         hexpand=True)
+        self.switcher_row = Gtk.Box(margin_start=6, margin_end=6, margin_bottom=6)
+        self.switcher_row.append(self.switcher)
+        header.set_title_widget(self.plain_title)
         self.refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic",
                                       tooltip_text="Aktualisieren (F5)", action_name="win.refresh")
         header.pack_start(self.refresh_btn)
@@ -110,13 +118,15 @@ class MainWindow(Adw.ApplicationWindow):
 
         tv = Adw.ToolbarView()
         tv.add_top_bar(header)
+        tv.add_top_bar(self.switcher_row)
         tv.set_content(self.toasts)
         tv.add_bottom_bar(self.switcher_bar)
         self.set_content(tv)
+        self.connect("close-request", lambda *_: (self.p_tools.shutdown(), False)[1])
 
-        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
+        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 900sp"))
         bp.add_setter(self.switcher_bar, "reveal", GObject.Value(bool, True))
-        bp.add_setter(self.switcher, "visible", GObject.Value(bool, False))
+        bp.add_setter(self.switcher_row, "visible", GObject.Value(bool, False))
         self.add_breakpoint(bp)
 
         # ---------- Aktionen
@@ -164,9 +174,31 @@ class MainWindow(Adw.ApplicationWindow):
         box = DemoBox()
         self.use_backend(box, box.connect())
 
+    def _tool_presets(self):
+        """Vorschläge für das Ziel im Reiter Tools."""
+        out = []
+        if self.backend is not None:
+            out.append(("FRITZ!Box", getattr(self.backend, "host", "fritz.box")
+                        if getattr(self.backend, "host", "demo") != "demo" else "fritz.box"))
+        conn = self.p_conn.conn or {}
+        for srv in sorted((conn.get("dns") or {}).get("servers") or [], key=lambda x: not x.get("best"))[:2]:
+            name = srv.get("operator") or "DNS-Server"
+            out.append((f"DNS-Server ({name})", srv["addr"]))
+        if conn.get("ipv4"):
+            out.append(("Öffentliche IPv4 der Box", conn["ipv4"]))
+        out += [("Cloudflare DNS", "1.1.1.1"), ("Quad9 DNS", "9.9.9.9"), ("Beispiel-Domain", "example.org")]
+        seen, unique = set(), []
+        for title, target in out:   # jedes Ziel nur einmal
+            if target.lower() not in seen:
+                seen.add(target.lower())
+                unique.append((title, target))
+        return unique
+
     def use_backend(self, backend, model):
         self._stop_busy()
         self.backend = backend
+        from .demo import DemoBox
+        self.p_tools.demo = isinstance(backend, DemoBox)
         for p in (self.p_conn, self.p_docsis, self.p_lan, self.p_wlan, self.p_events, self.p_usage,
                   self.p_system):
             p.reset()
@@ -176,6 +208,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_connected_ui(True)
         self.main_stack.set_visible_child_name("main")
         self.set_title(f"FritzInfo – {model}")
+        self.plain_title.set_subtitle(model)
         self.show_toast(f"Verbunden mit {model}", seconds=5)
         self.refresh()
         self._schedule_refresh()
@@ -189,8 +222,10 @@ class MainWindow(Adw.ApplicationWindow):
         return toast
 
     def _set_connected_ui(self, on):
-        self.header.set_title_widget(self.switcher if on else self.plain_title)
+        self.switcher_row.set_visible(on)
         self.switcher_bar.set_visible(on)
+        if not on:
+            self.plain_title.set_subtitle("")
         for name in ("refresh", "raw"):
             self.lookup_action(name).set_enabled(on)
 
