@@ -42,7 +42,7 @@ pub fn run(
         app.activate_action("theme", Some(&design.to_variant()));
         let mut seq: Vec<String> = if tabs.is_empty() {
             [
-                "internet", "docsis", "lan", "wlan", "events", "usage", "system",
+                "internet", "docsis", "lan", "wlan", "events", "usage", "system", "tools",
             ]
             .iter()
             .map(|s| s.to_string())
@@ -73,6 +73,11 @@ pub fn run(
                     w2.p_conn.scroll_to_addresses()
                 });
             }
+            if t == "tools" {
+                // Demo-Ping auf die Box, damit der Reiter nicht leer ist
+                win.p_tools.entry.set_text("fritz.box");
+                win.p_tools.start();
+            }
             // Dialoge zum Prüfen
             match t.as_str() {
                 "about" => app.activate_action("about", None),
@@ -80,7 +85,8 @@ pub fn run(
                 "raw" => win.show_raw(),
                 _ => {}
             }
-            glib::timeout_add_local_once(Duration::from_millis(1200), move || {
+            let wait = if t == "tools" { 2500 } else { 1200 };
+            glib::timeout_add_local_once(Duration::from_millis(wait), move || {
                 shot(&win.window, &dir.join(format!("{t}.png")));
                 step(app, win, dir, seq);
             });

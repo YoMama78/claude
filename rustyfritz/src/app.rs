@@ -18,7 +18,8 @@ Oberfläche und gleiche Funktionen, aber ein einziges, schnell startendes Progra
 Internet: Verbindungsstatus, Geschwindigkeit, IPv4 und IPv6, DNS-Server samt Betreiber und DNS over TLS und \
 Live-Durchsatz. DOCSIS: alle Down- und Upstream-Kanäle mit Pegeln, MSE/MER und farbiger Bewertung nach \
 Richtwerten. Dazu alle LAN- und WLAN-Geräte, das Ereignisprotokoll mit Filter und Suche, der Onlinezähler sowie \
-CPU-Temperatur, Arbeitsspeicher und Speicherbelegung.\n\n\
+CPU-Temperatur, Arbeitsspeicher und Speicherbelegung. Im Reiter Tools stehen ping, traceroute, dig, nslookup, \
+Rückwärtssuche und whois mit Live-Ausgabe bereit.\n\n\
 Die Daten kommen über TR-064 und die Weboberfläche der Box. Das Passwort liegt im GNOME-Schlüsselbund. \
 Vorhandene Zugangsdaten von FritzInfo werden beim ersten Start übernommen.\n\n\
 FRITZ!Box ist eine Marke der FRITZ! GmbH; RustyFritz ist ein unabhängiges Projekt.\n\n\
@@ -44,6 +45,10 @@ const ICONS: &[(&str, &[u8])] = &[
     (
         "actions/fritz-system-symbolic.svg",
         include_bytes!("../data/icons/hicolor/scalable/actions/fritz-system-symbolic.svg"),
+    ),
+    (
+        "actions/fritz-tools-symbolic.svg",
+        include_bytes!("../data/icons/hicolor/scalable/actions/fritz-tools-symbolic.svg"),
     ),
     (
         "actions/fritz-usage-symbolic.svg",

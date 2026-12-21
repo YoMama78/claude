@@ -12,14 +12,14 @@ Programm (ca. 5 MB) ohne Python, das schnell startet und Anfragen an die Box par
 | ![Internet](screenshots/internet.png) | ![DOCSIS](screenshots/docsis.png) | ![WLAN](screenshots/wlan.png) |
 | **LAN** | **Ereignisse** | **Verbrauch** |
 | ![LAN](screenshots/lan.png) | ![Ereignisse](screenshots/events.png) | ![Verbrauch](screenshots/usage.png) |
-| **System** | **Internet: Adressen und DNS** | |
-| ![System](screenshots/system.png) | ![DNS](screenshots/dns.png) | |
+| **System** | **Tools** | **Internet: Adressen und DNS** |
+| ![System](screenshots/system.png) | ![Tools](screenshots/tools.png) | ![DNS](screenshots/dns.png) |
 
 **Designs** Hell, Dunkel und Gruvbox:
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.0.1 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.1.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 
@@ -32,11 +32,34 @@ Stand: Version 1.0.1 (Demo-Modus, Beispieldaten, Design Gruvbox)
 | 📋 Liste | **Ereignisse** | Ereignisprotokoll nach Tagen gruppiert, Kategorien-Filter und Suche |
 | 📊 Balken | **Verbrauch** | Onlinezähler (Heute, Gestern, Woche, Monat, Vormonat) als Diagramm und Tabelle, Datenvolumen der laufenden Verbindung live |
 | 🔲 Chip | **System** | CPU-Temperatur und -Auslastung mit Verlauf, Taktfrequenz, Arbeitsspeicher sowie interner Speicher und USB-Speicher mit Belegung |
+| ⌨ Terminal | **Tools** | Netzwerk-Tools: ping, traceroute, DNS-Abfrage mit dig, nslookup, Rückwärtssuche (Reverse-Lookup) und whois, mit Live-Ausgabe |
 
-Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand. Alle Funktionen,
+Die Reiter stehen in einer eigenen Zeile unter der Kopfleiste. Bei schmalem Fenster wandern sie
+in eine Leiste am unteren Rand (Mindestbreite des Fensters 640 px). Alle Funktionen,
 Hinweise und Richtwerte sind dieselben wie in FritzInfo – Details dort im
 [README](../fritzinfo/README.md) (Adressen aus Sicht des Internets, Betreiber der DNS-Server,
 Richtwerte DOCSIS).
+
+## Netzwerk-Tools
+
+Der Reiter **Tools** startet die bekannten Kommandozeilenprogramme und zeigt ihre Ausgabe live:
+
+| Werkzeug | Programm | Einstellungen |
+|---|---|---|
+| Ping | `ping` | Anzahl, IPv4/IPv6 |
+| Traceroute | `traceroute`, sonst `tracepath` | maximale Sprünge, IPv4/IPv6 |
+| DNS (dig) | `dig` | Eintragstyp (A, AAAA, MX, TXT, NS, CNAME, SOA, CAA, SRV, PTR, ANY), DNS-Server, Kurzausgabe |
+| nslookup | `nslookup` | Eintragstyp, DNS-Server |
+| Reverse | `nslookup` (sonst `dig -x`) | DNS-Server; Ziel muss eine IP-Adresse sein |
+| whois | `whois` | – |
+
+- Über den Listenknopf neben dem Eingabefeld lassen sich Ziele direkt übernehmen: die FRITZ!Box, die
+  aktuell genutzten DNS-Server (mit Betreiber), die öffentliche IPv4 der Box und Beispielziele.
+- **Stopp** bricht einen laufenden Befehl ab (erst wie Strg+C, nach zwei Sekunden hart).
+- Fehlt ein Programm, steht der passende Installationsbefehl in der Ausgabe. `install.sh` bringt
+  alle mit (Fedora: `iputils traceroute bind-utils whois`, Debian/Ubuntu:
+  `iputils-ping traceroute dnsutils whois`).
+- Die Programme laufen ohne Shell; Ziel und DNS-Server werden vorher geprüft.
 
 ## Unterschiede zu FritzInfo
 
@@ -68,8 +91,8 @@ cd ~/Projects/claude/rustyfritz
 
 Zum Bauen nötig (macht `install.sh` automatisch):
 
-- **Fedora:** `sudo dnf install cargo rust gcc gtk4-devel libadwaita-devel libsecret-devel`
-- **Debian/Ubuntu:** `sudo apt install cargo rustc build-essential pkg-config libgtk-4-dev libadwaita-1-dev libsecret-1-dev librsvg2-common`
+- **Fedora:** `sudo dnf install cargo rust gcc gtk4-devel libadwaita-devel libsecret-devel iputils traceroute bind-utils whois`
+- **Debian/Ubuntu:** `sudo apt install cargo rustc build-essential pkg-config libgtk-4-dev libadwaita-1-dev libsecret-1-dev librsvg2-common iputils-ping traceroute dnsutils whois`
 
 Benötigt **Rust ≥ 1.92** und libadwaita ≥ 1.5. Ist das Rust der Distribution älter, hilft
 [rustup](https://rustup.rs). Der erste Build dauert einige Minuten.
@@ -138,6 +161,7 @@ rustyfritz/
     ├── window.rs, dialogs.rs  Hauptfenster, Verbindung einrichten, Rohdaten
     ├── widgets.rs, charts.rs  Seitengerüst, Kacheln, Tabellen, Diagramme
     ├── config.rs, theme.rs  Einstellungen/Schlüsselbund, Designs
+    ├── nettools.rs          Netzwerk-Tools: Befehle, Eingabeprüfung, Demo-Ausgaben
     ├── external.rs, dnsproviders.rs, net.rs, util.rs
     └── pages/               ein Modul je Reiter
 ```

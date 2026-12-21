@@ -52,7 +52,7 @@
   <section class="project wrap" id="fritzinfo">
     <div class="head">
       <div>
-        <div class="title"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt=""><div><h2>FritzInfo</h2><p>Version 1.6.0</p></div></div>
+        <div class="title"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt=""><div><h2>FritzInfo</h2><p>Version 1.6.1</p></div></div>
         <p class="summary">Liest Verbindung, Geräte, Ereignisse, Verbrauch und Systemwerte aus der FRITZ!Box aus, mit eigenem Reiter für die DOCSIS-Werte am Kabelanschluss und Netzwerk-Tools wie Ping und Traceroute. Braucht nur die Python-Standardbibliothek und PyGObject, keine pip-Pakete.</p>
         <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/fritzinfo" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
       </div>
@@ -80,19 +80,21 @@
   <section class="project wrap" id="rustyfritz">
     <div class="head">
       <div>
-        <div class="title"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt=""><div><h2>RustyFritz</h2><p>Version 1.0.1</p></div></div>
+        <div class="title"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt=""><div><h2>RustyFritz</h2><p>Version 1.1.0</p></div></div>
         <p class="summary">FritzInfo, komplett in Rust neu geschrieben: dieselben Reiter, Daten und Designs, aber ein einziges Programm ohne Python, das schnell startet und die FRITZ!Box parallel abfragt.</p>
         <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/rustyfritz" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
       </div>
       <figure class="shot"><a class="in-light" href="img/rustyfritz/internet-hell.webp"><img src="img/rustyfritz/internet-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><a class="in-dark" href="img/rustyfritz/internet-dunkel.webp"><img src="img/rustyfritz/internet-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Internet mit Verbindungsdaten und Durchsatzdiagramm"></a><figcaption>Internet</figcaption></figure>
     </div>
     <dl class="facts">
-      <div><dt>Alle Reiter wie FritzInfo</dt><dd>Internet, DOCSIS, LAN, WLAN, Ereignisse, Verbrauch und System</dd></div>
+      <div><dt>Alle Reiter wie FritzInfo</dt><dd>Internet, DOCSIS, LAN, WLAN, Ereignisse, Verbrauch, System und Tools</dd></div>
+      <div><dt>Netzwerk-Tools</dt><dd>Ping, Traceroute, DNS-Abfrage mit dig, nslookup, Rückwärtssuche und whois mit Live-Ausgabe</dd></div>
       <div><dt>Ein Programm</dt><dd>Gebaut mit gtk4-rs und libadwaita, braucht zur Laufzeit nur GTK, libadwaita und libsecret</dd></div>
       <div><dt>Umstieg ohne Neueingabe</dt><dd>Übernimmt beim ersten Start Verbindung und Passwort von FritzInfo</dd></div>
       <div><dt>Diagnose im Terminal</dt><dd><code>rustyfritz --check</code> ruft alle Bereiche ab und gibt sie als JSON aus</dd></div>
     </dl>
-    <div class="more" style="--n:2">
+    <div class="more" style="--n:3">
+      <figure class="shot"><a class="in-light" href="img/rustyfritz/tools-hell.webp"><img src="img/rustyfritz/tools-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Tools mit Ping auf die FRITZ!Box"></a><a class="in-dark" href="img/rustyfritz/tools-dunkel.webp"><img src="img/rustyfritz/tools-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter Tools mit Ping auf die FRITZ!Box"></a><figcaption>Tools</figcaption></figure>
       <figure class="shot"><a class="in-light" href="img/rustyfritz/dns-hell.webp"><img src="img/rustyfritz/dns-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Adressen und DNS-Server mit Betreiber"></a><a class="in-dark" href="img/rustyfritz/dns-dunkel.webp"><img src="img/rustyfritz/dns-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Adressen und DNS-Server mit Betreiber"></a><figcaption>Adressen und DNS</figcaption></figure>
       <figure class="shot"><a class="in-light" href="img/rustyfritz/docsis-hell.webp"><img src="img/rustyfritz/docsis-hell.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter DOCSIS mit Pegeldiagrammen"></a><a class="in-dark" href="img/rustyfritz/docsis-dunkel.webp"><img src="img/rustyfritz/docsis-dunkel.webp" width="1060" height="900" loading="lazy" alt="RustyFritz, Reiter DOCSIS mit Pegeldiagrammen"></a><figcaption>DOCSIS</figcaption></figure>
     </div>

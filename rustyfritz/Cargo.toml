@@ -1,6 +1,6 @@
 [package]
 name = "rustyfritz"
-version = "1.0.1"
+version = "1.1.0"
 edition = "2021"
 rust-version = "1.92"
 description = "FRITZ!Box-Monitor für Linux (GTK4/libadwaita) – Rust-Version von FritzInfo"

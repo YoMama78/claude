@@ -35,15 +35,18 @@ fi
 
 install_deps() {
   if command -v dnf >/dev/null; then
-    sudo dnf install -y cargo rust gcc gtk4-devel libadwaita-devel libsecret-devel
+    sudo dnf install -y cargo rust gcc gtk4-devel libadwaita-devel libsecret-devel \
+      iputils traceroute bind-utils whois
   elif command -v apt-get >/dev/null; then
     sudo apt-get update
     sudo apt-get install -y cargo rustc build-essential pkg-config libgtk-4-dev libadwaita-1-dev \
-      libsecret-1-dev librsvg2-common
+      libsecret-1-dev librsvg2-common iputils-ping traceroute dnsutils whois
   elif command -v pacman >/dev/null; then
-    sudo pacman -S --needed --noconfirm rust gcc pkgconf gtk4 libadwaita libsecret
+    sudo pacman -S --needed --noconfirm rust gcc pkgconf gtk4 libadwaita libsecret \
+      iputils traceroute bind whois
   elif command -v zypper >/dev/null; then
-    sudo zypper install -y cargo rust gcc pkgconf gtk4-devel libadwaita-devel libsecret-devel
+    sudo zypper install -y cargo rust gcc pkgconf gtk4-devel libadwaita-devel libsecret-devel \
+      iputils traceroute bind-utils whois
   else
     echo "Paketmanager nicht erkannt – bitte Rust (≥ $MIN_RUST), GTK 4, libadwaita (≥ 1.5) und libsecret samt Entwicklerpaketen selbst installieren."
   fi

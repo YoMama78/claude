@@ -2,6 +2,11 @@
 
 Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.6.1] – 2026-12-21
+
+### Geändert
+- Demo-Modus: Die Beispieladresse bei „Aus Sicht des Internets“ (IPv6) ist jetzt vollständig erfunden. An der App selbst ändert sich nichts.
+
 ## [1.6.0] – 2026-12-21
 
 ### Neu

@@ -2,6 +2,15 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-21 (RustyFritz 1.1.0, FritzInfo 1.6.1)
+
+### Neu
+- **RustyFritz:** Funktionsliste um „Netzwerk-Tools“ ergänzt, neuer Screenshot „Tools“ in Hell und Dunkel.
+
+### Geändert
+- **RustyFritz:** Version auf 1.1.0; alle RustyFritz-Screenshots neu aufgenommen (Reiter in eigener Zeile, Schrift Adwaita Sans, erfundene Beispieladresse im Bild „Adressen und DNS“).
+- **FritzInfo:** Version auf 1.6.1.
+
 ## 2026-12-21 (FritzInfo 1.6.0)
 
 ### Neu

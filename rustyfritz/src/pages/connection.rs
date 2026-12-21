@@ -594,8 +594,14 @@ impl ConnectionPage {
         }
     }
 
+    /// zuletzt geladene Verbindungsdaten (für die Zielvorschläge im Reiter Tools)
+    pub fn connection(&self) -> Option<Connection> {
+        self.conn.borrow().clone()
+    }
+
     pub fn reset(&self) {
         self.page.reset();
+        *self.conn.borrow_mut() = None;
         *self.docsis.borrow_mut() = None;
         clear_box(&self.docsis_holder);
     }

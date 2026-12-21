@@ -12,6 +12,7 @@ mod fritzbox;
 mod http;
 mod model;
 mod net;
+mod nettools;
 mod pages;
 mod parse;
 mod screenshots;

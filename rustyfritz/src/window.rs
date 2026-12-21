@@ -8,7 +8,7 @@ use crate::fritzbox::FritzBox;
 use crate::model::{FritzError, Result};
 use crate::pages::{
     connection::ConnectionPage, devices::DevicesPage, docsis::DocsisPage, events::EventsPage,
-    system::SystemPage, usage::UsagePage,
+    system::SystemPage, tools::ToolsPage, usage::UsagePage,
 };
 use crate::theme;
 use crate::util::{run_async, Quality};
@@ -41,9 +41,9 @@ pub struct MainWindow {
     pub p_events: Rc<EventsPage>,
     pub p_usage: Rc<UsagePage>,
     pub p_system: Rc<SystemPage>,
-    header: adw::HeaderBar,
-    switcher: adw::ViewSwitcher,
-    plain_title: adw::WindowTitle,
+    pub p_tools: Rc<ToolsPage>,
+    switcher_row: gtk::Box,
+    title: adw::WindowTitle,
     switcher_bar: adw::ViewSwitcherBar,
     refresh_btn: gtk::Button,
     busy: gtk::Spinner,
@@ -60,7 +60,7 @@ impl MainWindow {
             .default_width(1060)
             .default_height(800)
             .build();
-        window.set_size_request(360, 400);
+        window.set_size_request(640, 400);
         let cfg = config::load();
 
         // ---------- Reiter
@@ -75,6 +75,7 @@ impl MainWindow {
             UsagePage::new(),
             SystemPage::new(),
         );
+        let p_tools = ToolsPage::new();
         let mut stack_pages = HashMap::new();
         for (name, title, icon, root) in [
             (
@@ -114,6 +115,7 @@ impl MainWindow {
                 "fritz-system-symbolic",
                 &p_system.page.root,
             ),
+            ("tools", "Tools", "fritz-tools-symbolic", &p_tools.root),
         ] {
             stack_pages.insert(
                 name,
@@ -123,11 +125,23 @@ impl MainWindow {
 
         // ---------- Kopfleiste
         let header = adw::HeaderBar::new();
-        let plain_title = adw::WindowTitle::new(APP_NAME, "");
+        let title = adw::WindowTitle::new(APP_NAME, "");
+        header.set_title_widget(Some(&title));
+        // Acht Reiter passen nicht mehr ungekürzt neben Titel und Knöpfe – eigene Zeile darunter
         let switcher = adw::ViewSwitcher::new();
         switcher.set_stack(Some(&view));
         switcher.set_policy(adw::ViewSwitcherPolicy::Wide);
-        header.set_title_widget(Some(&switcher));
+        switcher.set_hexpand(true);
+        let switcher_row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        for m in ["s", "e", "b"] {
+            match m {
+                "s" => switcher_row.set_margin_start(6),
+                "e" => switcher_row.set_margin_end(6),
+                _ => switcher_row.set_margin_bottom(6),
+            }
+        }
+        switcher_row.append(&switcher);
+        switcher_row.set_visible(false);
         let refresh_btn = gtk::Button::from_icon_name("view-refresh-symbolic");
         refresh_btn.set_tooltip_text(Some("Aktualisieren (F5)"));
         refresh_btn.set_action_name(Some("win.refresh"));
@@ -192,12 +206,13 @@ impl MainWindow {
 
         let tv = adw::ToolbarView::new();
         tv.add_top_bar(&header);
+        tv.add_top_bar(&switcher_row);
         tv.set_content(Some(&toasts));
         tv.add_bottom_bar(&switcher_bar);
         window.set_content(Some(&tv));
 
         // Bei schmalem Fenster wandern die Reiter in eine Leiste am unteren Rand
-        let bp = adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 760sp").unwrap());
+        let bp = adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 900sp").unwrap());
         bp.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
         bp.add_setter(&switcher, "visible", Some(&false.to_value()));
         window.add_breakpoint(bp);
@@ -220,9 +235,9 @@ impl MainWindow {
             p_events,
             p_usage,
             p_system,
-            header,
-            switcher,
-            plain_title,
+            p_tools,
+            switcher_row,
+            title,
             switcher_bar,
             refresh_btn,
             busy,
@@ -296,6 +311,49 @@ impl MainWindow {
             }
         }));
         *self.p_conn.external_enabled.borrow_mut() = self.cfg.borrow().external_ip;
+        let w = Rc::downgrade(self);
+        *self.p_tools.presets.borrow_mut() = Some(Rc::new(move || {
+            w.upgrade().map(|m| m.tool_presets()).unwrap_or_default()
+        }));
+        let t = self.p_tools.clone();
+        self.window.connect_close_request(move |_| {
+            t.shutdown();
+            glib::Propagation::Proceed
+        });
+    }
+
+    /// Vorschläge für das Ziel im Reiter Tools
+    fn tool_presets(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = Vec::new();
+        if self.backend.borrow().is_some() {
+            let host = if self.p_tools.demo.get() {
+                "fritz.box".to_string()
+            } else {
+                self.cfg.borrow().host.clone()
+            };
+            out.push(("FRITZ!Box".into(), host));
+        }
+        if let Some(conn) = self.p_conn.connection() {
+            let mut servers = conn.dns.servers.clone();
+            servers.sort_by_key(|s| !s.best);
+            for s in servers.iter().take(2) {
+                let name = s.operator.clone().unwrap_or_else(|| "DNS-Server".into());
+                out.push((format!("DNS-Server ({name})"), s.addr.clone()));
+            }
+            if !conn.ipv4.is_empty() {
+                out.push(("Öffentliche IPv4 der Box".into(), conn.ipv4.clone()));
+            }
+        }
+        for (t, a) in [
+            ("Cloudflare DNS", "1.1.1.1"),
+            ("Quad9 DNS", "9.9.9.9"),
+            ("Beispiel-Domain", "example.org"),
+        ] {
+            out.push((t.into(), a.into()));
+        }
+        let mut seen = std::collections::HashSet::new();
+        out.retain(|(_, t)| seen.insert(t.to_lowercase()));
+        out
     }
 
     fn add_actions(self: &Rc<Self>) {
@@ -399,6 +457,7 @@ impl MainWindow {
 
     fn use_backend(self: &Rc<Self>, backend: Arc<dyn Backend>, model: String) {
         self.stop_busy();
+        self.p_tools.demo.set(backend.is_demo());
         *self.backend.borrow_mut() = Some(backend);
         self.generation.set(self.generation.get() + 1);
         self.pending.set(0);
@@ -419,6 +478,7 @@ impl MainWindow {
         self.main_stack.set_visible_child_name("main");
         self.window
             .set_title(Some(&format!("{APP_NAME} – {model}")));
+        self.title.set_subtitle(&model);
         self.show_toast(&format!("Verbunden mit {model}"), 5);
         self.refresh();
         self.schedule_refresh();
@@ -434,12 +494,11 @@ impl MainWindow {
     }
 
     fn set_connected_ui(&self, on: bool) {
-        if on {
-            self.header.set_title_widget(Some(&self.switcher));
-        } else {
-            self.header.set_title_widget(Some(&self.plain_title));
-        }
+        self.switcher_row.set_visible(on);
         self.switcher_bar.set_visible(on);
+        if !on {
+            self.title.set_subtitle("");
+        }
         for name in ["refresh", "raw"] {
             if let Some(a) = self.action(name) {
                 a.set_enabled(on);

@@ -2,10 +2,22 @@
 
 Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
-## [Unveröffentlicht]
+## [1.1.0] – 2026-12-21
+
+### Neu
+- Neuer Reiter **Tools** (Terminal-Icon) mit Netzwerk-Tools wie in FritzInfo 1.6.0: **Ping**, **Traceroute**, **DNS-Abfrage mit dig**, **nslookup**, **Rückwärtssuche** (Reverse-Lookup) und **whois**. Die Ausgabe erscheint live, lässt sich kopieren und leeren. Laufende Befehle kann man mit „Stopp“ abbrechen; `ping` zeigt dabei noch seine Statistik.
+- Tools: Einstellungen je Werkzeug, z. B. Anzahl und IPv4/IPv6 bei Ping, maximale Sprünge bei Traceroute sowie Eintragstyp und eigener DNS-Server bei dig und nslookup.
+- Tools: Zielvorschläge per Listenknopf, darunter die FRITZ!Box, die aktuell genutzten DNS-Server mit Betreiber und die öffentliche IPv4 der Box.
+- Tools: Fehlt ein Programm, nennt die App den passenden Installationsbefehl für die Distribution. Ist `traceroute` nicht installiert, nutzt sie `tracepath`.
+- Im Demo-Modus zeigen die Tools Beispielausgaben.
 
 ### Geändert
-- Screenshots in der README mit der aktuellen Version neu aufgenommen; an der App selbst ändert sich nichts.
+- Die Reiter stehen jetzt in einer eigenen Zeile unter der Kopfleiste, damit alle acht Titel voll lesbar bleiben. In der Kopfleiste steht dafür der Name der verbundenen FRITZ!Box. Die Mindestbreite des Fensters liegt bei 640 px, und unter 900 px wandern die Reiter nach unten.
+- `install.sh` installiert zusätzlich ping, traceroute, dig/nslookup und whois.
+- Alle Screenshots neu aufgenommen (Schrift Adwaita Sans), neues Bild `tools.png`.
+
+### Sicherheit
+- Die Tools starten Programme ohne Shell mit fester Argumentliste. Ziele und DNS-Server werden vorher geprüft, sodass Eingaben weder als Option (`-…`) noch als weiterer Befehl wirken können.
 
 ## [1.0.1] – 2026-12-18
 

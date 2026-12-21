@@ -11,7 +11,7 @@ BIN=target/release/rustyfritz
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 export HOME="$TMP/home"; mkdir -p "$HOME"
 mkdir -p "$OUT"
-"$BIN" --screenshots "$OUT" 1060 gruvbox internet,docsis,lan,wlan,events,usage,system,dns
+"$BIN" --screenshots "$OUT" 1060 gruvbox internet,docsis,lan,wlan,events,usage,system,tools,dns
 for d in light dark gruvbox; do
   "$BIN" --screenshots "$TMP/$d" 1060 "$d" internet
 done

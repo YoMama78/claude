@@ -138,7 +138,7 @@ impl Backend for DemoBox {
         Ok(External {
             time: Local::now(),
             ipv4: Some("203.0.113.42".into()),
-            ipv6: Some("2001:db8:1234:5600:83bf:489a:6333:5f50".into()),
+            ipv6: Some("2001:db8:1234:5600:a1b2:c3d4:e5f6:7a8b".into()),
             errors: BTreeMap::new(),
         })
     }
