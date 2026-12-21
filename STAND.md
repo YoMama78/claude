@@ -13,10 +13,11 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 - 21.12.2026: „Unveröffentlicht“ bei Keep-Notizen, Konverter und LED-Steuerung bleibt absichtlich stehen (nur neue Bilder) und geht in die jeweils nächste Version über.
 - 21.12.2026: Webseite mit FritzInfo 1.6.1 und RustyFritz 1.1.0 ist auf Strato hochgeladen (Angabe von Andy).
 - 21.12.2026: Regeln in `CLAUDE.md` und der Anleitung `app-version-herausbringen` geprüft und gekürzt (sechs Stellen).
+- 21.12.2026: RustyFritz: `tools/screenshots.sh` startet `xvfb-run` selbst, mit X11 und Adwaita Sans; „Unveröffentlicht“ im Changelog geht in die nächste Version über.
 
 ## Offen
 
-- 21.12.2026: `xvfb-run` ist jetzt installiert und nimmt alle Bilder von RustyFritz auf, aber nur mit erzwungenem X11 (siehe `WAS-FUNKTIONIERT.md`). Der Aufruf in `CLAUDE.md` ist noch nicht angepasst, und die Schrift weicht noch von Adwaita Sans ab.
+- 21.12.2026: Mit dem neuen Skript ist die Reiterzeile von RustyFritz etwa 10 Pixel höher als in den vorhandenen Bildern (Ursache unbekannt); beim nächsten Mal alle Bilder zusammen neu aufnehmen.
 
 ## Nächster Schritt
 
