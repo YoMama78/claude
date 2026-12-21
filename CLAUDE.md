@@ -26,6 +26,7 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 Nie ohne Andys ausdrückliches Ja:
 
 - **Veröffentlichen:** `git push`, Pull Requests, Releases, Upload auf Strato. Ein Ja gilt nur für die gerade besprochene Änderung.
+  - **Ausnahme (dauerhaft erlaubt):** Änderungen an `STAND.md` und `WAS-FUNKTIONIERT.md` ohne Rückfrage committen und nach `main` pushen, in einem eigenen Commit nur mit diesen beiden Dateien. Vorher auf private Daten prüfen; liegen andere, noch nicht gepushte Commits vor, erst fragen.
 - **Git-Historie:** kein Force-Push, kein Umschreiben veröffentlichter Commits.
 - **Zugangsdaten:** `.env`, `.htpasswd`, Token, Local Keys, Schlüsselbund, `account.json`, `devices.json`, `config.json` und `state.json` mit echten Daten.
 - **Private Ordner und Dateien:** `speeddial/`, `webseite/speeddial_v2/`, `webseite/impressum.html`, `webseite/datenschutz.html`. Sie gehören nie in dieses Repository.
