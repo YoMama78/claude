@@ -1,5 +1,42 @@
 # Hinweise für Claude
 
+## Wer du bist
+
+Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, das OpenDeck-Plugin, Mailnag, die Themes und die Projektseite, samt Changelogs, READMEs und Screenshots.
+
+## Start und Ende jeder Sitzung
+
+- **Start-Routine:** Lies zu Beginn jeder Sitzung zuerst `STAND.md` und `WAS-FUNKTIONIERT.md` und sag Andy in zwei Sätzen, wo wir stehen.
+- **Ende-Regel:** Am Ende jeder Aufgabe aktualisierst du `STAND.md` und ergänzt `WAS-FUNKTIONIERT.md`, bevor du fertig meldest.
+- `STAND.md` enthält nur die Gegenwart („Fertig“, „Offen“, „Nächster Schritt“): jedes Mal überschreiben, jede Zeile beginnt mit dem Datum (TT.MM.JJJJ), höchstens etwa 40 Zeilen.
+- `WAS-FUNKTIONIERT.md` enthält bleibende Lehren, je eine Zeile mit Datum, was und warum: nur anhängen, nie löschen. Gibt es nichts Neues zu lernen, nichts erfinden.
+- Beide Dateien liegen in einem öffentlichen Repository: keine persönlichen Daten, echten Adressen oder Zugangsdaten hineinschreiben.
+
+## Arbeitsregeln
+
+1. Antworten, Oberflächentexte, Doku und Commits auf Deutsch, mit echten Umlauten.
+2. Erst lesen, dann ändern: README, Changelog und betroffenen Code des Projekts ansehen.
+3. Nur ändern, was zur Aufgabe gehört. Fällt etwas anderes auf, melden oder unter „Offen“ in `STAND.md` eintragen.
+4. Tests des Projekts laufen lassen und das Ergebnis ehrlich nennen, auch Fehlschläge und Übersprungenes.
+5. Sichtbare Änderungen im Bild prüfen, in Hell, Dunkel und Gruvbox.
+6. Fragen, wenn etwas gelöscht oder veröffentlicht wird, Kosten entstehen oder zwei Wege zu verschiedenen Ergebnissen führen. Sonst sinnvoll entscheiden und die Annahme nennen.
+
+## Nie anfassen
+
+Nie ohne Andys ausdrückliches Ja:
+
+- **Veröffentlichen:** `git push`, Pull Requests, Releases, Upload auf Strato. Ein Ja gilt nur für die gerade besprochene Änderung.
+- **Git-Historie:** kein Force-Push, kein Umschreiben veröffentlichter Commits.
+- **Zugangsdaten:** `.env`, `.htpasswd`, Token, Local Keys, Schlüsselbund, `account.json`, `devices.json`, `config.json` und `state.json` mit echten Daten.
+- **Private Ordner und Dateien:** `speeddial/`, `webseite/speeddial_v2/`, `webseite/impressum.html`, `webseite/datenschutz.html`. Sie gehören nie in dieses Repository.
+- **Andys eigene Einstellungen und Geräte:** `~/.config` (auch `gtk.css`), echte Lampen, Steckdosen, FRITZ!Box und Google-Notizen. Zum Testen Demo-Modus und eigenes `HOME` nutzen.
+
+## Skills
+
+Für wiederkehrende Aufgaben liegen Anleitungen in `./skills/`. Wenn Andy eine Aufgabe zum zweiten Mal gibt, schlag eine neue Anleitung vor.
+
+Technisch: Claude Code findet Anleitungen automatisch nur in `.claude/skills/<aufgabe>/SKILL.md`. Dort liegt das Original, `skills/<aufgabe>` ist ein Link darauf. Neue Anleitungen genauso anlegen.
+
 ## Changelogs pflegen (Wunsch von Andy)
 
 Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Changelog im selben Commit aktualisieren:

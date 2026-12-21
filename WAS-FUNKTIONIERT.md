@@ -1,0 +1,15 @@
+# Was funktioniert
+
+Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefging, warum. Nur anhängen, nie löschen. Das Datum ist der Tag des Eintrags.
+
+- 21.12.2026: App-Stile mit `STYLE_PROVIDER_PRIORITY_USER + 1` laden, weil Andys eigenes `gtk.css` sonst die Farben der App überdeckt (so geschehen bei der Farbauswahl in Keep-Notizen).
+- 21.12.2026: Screenshots gehen ohne `xvfb-run` (hier nicht installiert) mit `dbus-run-session mutter --headless --virtual-monitor 1920x1200 -- <befehl>`; Meldungen wie „Lost connection to Wayland compositor“ am Ende sind harmlos, wenn das Bild da ist.
+- 21.12.2026: Wer Demo-Daten ändert, muss auch die Bilder neu aufnehmen: Bei FritzInfo 1.6.1 blieb die alte Beispieladresse in `dns.png` stehen, weil nur der Code geändert wurde.
+- 21.12.2026: LibreOffice als Flatpak sieht Ordner wie `/tmp` nicht; Dateien vorher nach `~/.cache/konverter` kopieren, sonst schlägt die Umwandlung fehl.
+- 21.12.2026: typst mit `--root /` und fester Schrift aufrufen, weil es absolute Pfade relativ zum Projektordner liest und neuere Versionen eine leere Schriftliste ablehnen.
+- 21.12.2026: Die FRITZ!Box braucht für die Geräteliste bei vielen Geräten länger als 10 Sekunden; Zeitgrenze je Lesevorgang statt für die ganze Anfrage setzen (RustyFritz 1.0.1).
+- 21.12.2026: TR-064-Verbindungen zur FRITZ!Box nicht wiederverwenden, weil die Box offene Verbindungen teils stillschweigend schließt und die nächste Anfrage dann hängt.
+- 21.12.2026: Fehlt eine Angabe der FRITZ!Box (z. B. das leere Feld `dot` in FRITZ!OS 8.25), „nicht gemeldet“ anzeigen statt zu raten, sonst steht Falsches in der App.
+- 21.12.2026: libadwaita hält den Countdown von Meldungen an, solange das Fenster nicht aktiv ist; Meldungen deshalb selbst ausblenden.
+- 21.12.2026: Externe Programme ohne Shell mit fester Argumentliste starten und Eingaben vorher prüfen, damit ein Ziel nicht als Option oder Befehl wirkt (Reiter Tools).
+- 21.12.2026: Claude Code findet Anleitungen nur in `.claude/skills/` von selbst, nicht in `skills/`; deshalb liegt dort das Original und in `skills/` nur ein Link.
