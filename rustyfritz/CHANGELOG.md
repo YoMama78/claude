@@ -2,6 +2,11 @@
 
 Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [Unveröffentlicht]
+
+### Geändert
+- `tools/screenshots.sh` nimmt die Bilder jetzt von selbst unsichtbar und mit der Schrift Adwaita Sans auf (braucht `xvfb-run`). Bisher öffnete GTK die Fenster trotz `xvfb-run` in der laufenden Wayland-Sitzung. An der App selbst ändert sich nichts.
+
 ## [1.1.0] – 2026-12-21
 
 ### Neu
