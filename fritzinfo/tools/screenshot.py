@@ -1,4 +1,9 @@
-"""Startet die App im Demo-Modus und speichert Screenshots aller Reiter (Test)."""
+"""Startet die App im Demo-Modus und speichert Screenshots aller Reiter (Test).
+
+Zusätzlich gibt es die Aufnahme „dns“: Reiter Internet, gescrollt zu „Adressen“ und
+„DNS-Server“, mit eingeschalteter Abfrage aus Sicht des Internets (Beispieldaten).
+Immer mit eigenem HOME starten, weil die App diese Einstellung speichert.
+"""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import gi
@@ -21,6 +26,27 @@ def shot(win, name):
     tex = win.get_native().get_renderer().render_texture(node, Graphene.Rect().init(0, 0, w, h))
     fn = os.path.join(outdir, f"{name}.png"); fn = fn.replace(".png", "2.png") if os.path.exists(fn) else fn; tex.save_to_png(fn)
 
+def find_label(widget, text):
+    if isinstance(widget, Gtk.Label) and widget.get_label() == text:
+        return widget
+    child = widget.get_first_child()
+    while child:
+        hit = find_label(child, text)
+        if hit:
+            return hit
+        child = child.get_next_sibling()
+    return None
+
+def scroll_to(page, title):
+    """Scrollt die Seite, bis die Gruppe mit dieser Überschrift oben steht."""
+    label = find_label(page, title)
+    if label is None:
+        raise SystemExit(f"Gruppe „{title}“ nicht gefunden")
+    ok, pt = label.compute_point(page.scroller, Graphene.Point().init(0, 0))
+    adj = page.scroller.get_vadjustment()
+    adj.set_value(adj.get_value() + pt.y)
+    return False
+
 def run():
     win = app.get_active_window()
     test_css = os.environ.get("FRITZINFO_TEST_CSS")   # z. B. tests/andy-gtk.css
@@ -39,8 +65,12 @@ def run():
             app.quit()
             return False
         t = seq.pop(0)
-        win.view.set_visible_child_name(t)
+        win.view.set_visible_child_name("internet" if t == "dns" else t)
         delay = 900
+        if t == "dns":
+            win.set_external_enabled(True)
+            GLib.timeout_add(900, scroll_to, win.p_conn, "Adressen")
+            delay = 3000   # warten, bis die Bildlaufleiste ruht
         if t == "lan":
             win.p_lan.show_inactive.set_active(True)
         if t == "tools":   # Demo-Ausgabe eines Pings zeigen

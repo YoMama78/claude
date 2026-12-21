@@ -17,7 +17,7 @@ Kabelanschlüsse (DOCSIS). Reine Python-Standardbibliothek plus PyGObject, keine
 
 ![Designs](screenshots/designs.png)
 
-Stand: Version 1.6.0 (Demo-Modus, Beispieldaten, Design Gruvbox)
+Stand: Version 1.6.1 (Demo-Modus, Beispieldaten, Design Gruvbox)
 
 ## Reiter
 

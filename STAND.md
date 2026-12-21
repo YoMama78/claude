@@ -10,12 +10,14 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 - 21.12.2026: Selbsttests von Abfahrten und WLAN-Scanner laufen ohne Fehler; die übrigen Tests liefen beim Einrichten nicht.
 - 21.12.2026: Agenten-Ordner eingerichtet und im öffentlichen Repository: `CLAUDE.md` ergänzt, Gedächtnisdateien und erste Anleitung angelegt.
 
+- 21.12.2026: FritzInfo: `dns.png` zeigt die erfundene Beispieladresse, README steht auf 1.6.1; `tools/screenshot.py` kennt die Aufnahme „dns“.
+- 21.12.2026: „Unveröffentlicht“ bei Keep-Notizen, Konverter und LED-Steuerung bleibt absichtlich stehen (nur neue Bilder) und geht in die jeweils nächste Version über.
+- 21.12.2026: ZIP der Webseite mit FritzInfo 1.6.1 und RustyFritz 1.1.0 liegt außerhalb des Repositorys bereit.
+
 ## Offen
 
-- 21.12.2026: FritzInfo: README steht auf 1.6.0, die App auf 1.6.1. `screenshots/dns.png` zeigt noch die Beispieladresse (IPv6) von vor 1.6.1.
-- 21.12.2026: Keep-Notizen, Konverter und LED-Steuerung haben je einen Changelog-Abschnitt „Unveröffentlicht“ (nur neue Screenshots).
-- 21.12.2026: Unklar, ob der aktuelle Stand der Webseite schon auf Strato liegt; aus dem Repository nicht erkennbar.
+- 21.12.2026: Webseite auf Strato hochladen (macht Andy); ob dort schon der aktuelle Stand liegt, ist von hier aus nicht erkennbar.
 
 ## Nächster Schritt
 
-- 21.12.2026: `dns.png` von FritzInfo neu aufnehmen und die Standangabe der README auf 1.6.1 setzen.
+- 21.12.2026: ZIP der Webseite entpackt nach `projekte/` auf Strato hochladen (Andy).

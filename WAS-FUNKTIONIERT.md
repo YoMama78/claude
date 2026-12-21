@@ -13,3 +13,4 @@ Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefg
 - 21.12.2026: libadwaita hält den Countdown von Meldungen an, solange das Fenster nicht aktiv ist; Meldungen deshalb selbst ausblenden.
 - 21.12.2026: Externe Programme ohne Shell mit fester Argumentliste starten und Eingaben vorher prüfen, damit ein Ziel nicht als Option oder Befehl wirkt (Reiter Tools).
 - 21.12.2026: Claude Code findet Anleitungen nur in `.claude/skills/` von selbst, nicht in `skills/`; deshalb liegt dort das Original und in `skills/` nur ein Link.
+- 21.12.2026: Einzelne Bilder passend zu den vorhandenen aufnehmen: in der `mutter`-Sitzung mit eigenem `HOME` per `gsettings` Schrift „Adwaita Sans 10“ und `button-layout` `:minimize,maximize,close` setzen, Fenster 1050 × 890; sonst weichen Schriftgröße, Knöpfe und Maße ab.

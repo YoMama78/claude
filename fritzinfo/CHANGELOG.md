@@ -6,6 +6,7 @@ Alle Änderungen an FritzInfo. Format: [Keep a Changelog](https://keepachangelog
 
 ### Geändert
 - Demo-Modus: Die Beispieladresse bei „Aus Sicht des Internets“ (IPv6) ist jetzt vollständig erfunden. An der App selbst ändert sich nichts.
+- Screenshot `dns.png` mit der neuen Beispieladresse neu aufgenommen; `tools/screenshot.py` kann dieses Bild jetzt selbst erzeugen (Aufnahme „dns“).
 
 ## [1.6.0] – 2026-12-21
 
