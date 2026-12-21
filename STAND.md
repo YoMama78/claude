@@ -12,10 +12,11 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 - 21.12.2026: FritzInfo: `dns.png` zeigt die erfundene Beispieladresse, README steht auf 1.6.1; `tools/screenshot.py` kennt die Aufnahme „dns“.
 - 21.12.2026: „Unveröffentlicht“ bei Keep-Notizen, Konverter und LED-Steuerung bleibt absichtlich stehen (nur neue Bilder) und geht in die jeweils nächste Version über.
 - 21.12.2026: Webseite mit FritzInfo 1.6.1 und RustyFritz 1.1.0 ist auf Strato hochgeladen (Angabe von Andy).
+- 21.12.2026: Regeln in `CLAUDE.md` und der Anleitung `app-version-herausbringen` geprüft und gekürzt (sechs Stellen).
 
 ## Offen
 
-- 21.12.2026: Nichts offen.
+- 21.12.2026: `CLAUDE.md` nennt für die Bilder von RustyFritz `xvfb-run`, das hier nicht installiert ist; der Weg mit `mutter` steht im Abschnitt zur Webseite.
 
 ## Nächster Schritt
 
