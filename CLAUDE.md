@@ -6,8 +6,8 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 
 ## Start und Ende jeder Sitzung
 
-- **Start-Routine:** Lies zu Beginn jeder Sitzung zuerst `STAND.md` und `WAS-FUNKTIONIERT.md` und sag Andy in zwei Sätzen, wo wir stehen.
-- **Ende-Regel:** Am Ende jeder Aufgabe aktualisierst du `STAND.md` und ergänzt `WAS-FUNKTIONIERT.md`, bevor du fertig meldest.
+- **Start-Routine:** Lies vor der Arbeit an einem Projekt `STAND.md` und `WAS-FUNKTIONIERT.md` und sag Andy in zwei Sätzen, wo wir stehen. Bei reinen Fragen ist das nicht nötig.
+- **Ende-Regel:** Hat eine Aufgabe den Stand verändert, aktualisiere am Ende einmal `STAND.md`. `WAS-FUNKTIONIERT.md` ergänzt du nur, wenn es eine neue Lehre gibt.
 - `STAND.md` enthält nur die Gegenwart („Fertig“, „Offen“, „Nächster Schritt“): jedes Mal überschreiben, jede Zeile beginnt mit dem Datum (TT.MM.JJJJ), höchstens etwa 40 Zeilen.
 - `WAS-FUNKTIONIERT.md` enthält bleibende Lehren, je eine Zeile mit Datum, was und warum: nur anhängen, nie löschen. Gibt es nichts Neues zu lernen, nichts erfinden.
 - Beide Dateien liegen in einem öffentlichen Repository: keine persönlichen Daten, echten Adressen oder Zugangsdaten hineinschreiben.
@@ -15,11 +15,10 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 ## Arbeitsregeln
 
 1. Antworten, Oberflächentexte, Doku und Commits auf Deutsch, mit echten Umlauten.
-2. Erst lesen, dann ändern: README, Changelog und betroffenen Code des Projekts ansehen.
-3. Nur ändern, was zur Aufgabe gehört. Fällt etwas anderes auf, melden oder unter „Offen“ in `STAND.md` eintragen.
-4. Tests des Projekts laufen lassen und das Ergebnis ehrlich nennen, auch Fehlschläge und Übersprungenes.
-5. Sichtbare Änderungen im Bild prüfen, in Hell, Dunkel und Gruvbox.
-6. Fragen, wenn etwas gelöscht oder veröffentlicht wird, Kosten entstehen oder zwei Wege zu verschiedenen Ergebnissen führen. Sonst sinnvoll entscheiden und die Annahme nennen.
+2. Nur ändern, was zur Aufgabe gehört. Fällt etwas anderes auf, melden oder unter „Offen“ in `STAND.md` eintragen.
+3. Tests des Projekts laufen lassen und das Ergebnis ehrlich nennen, auch Fehlschläge und Übersprungenes.
+4. Sichtbare Änderungen im Bild prüfen, in Hell, Dunkel und Gruvbox.
+5. Fragen, wenn etwas gelöscht oder veröffentlicht wird, Kosten entstehen oder zwei Wege zu verschiedenen Ergebnissen führen. Sonst sinnvoll entscheiden und die Annahme nennen.
 
 ## Nie anfassen
 
@@ -64,7 +63,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 - Screenshots immer als Paar: `webseite/img/<projekt>/<name>-hell.webp` (Design Hell) und `<name>-dunkel.webp` (Design Gruvbox), verlustfreies WebP, gleiche Größe und gleicher Inhalt. Im HTML stehen beide Bilder mit `class="in-light"` bzw. `class="in-dark"`; `width`/`height` anpassen. Nur Demo- oder Testdaten, eigenes `HOME`, Schrift Adwaita Sans. Ohne `xvfb-run` geht es unsichtbar mit `mutter --headless --virtual-monitor 1920x1200`. LED-Steuerung und Keep-Notizen haben keinen Demo-Modus: mit erfundenen Geräten bzw. Notizen und ohne Netzwerk starten
 - Die PNG-Bilder in `<projekt>/screenshots/` (für die READMEs) sind davon unabhängig und werden weiter nach den Regeln oben gepflegt
 - Neues Projekt: Abschnitt in `apps.html` oder `tools.html` im gleichen Aufbau, Eintrag in der Sprungliste (`<ul class="jump">`) und im Verzeichnis der Startseite, Icon nach `webseite/img/icons/`, Anzahl in den Einleitungen („Sieben Programme …“, „Zwei Helfer …“) und die `meta`-Beschreibungen anpassen
-- `webseite/CHANGELOG.md` mit Datum ergänzen; vor dem Commit alle Seiten hell, dunkel und in Handybreite (390 px) prüfen (Playwright oder Chrome headless, `prefers-color-scheme`)
+- `webseite/CHANGELOG.md` mit Datum ergänzen; haben sich Aufbau, Texte oder Bilder geändert, die betroffenen Seiten vor dem Commit einmal hell, dunkel und in Handybreite (390 px) ansehen (Playwright oder Chrome headless, `prefers-color-scheme`); bei einer reinen Versionsnummer nicht nötig
 - Danach Andy ein frisches ZIP schicken (Inhalt von `webseite/`, aber ohne `README.md`, `CHANGELOG.md`, `.htaccess` und `speeddial_v2/`) und an den Upload nach `projekte/` auf Strato erinnern. Das ZIP enthält Impressum und Datenschutz und darf deshalb nicht ins Repository
 
 Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Für das ZIP beide Dateien von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, das ZIP ohne sie schicken und Andy darauf hinweisen (die Dateien liegen ohnehin auf Strato). Kopf- und Fußzeile sind dort dieselben wie in `apps.html`; ändert sich die Navigation, beide Dateien mit anpassen (Text unverändert lassen). Dort nur auf seinen Wunsch etwas ändern.
