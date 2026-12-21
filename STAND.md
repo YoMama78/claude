@@ -16,7 +16,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Offen
 
-- 21.12.2026: `CLAUDE.md` nennt für die Bilder von RustyFritz `xvfb-run`, das hier nicht installiert ist; der Weg mit `mutter` steht im Abschnitt zur Webseite.
+- 21.12.2026: `xvfb-run` ist jetzt installiert und nimmt alle Bilder von RustyFritz auf, aber nur mit erzwungenem X11 (siehe `WAS-FUNKTIONIERT.md`). Der Aufruf in `CLAUDE.md` ist noch nicht angepasst, und die Schrift weicht noch von Adwaita Sans ab.
 
 ## Nächster Schritt
 
