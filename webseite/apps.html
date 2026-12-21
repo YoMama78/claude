@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Apps – Andys Linux-Projekte</title>
-<meta name="description" content="Sieben GTK4-Apps für GNOME: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten und WLAN-Scanner.">
+<meta name="description" content="Acht GTK4-Apps für GNOME: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner und Bildwerkstatt.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,8 +20,8 @@
 <main id="inhalt">
   <div class="pagehead"><div class="wrap">
     <h1>Apps</h1>
-    <p>Sieben Programme für den GNOME-Desktop, gebaut mit GTK4 und libadwaita. Alle gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
-    <ul class="jump"><li><a href="#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt="">LED-Steuerung</a></li><li><a href="#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt="">FritzInfo</a></li><li><a href="#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt="">RustyFritz</a></li><li><a href="#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt="">Keep-Notizen</a></li><li><a href="#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt="">Konverter</a></li><li><a href="#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt="">Abfahrten</a></li><li><a href="#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt="">WLAN-Scanner</a></li></ul>
+    <p>Acht Programme für den GNOME-Desktop, gebaut mit GTK4 und libadwaita. Alle gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
+    <ul class="jump"><li><a href="#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt="">LED-Steuerung</a></li><li><a href="#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt="">FritzInfo</a></li><li><a href="#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt="">RustyFritz</a></li><li><a href="#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt="">Keep-Notizen</a></li><li><a href="#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt="">Konverter</a></li><li><a href="#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt="">Abfahrten</a></li><li><a href="#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt="">WLAN-Scanner</a></li><li><a href="#bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt="">Bildwerkstatt</a></li></ul>
   </div></div>
 
   <section class="project wrap" id="led">
@@ -199,6 +199,29 @@
       <figure class="shot"><a class="in-light" href="img/wlan-scanner/verfolgen-hell.webp"><img src="img/wlan-scanner/verfolgen-hell.webp" width="1400" height="860" loading="lazy" alt="Dialog Verfolgen mit großer dBm-Anzeige und Verlauf"></a><a class="in-dark" href="img/wlan-scanner/verfolgen-dunkel.webp"><img src="img/wlan-scanner/verfolgen-dunkel.webp" width="1400" height="860" loading="lazy" alt="Dialog Verfolgen mit großer dBm-Anzeige und Verlauf"></a><figcaption>Ein Netz verfolgen</figcaption></figure>
     </div>
     <p class="note">Screenshots mit erfundenen Netzen.</p>
+  </section>
+
+  <section class="project wrap" id="bildwerkstatt">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt=""><div><h2>Bildwerkstatt</h2><p>Version 1.0.0</p></div></div>
+        <p class="summary">Schneidet Bilder zu, dreht, spiegelt, vergrößert und verkleinert sie und entfernt auf Wunsch den Hintergrund. Alles läuft auf dem eigenen Rechner, kein Bild wird hochgeladen.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/bildwerkstatt" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/bildwerkstatt/freigestellt-hell.webp"><img src="img/bildwerkstatt/freigestellt-hell.webp" width="1060" height="930" loading="lazy" alt="Kaffeetasse mit entferntem Hintergrund, daneben die Werkzeuge"></a><a class="in-dark" href="img/bildwerkstatt/freigestellt-dunkel.webp"><img src="img/bildwerkstatt/freigestellt-dunkel.webp" width="1060" height="930" loading="lazy" alt="Kaffeetasse mit entferntem Hintergrund, daneben die Werkzeuge"></a><figcaption>Hintergrund entfernt</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Zuschneiden</dt><dd>Rahmen mit der Maus aufziehen oder pixelgenau eingeben, frei oder mit festem Seitenverhältnis von Quadrat bis 16:9</dd></div>
+      <div><dt>Größe</dt><dd>Vergrößern und verkleinern, das Seitenverhältnis bleibt erhalten</dd></div>
+      <div><dt>Drehen und spiegeln</dt><dd>In Schritten von 90° drehen, waagerecht oder senkrecht spiegeln; Handyfotos liegen beim Öffnen gleich richtig</dd></div>
+      <div><dt>Hintergrund entfernen</dt><dd>Das KI-Modell IS-Net erkennt das Motiv, alles andere wird transparent</dd></div>
+      <div><dt>Rückgängig</dt><dd>Die letzten 10 Schritte, dazu eine Warnung vor dem Verlust ungespeicherter Änderungen</dd></div>
+      <div><dt>Speichern</dt><dd>PNG, JPG, WebP und TIFF; Aufnahmedaten und Farbprofil bleiben erhalten</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/bildwerkstatt/zuschneiden-hell.webp"><img src="img/bildwerkstatt/zuschneiden-hell.webp" width="1060" height="930" loading="lazy" alt="Kaffeetasse mit Zuschneiderahmen im Seitenverhältnis 4:3"></a><a class="in-dark" href="img/bildwerkstatt/zuschneiden-dunkel.webp"><img src="img/bildwerkstatt/zuschneiden-dunkel.webp" width="1060" height="930" loading="lazy" alt="Kaffeetasse mit Zuschneiderahmen im Seitenverhältnis 4:3"></a><figcaption>Zuschneiden</figcaption></figure>
+    </div>
+    <p class="note">Beispielfoto: Rachel Michetti, CC0.</p>
   </section>
 </main>
 

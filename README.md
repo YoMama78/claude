@@ -10,6 +10,7 @@
 | [`konverter/`](konverter/) | **Konverter**: GTK4/libadwaita-App für Linux zum Umwandeln von Bildern (PNG, JPG, WebP, AVIF, HEIC, JPEG XL, GIF, TIFF, BMP, ICO, PDF, ORF), Videos (MP4, WebM, MKV, MOV, AVI, GIF, Real Video) Audio (MP3, M4A, AAC, WAV, FLAC, OGG, Opus, AIFF, Real Audio) Dokumente (DOCX, DOC, ODT, PDF, Markdown, HTML, EPUB u. v. m.), Tabellen (XLSX, XLS, ODS, CSV) und Präsentationen (PPTX, PPT, ODP, PDF) – per Drag & Drop, stapelweise, mit ffmpeg, ImageMagick, Pandoc und LibreOffice. |
 | [`abfahrten/`](abfahrten/) | **Abfahrten**: GTK4/libadwaita-App für Linux mit den nächsten Abfahrten an Berliner Haltestellen (S-Bahn, U-Bahn, Tram, Bus, Fähre, Regionalverkehr) in Echtzeit – Haltestellensuche, Favoriten mit den nächsten fünf Abfahrten auf der Startseite, Filter nach Verkehrsmitteln. Daten von v6.bvg.transport.rest. |
 | [`wlan-scanner/`](wlan-scanner/) | **WLAN-Scanner**: GTK4/libadwaita-App für Linux nach dem Vorbild von Sparrow-wifi – alle Funknetze in Reichweite mit Signal in dBm, Kanal, Kanalbreite, Verschlüsselung, WLAN-Standard und Hersteller, Kanalbelegung für 2,4/5/6 GHz mit Kanalempfehlung, Signalverlauf, „Verfolgen“ einzelner Netze und Export als CSV/JSON. Scannt ohne Root über NetworkManager und iw. |
+| [`bildwerkstatt/`](bildwerkstatt/) | **Bildwerkstatt**: GTK4/libadwaita-App für Linux zum Zuschneiden, Drehen, Spiegeln, Vergrößern und Verkleinern von Bildern und zum Entfernen des Hintergrunds – mit lokalem KI-Modell, ohne Upload. |
 | [`webseite/`](webseite/) | **Andys Linux-Projekte**: statische Projektseite (nur HTML und CSS) für den Strato-Webspace mit allen Projekten, Impressum und Datenschutz – wird bei jeder Projektänderung mitgepflegt. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
@@ -64,6 +65,11 @@ claude/
 │   ├── screenshots/, tools/, data/
 │   └── wlanscanner/     Programm: Scanner, Parser, Fenster, Diagramme
 │
+├── bildwerkstatt/       Bildwerkstatt (Bilder bearbeiten und freistellen)
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, uninstall.sh
+│   ├── screenshots/, tools/, data/
+│   └── bildwerkstatt/   Programm: Fenster, Bildfläche, Bildfunktionen
+│
 ├── webseite/            Projektseite „Andys Linux-Projekte“
 │   ├── README.md, CHANGELOG.md, index.html, style.css
 │   └── img/             Screenshots je Projekt
@@ -99,6 +105,7 @@ Installation und Bedienung stehen jeweils in der README des Ordners, alle Änder
 | Konverter | [Projektstruktur](konverter/README.md#projektstruktur) | [CHANGELOG](konverter/CHANGELOG.md) |
 | Abfahrten | [Für Entwickler](abfahrten/README.md#für-entwickler) | [CHANGELOG](abfahrten/CHANGELOG.md) |
 | WLAN-Scanner | [Für Entwickler](wlan-scanner/README.md#für-entwickler) | [CHANGELOG](wlan-scanner/CHANGELOG.md) |
+| Bildwerkstatt | [Für Entwickler](bildwerkstatt/README.md#für-entwickler) | [CHANGELOG](bildwerkstatt/CHANGELOG.md) |
 | Andys Linux-Projekte (Webseite) | [Dateien](webseite/README.md#dateien) | [CHANGELOG](webseite/CHANGELOG.md) |
 | Mailnag für GNOME 51 | [Was geändert wurde](Mailnag/README.md#was-geändert-wurde), [Installation](Mailnag/INSTALLATION.md) | – (Stand in der README) |
 | Gruvbox Green | [Projektstruktur](gruvbox-themes/README.md#projektstruktur) | [CHANGELOG](gruvbox-themes/CHANGELOG.md) |
@@ -117,4 +124,4 @@ Zugangsdaten gehören **nicht** ins Repository – dieses Repository ist öffent
 - **Keep-Notizen:** Master-Token im GNOME-Schlüsselbund (ohne Schlüsselbund in `~/.config/keep-notizen/`)
 - **Webseite:** Impressum und Datenschutz mit Anschrift und Telefon nur im privaten Repository `webseite-privat`
 
-Konverter, Abfahrten und WLAN-Scanner speichern nur Einstellungen (`~/.config/<app>/settings.json`).
+Konverter, Abfahrten, WLAN-Scanner und Bildwerkstatt speichern nur Einstellungen (`~/.config/<app>/settings.json`).

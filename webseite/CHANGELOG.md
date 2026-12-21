@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-21 (Bildwerkstatt 1.0.0)
+
+### Neu
+- **Bildwerkstatt:** neue App auf der Startseite, in der Sprungliste und mit eigenem Abschnitt samt Screenshots in Hell und Dunkel.
+
 ## 2026-12-21 (RustyFritz 1.1.0, FritzInfo 1.6.1)
 
 ### Neu

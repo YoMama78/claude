@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Bildwerkstatt
+GenericName=Bilder bearbeiten
+Comment=Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern und freistellen
+Exec=@BIN@/bildwerkstatt %f
+Icon=de.andreasrohr.Bildwerkstatt
+Terminal=false
+Categories=GNOME;GTK;Graphics;
+Keywords=Bild;Foto;Zuschneiden;Drehen;Spiegeln;Größe;Skalieren;Freistellen;Hintergrund;Crop;Resize;
+MimeType=image/png;image/jpeg;image/webp;image/avif;image/tiff;image/gif;image/bmp;
+StartupNotify=true
+StartupWMClass=de.andreasrohr.Bildwerkstatt
