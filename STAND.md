@@ -18,7 +18,6 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Offen
 
-- 21.12.2026: Bildwerkstatt: nach den letzten Änderungen `bildwerkstatt/install.sh` erneut ausführen.
 - 21.12.2026: Mit dem neuen Skript ist die Reiterzeile von RustyFritz etwa 10 Pixel höher als in den vorhandenen Bildern (Ursache unbekannt); beim nächsten Mal alle Bilder zusammen neu aufnehmen.
 
 ## Nächster Schritt
