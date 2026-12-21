@@ -2,6 +2,11 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.0.1] – 2026-12-21
+
+### Behoben
+- Freigestellte Motive sind jetzt wirklich ganz deckend. Bisher blieb das Motiv überall ganz leicht durchscheinend (Deckkraft 254 statt 255), weil die Maske beim Umrechnen abgerundet statt gerundet wurde.
+
 ## [1.0.0] – 2026-12-21
 
 ### Neu

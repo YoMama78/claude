@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-21 (Bildwerkstatt 1.0.1)
+
+### Geändert
+- **Bildwerkstatt:** Versionsnummer 1.0.1.
+
 ## 2026-12-21 (Bildwerkstatt 1.0.0)
 
 ### Neu
