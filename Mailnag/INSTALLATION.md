@@ -97,6 +97,8 @@ aggregate-avatars        # Ausgabe: adresse;pfad;adresse;pfad;…
 
 Bleibt die Ausgabe leer, hat libfolks keine Kontakte mit Foto und Adresse. Ist der Befehl nicht da, `make install` oder `make install-local` neu ausführen (braucht `vala` und `folks-devel`). In der Erweiterung muss „Avatare anzeigen“ eingeschaltet sein.
 
+**Google-Kontakte:** Synchronisiert werden nur Kontakte unter „Meine Kontakte“. Adressen unter „Weitere Kontakte“ (die Google automatisch aus Mails ablegt) kommen nicht an, auch ihre Fotos nicht. Fehlt ein Avatar, den Kontakt auf contacts.google.com zu „Meine Kontakte“ hinzufügen und die nächste Synchronisierung abwarten. Er braucht dort ein echtes Foto, ein Buchstaben-Avatar von Google zählt nicht, und die E-Mail-Adresse muss genau die des Absenders sein.
+
 ## Eine Sprache hinzufügen
 
 Die Erweiterung ist mit gettext übersetzbar (Textdomäne `mailnag-gnome-shell`, Quellsprache Englisch, Deutsch ist enthalten):
