@@ -9,7 +9,7 @@ GTK4/libadwaita-App für GNOME, mit der du Bilder **vergrößerst, verkleinerst,
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.1.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
+Stand: Version 1.2.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 
 ## Funktionen
 
@@ -18,6 +18,9 @@ Stand: Version 1.1.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 - **Größe ändern:** Breite oder Höhe in Pixeln oder Prozent eingeben oder einen der Knöpfe 25 %, 50 %, 75 %, 150 %,
   200 % und 300 % drücken; das Seitenverhältnis bleibt erhalten (bis 100 Megapixel). Beim
   Vergrößern kommen keine neuen Details dazu, das Bild wird weicher.
+- **Hochskalieren mit KI:** Die Knöpfe „2-fach“ und „4-fach“ vergrößern mit Real-ESRGAN und schärfen dabei. Kanten,
+  Schrift und Blätter werden klarer, JPEG-Klötzchen verschwinden; Gesichter wirken oft etwas glatt. Rechnet auf der
+  Grafikkarte (Vulkan), für Bilder bis 6 Megapixel.
 - **Drehen:** in Schritten von 90° nach links oder rechts. Handyfotos liegen beim Öffnen gleich richtig.
 - **Spiegeln:** waagerecht oder senkrecht.
 - **Hintergrund entfernen:** Das KI-Modell IS-Net erkennt das Motiv, alles andere wird transparent. Am besten klappt
@@ -47,6 +50,10 @@ Python-Umgebung an (noch einmal etwa 180 MB), beides unter `~/.local/share/bildw
 für das es `onnxruntime` gibt. Unter Fedora mit Python 3.15 ist das zum Beispiel `python3.12`
 (`sudo dnf install python3.12`), das Skript findet es selbst. Ohne diesen Teil funktioniert alles andere trotzdem.
 
+Für das Hochskalieren lädt es einmalig [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) als fertiges Programm
+(etwa 45 MB, davon bleiben das Programm und das Foto-Modell mit etwa 43 MB). Es braucht Vulkan, unter Fedora das Paket
+`vulkan-loader`; ohne Grafikkarte rechnet es über den Prozessor, dann aber deutlich langsamer.
+
 Entfernen: `./uninstall.sh`, mit `--alles` auch die Einstellungen.
 
 ## Für Entwickler
@@ -66,3 +73,8 @@ GNU GPL 3.0, siehe [LICENSE](LICENSE). Realisiert von Andreas Rohr mit Claude AI
 
 Das Modell IS-Net (Projekt [DIS](https://github.com/xuebinqin/DIS), Apache-Lizenz 2.0) gehört nicht zu diesem
 Repository; `install.sh` lädt die ONNX-Fassung aus dem Projekt [rembg](https://github.com/danielgatis/rembg).
+
+Auch Real-ESRGAN gehört nicht zu diesem Repository: das Programm
+[Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) steht unter MIT-Lizenz, das Modell
+[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) unter BSD-Lizenz. `install.sh` lädt das offizielle Linux-Paket
+der Version 0.2.5.0.

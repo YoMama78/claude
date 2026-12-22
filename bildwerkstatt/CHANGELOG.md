@@ -2,6 +2,15 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.0] – 2026-12-22
+
+### Neu
+- Hochskalieren mit KI: Im Abschnitt „Größe“ vergrößern die Knöpfe „2-fach“ und „4-fach“ das Bild mit Real-ESRGAN und schärfen es dabei. Kanten, Schrift und Blätter werden klarer, JPEG-Klötzchen verschwinden. Gesichter wirken dabei oft etwas glatt. Es rechnet auf der Grafikkarte (Vulkan) und funktioniert für Bilder bis 6 Megapixel. Transparenz bleibt erhalten.
+- `install.sh` richtet das Hochskalieren mit ein (einmalig etwa 45 MB Download, davon bleiben etwa 43 MB). `uninstall.sh` entfernt es wieder.
+
+### Geändert
+- Das Fenster ist beim Start etwas höher (1040 statt 990 Pixel), damit alle Werkzeuge weiter ohne Scrollen sichtbar sind.
+
 ## [1.1.0] – 2026-12-22
 
 ### Neu

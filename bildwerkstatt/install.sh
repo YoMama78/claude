@@ -12,6 +12,9 @@ ICONS="$DATA/icons/hicolor/scalable/apps"
 MODEL="$DATA/bildwerkstatt/isnet-general-use.onnx"
 MODEL_URL="https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
 MODEL_SHA="60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
+UPSCALE_DIR="$DATA/bildwerkstatt/realesrgan"
+UPSCALE_URL="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
+UPSCALE_SHA="e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"
 
 if ! /usr/bin/python3 -c 'import cairo, PIL, gi; gi.require_foreign("cairo"); gi.require_version("Adw", "1")' 2>/dev/null; then
     echo "==> Systempakete installieren (sudo)"
@@ -71,6 +74,35 @@ else
     echo "   – Freistellen ließ sich nicht einrichten, alles andere funktioniert."
     echo "     Meist fehlt ein Python, für das es onnxruntime gibt, z. B.: sudo dnf install python3.12"
     echo "     Danach install.sh noch einmal starten."
+fi
+
+# Real-ESRGAN als fertiges Programm (Vulkan, Grafikkarte); behalten werden nur Programm und Foto-Modell.
+# Der Ordner muss „models“ heißen, das Programm erkennt die Modelle am Pfad
+setup_upscale() {
+    [ -x "$UPSCALE_DIR/realesrgan-ncnn-vulkan" ] && [ -f "$UPSCALE_DIR/models/realesrgan-x4plus.bin" ] && return 0
+    local zip="$DATA/bildwerkstatt/realesrgan.zip"
+    curl -fL --progress-bar -o "$zip" "$UPSCALE_URL" || { rm -f "$zip"; return 1; }
+    echo "$UPSCALE_SHA  $zip" | sha256sum -c --status || { rm -f "$zip"; return 1; }
+    rm -rf "$UPSCALE_DIR"
+    mkdir -p "$UPSCALE_DIR/models"
+    /usr/bin/python3 - "$zip" "$UPSCALE_DIR" <<'PY' || { rm -f "$zip"; return 1; }
+import sys, zipfile
+from pathlib import Path
+src, dst = sys.argv[1], Path(sys.argv[2])
+with zipfile.ZipFile(src) as z:
+    for name in ("realesrgan-ncnn-vulkan", "models/realesrgan-x4plus.bin", "models/realesrgan-x4plus.param"):
+        (dst / name).write_bytes(z.read(name))
+(dst / "realesrgan-ncnn-vulkan").chmod(0o755)
+PY
+    rm -f "$zip"
+}
+
+echo "==> Hochskalieren einrichten (Real-ESRGAN, einmalig etwa 45 MB Download)"
+if setup_upscale; then
+    echo "   ✓ Hochskalieren ist bereit (braucht Vulkan, unter Fedora das Paket vulkan-loader)"
+else
+    echo "   – Hochskalieren ließ sich nicht einrichten, alles andere funktioniert."
+    echo "     Meist fehlt die Internetverbindung. Danach install.sh noch einmal starten."
 fi
 
 echo

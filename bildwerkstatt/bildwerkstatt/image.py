@@ -1,4 +1,4 @@
-"""Bildfunktionen ohne Oberfläche: laden, zuschneiden, Größe ändern, drehen, freistellen, speichern."""
+"""Bildfunktionen ohne Oberfläche: laden, zuschneiden, Größe ändern, drehen, freistellen, hochskalieren, speichern."""
 
 import io
 import subprocess
@@ -19,6 +19,7 @@ SAVE_OPTIONS = {"JPEG": {"quality": 92}, "WEBP": {"quality": 92}, "AVIF": {"qual
 
 VENV_PYTHON = DATA_DIR / "venv" / "bin" / "python"
 MODEL = DATA_DIR / "isnet-general-use.onnx"
+UPSCALER = DATA_DIR / "realesrgan" / "realesrgan-ncnn-vulkan"
 
 
 class ImageError(Exception):
@@ -156,3 +157,32 @@ def remove_background(im):
             raise ImageError("Freistellen fehlgeschlagen, Einzelheiten stehen im Terminal")
         with Image.open(dst) as mask:
             return apply_mask(im, mask.resize(im.size, Image.Resampling.LANCZOS))
+
+
+def can_upscale():
+    return UPSCALER.exists() and (UPSCALER.parent / "models" / "realesrgan-x4plus.bin").exists()
+
+
+def upscale(im, factor):
+    """Vergrößert mit Real-ESRGAN auf der Grafikkarte (Vulkan). Das Modell kann nur 4×, für 2× wird danach halbiert."""
+    w, h = im.width * factor, im.height * factor
+    # shortcut: das Zwischenbild hat immer 16 × so viele Pixel; erst höher setzen, wenn Kacheln selbst zerlegt werden
+    if im.width * im.height * 16 > MAX_PIXELS:
+        raise ImageError("Das Bild ist zum Hochskalieren zu groß (höchstens 6 Megapixel)")
+    with tempfile.TemporaryDirectory() as tmp:
+        src, dst = Path(tmp) / "bild.png", Path(tmp) / "gross.png"
+        im.convert("RGB").save(src, compress_level=1)
+        try:
+            run = subprocess.run([UPSCALER, "-i", src, "-o", dst, "-m", UPSCALER.parent / "models", "-n", "realesrgan-x4plus"],
+                                 capture_output=True, text=True, timeout=600)
+        except subprocess.TimeoutExpired:
+            raise ImageError("Hochskalieren dauerte zu lange und wurde abgebrochen") from None
+        if run.returncode or not dst.exists():
+            print(run.stderr)
+            raise ImageError("Hochskalieren fehlgeschlagen, Einzelheiten stehen im Terminal")
+        with Image.open(dst) as big:
+            out = big.convert("RGB").resize((w, h), Image.Resampling.LANCZOS) if factor != 4 else big.convert("RGB")
+    if im.mode == "RGBA":   # Transparenz kennt das Modell nicht, sie wird klassisch vergrößert
+        out.putalpha(im.getchannel("A").resize((w, h), Image.Resampling.LANCZOS))
+    out.info = im.info
+    return out

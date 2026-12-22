@@ -13,9 +13,10 @@ REPO_URL = "https://github.com/YoMama78/claude/tree/main/bildwerkstatt"
 # Seitenverhältnisse zum Zuschneiden: lange durch kurze Seite, None = frei oder vom Bild abhängig
 RATIOS = {"Frei": None, "Original": None, "Quadrat": 1, "5:4": 5 / 4, "4:3": 4 / 3, "3:2": 3 / 2, "16:9": 16 / 9}
 UNDO_STEPS = 10   # shortcut: jeder Schritt hält das ganze Bild im Speicher, bei Bedarf auf Dateien auslagern
-ABOUT_DETAILS = """Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern und vom Hintergrund befreien.
+ABOUT_DETAILS = """Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern, vom Hintergrund befreien und mit KI hochskalieren.
 
-Alles läuft auf deinem Rechner, auch das Freistellen mit dem KI-Modell IS-Net: Kein Bild wird hochgeladen. \
+Alles läuft auf deinem Rechner, auch das Freistellen mit dem KI-Modell IS-Net und das Hochskalieren mit \
+Real-ESRGAN auf der Grafikkarte: Kein Bild wird hochgeladen. \
 Deine Originaldatei bleibt unverändert, solange du sie beim Speichern nicht selbst als Ziel wählst.
 
 Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."""
@@ -23,7 +24,7 @@ Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."""
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=990)
+        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=1040)
         self.set_size_request(720, 480)
         self.path = None
         self.history = []    # letzter Eintrag = aktuelles Bild
@@ -44,7 +45,8 @@ class MainWindow(Adw.ApplicationWindow):
             ("mirror-horizontal", lambda: self._mirror(True), None),
             ("mirror-vertical", lambda: self._mirror(False), None),
             ("crop", self._crop, "<Control>Return"), ("resize", self._resize, None),
-            ("cutout", self._cutout, None), ("about", self._show_about, None),
+            ("cutout", self._cutout, None), ("upscale-2", lambda: self._upscale(2), None),
+            ("upscale-4", lambda: self._upscale(4), None), ("about", self._show_about, None),
         ):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _a, _p, cb=callback: cb())
@@ -162,6 +164,12 @@ class MainWindow(Adw.ApplicationWindow):
             b.connect("clicked", lambda _b, p=pct: self._set_size(round(self.current.width * p / 100)))
             percents.attach(b, i % 3, i // 3, 1, 1)
         size.attach(percents, 0, 3, 3, 1)
+        size.attach(Gtk.Label(label="Mit KI", xalign=0, margin_top=6), 0, 4, 1, 1)
+        for col, factor in ((1, 2), (2, 4)):
+            b = button(f"{factor}-fach", f"upscale-{factor}")
+            b.set_margin_top(6)
+            b.set_tooltip_text(f"{factor}-fach vergrößern und dabei schärfen (Real-ESRGAN, rechnet auf der Grafikkarte)")
+            size.attach(b, col, 4, 1, 1)
         group("Größe", "Seitenverhältnis bleibt erhalten", [size], button("Größe ändern", "resize"))
 
         self.sel_rows = [Adw.SpinRow.new_with_range(0, 1, 1) for _ in range(4)]
@@ -193,7 +201,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _update(self):
         """Titel, Knöpfe und Felder an das aktuelle Bild anpassen."""
         im, ready = self.current, not self.busy
-        for name in ("save", "rotate-left", "rotate-right", "mirror-horizontal", "mirror-vertical", "cutout"):
+        for name in ("save", "rotate-left", "rotate-right", "mirror-horizontal", "mirror-vertical", "cutout",
+                     "upscale-2", "upscale-4"):
             self.lookup_action(name).set_enabled(ready and im is not None)
         self.lookup_action("open").set_enabled(ready)
         self.lookup_action("undo").set_enabled(ready and len(self.history) > 1)
@@ -360,6 +369,17 @@ class MainWindow(Adw.ApplicationWindow):
             return
         im = self.current
         self._run(lambda: image.remove_background(im), self._push)
+
+    def _upscale(self, factor):
+        if not image.can_upscale():
+            dlg = Adw.AlertDialog(heading="Hochskalieren ist nicht eingerichtet",
+                                  body="Es fehlen das Programm Real-ESRGAN oder sein KI-Modell. "
+                                       "Starte dafür install.sh aus dem Ordner der Bildwerkstatt.")
+            dlg.add_response("ok", "Schließen")
+            dlg.present(self)
+            return
+        im = self.current
+        self._run(lambda: image.upscale(im, factor), self._push)
 
     def _undo(self):
         self.history.pop()

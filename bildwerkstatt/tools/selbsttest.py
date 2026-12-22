@@ -114,12 +114,29 @@ except Exception:  # noqa: BLE001
     pass
 assert (d / "breit.webp").read_bytes() == b"alt"
 
+try:   # Größenprüfung kommt vor dem Programm, klappt also auch ohne Einrichtung
+    image.upscale(Image.new("RGB", (3000, 3000)), 2)
+except image.ImageError:
+    pass
+else:
+    raise AssertionError("ImageError erwartet")
+skipped = []
+if image.can_upscale():
+    im = Image.new("RGBA", (40, 30), "blue")
+    im.putpixel((0, 0), (255, 0, 0, 0))
+    for factor in (2, 4):
+        big = image.upscale(im, factor)
+        assert big.size == (40 * factor, 30 * factor) and big.mode == "RGBA", (factor, big.size, big.mode)
+        assert big.getpixel((20 * factor, 15 * factor))[2] > 200 and big.getpixel((0, 0))[3] < 50
+else:
+    skipped.append("Hochskalieren (Real-ESRGAN nicht eingerichtet, siehe install.sh)")
+
 if image.can_remove_background():
     im = Image.new("RGB", (400, 300), "white")
     im.paste("red", (150, 100, 250, 200))
     cut = image.remove_background(im)
     assert cut.size == im.size and cut.mode == "RGBA"
     assert cut.getpixel((200, 150))[3] > 200 and cut.getpixel((10, 10))[3] < 50
-    print("Alles in Ordnung, mit Freistellen")
 else:
-    print("Alles in Ordnung. ÜBERSPRUNGEN: Freistellen (Modell nicht eingerichtet, siehe install.sh)")
+    skipped.append("Freistellen (Modell nicht eingerichtet, siehe install.sh)")
+print("Alles in Ordnung." + "".join(f" ÜBERSPRUNGEN: {s}." for s in skipped))

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Entfernt die Bildwerkstatt samt KI-Modell. Mit --alles werden auch die Einstellungen gelöscht.
+# Entfernt die Bildwerkstatt samt KI-Modellen. Mit --alles werden auch die Einstellungen gelöscht.
 set -euo pipefail
 APP_ID="de.andreasrohr.Bildwerkstatt"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"

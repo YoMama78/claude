@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-22 (Bildwerkstatt 1.2.0)
+
+### Geändert
+- **Bildwerkstatt:** Versionsnummer 1.2.0, neue Funktion „Hochskalieren mit KI“, beide Screenshots in Hell und Dunkel neu aufgenommen.
+
 ## 2026-12-22 (Bildwerkstatt 1.1.0)
 
 ### Geändert
