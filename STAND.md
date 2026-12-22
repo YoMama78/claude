@@ -22,4 +22,4 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Nächster Schritt
 
-- 22.12.2026: Andy probiert die Bildwerkstatt 1.1.0 mit eigenen Fotos aus.
+- 22.12.2026: Keiner offen; Bildwerkstatt 1.1.0 läuft bei Andy, die Prozent-Knöpfe funktionieren (Angabe von Andy).
