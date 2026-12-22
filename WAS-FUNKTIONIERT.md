@@ -18,3 +18,5 @@ Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefg
 - 21.12.2026: `onnxruntime` gibt es für Python 3.15 noch nicht als fertiges Paket; das Freistellen der Bildwerkstatt läuft deshalb als eigener Prozess in einer Umgebung mit Python 3.12.
 - 21.12.2026: Mehrere Testläufe einer App gleichzeitig brauchen `Gio.ApplicationFlags.NON_UNIQUE`, sonst reicht die zweite Instanz alles über den D-Bus an die erste weiter und endet ohne Bild und ohne Fehler.
 - 21.12.2026: Tests auch mit leerem `HOME` laufen lassen: Unter `~/.local` liegt ein neueres Pillow als im System, das AVIF kann; das Pillow-Paket von Fedora kann es nicht.
+- 22.12.2026: `realesrgan-ncnn-vulkan` erkennt die Modelle am Pfad: Der Modellordner muss „models“ heißen, sonst bricht es mit „unknown model dir type“ ab.
+- 22.12.2026: Chrome headless (`--headless=new`) ignoriert `--force-prefers-color-scheme`; das Design Dunkel geht mit `--blink-settings=preferredColorScheme=0` (1 = Hell).
