@@ -21,8 +21,8 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Offen
 
-- 22.12.2026: Webseite mit Bildwerkstatt 1.2.0 noch nicht auf Strato; ZIP liegt bereit (Impressum und Datenschutz aus den lokalen Kopien, das private Repository war nicht erreichbar).
+- 22.12.2026: Nichts.
 
 ## Nächster Schritt
 
-- 22.12.2026: Andy lädt das ZIP nach `projekte/` auf Strato hoch und startet `./install.sh` der Bildwerkstatt erneut (lädt Real-ESRGAN, etwa 45 MB).
+- 22.12.2026: Keiner offen; Webseite mit Bildwerkstatt 1.2.0 ist auf Strato, die App neu installiert, das Hochskalieren mit KI funktioniert (Angabe von Andy).
