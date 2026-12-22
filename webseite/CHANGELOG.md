@@ -2,6 +2,18 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-22 (Neues Design im Terminal-Look)
+
+### Neu
+- **Startseite:** Projektauswahl mit Vorschau. Links stehen alle Projekte mit Version, rechts Screenshot, Sprache, Umfang, Ordner und Lizenz; Auswahl per Klick oder Pfeiltasten, ohne JavaScript (Radioknöpfe und `:has()`). Beim Öffnen ist der erste Eintrag, die LED-Steuerung, ausgewählt.
+- **Startseite:** Abschnitte „Zuletzt geändert“ und „Installieren“.
+- **Alle Seiten:** schwebender Knopf zum Seitenanfang und GitHub-Link in der Kopfzeile, auch in Impressum und Datenschutz.
+- **Apps und Tuya Schalter:** Installationsbefehle in jedem Abschnitt.
+
+### Geändert
+- **Alle Seiten:** neues Aussehen in der Gruvbox-Palette, weiter mit automatischem Hell- und Dunkelmodus; Überschriften in Iosevka (liegt lokal in `fonts/`).
+- **Apps und Tools:** Die Sprungliste steht als Seitenleiste neben den Projekten und bleibt auf großen Bildschirmen beim Scrollen sichtbar.
+
 ## 2026-12-22 (Bildwerkstatt 1.2.0)
 
 ### Geändert

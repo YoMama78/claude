@@ -10,68 +10,189 @@
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
-<header class="top">
+<header class="top" id="anfang">
   <nav class="nav" aria-label="Hauptnavigation">
     <a class="brand" href="index.html">Andys Linux-Projekte</a>
-    <ul><li><a href="index.html" aria-current="page">Start</a></li><li><a href="apps.html">Apps</a></li><li><a href="tools.html">Tools</a></li></ul>
+    <ul><li><a href="index.html" aria-current="page">Start</a></li><li><a href="apps.html">Apps</a></li><li><a href="tools.html">Tools</a></li><li class="extern"><a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">GitHub</a></li></ul>
   </nav>
 </header>
 
-<main id="inhalt">
-  <section class="hero">
-    <div class="wrap">
-      <div>
-        <h1>Apps und Tools für den Linux-Desktop</h1>
-        <p>Aus meinem Alltag entstanden: Smart Home schalten, die FRITZ!Box im Blick behalten, Dateien umwandeln oder die nächste Bahn erwischen. Gebaut für Fedora und GNOME.</p>
-        <p class="actions"><a class="btn" href="apps.html">Alle Apps ansehen</a><a class="btn ghost" href="tools.html">Zu den Tools</a></p>
-      </div>
-      <div class="windows">
-        <div class="back"><img class="in-light" src="img/abfahrten/start-hell.webp" width="1060" height="820" alt="App Abfahrten: vier Berliner Haltestellen mit den nächsten Abfahrten"><img class="in-dark" src="img/abfahrten/start-dunkel.webp" width="1060" height="820" alt="App Abfahrten: vier Berliner Haltestellen mit den nächsten Abfahrten"></div>
-        <div class="front"><img class="in-light" src="img/led-steuerung/favoriten-hell.webp" width="620" height="960" alt="App LED-Steuerung: Gruppen und Geräte als leuchtende Kacheln"><img class="in-dark" src="img/led-steuerung/favoriten-dunkel.webp" width="620" height="960" alt="App LED-Steuerung: Gruppen und Geräte als leuchtende Kacheln"></div>
-      </div>
+<main id="inhalt" class="wrap start">
+  <div class="intro">
+    <h1>Apps und Tools für den Linux-Desktop</h1>
+    <p>Aus meinem Alltag entstanden: Smart Home schalten, die FRITZ!Box im Blick behalten, Dateien umwandeln oder die nächste Bahn erwischen. Gebaut für Fedora und GNOME.</p>
+  </div>
+
+  <div class="picker">
+    <div class="list" role="radiogroup" aria-label="Projekt auswählen">
+      <fieldset>
+        <legend>Apps</legend>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-led" checked><img class="icon" src="img/icons/led.svg" width="64" height="64" alt=""><span>LED-Steuerung</span> <span class="v">3.19.2</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt=""><span>FritzInfo</span> <span class="v">1.6.1</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt=""><span>RustyFritz</span> <span class="v">1.1.0</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt=""><span>Keep-Notizen</span> <span class="v">1.1.3</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt=""><span>Konverter</span> <span class="v">1.4.1</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt=""><span>Abfahrten</span> <span class="v">1.1.0</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt=""><span>WLAN-Scanner</span> <span class="v">1.1.0</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt=""><span>Bildwerkstatt</span> <span class="v">1.2.0</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Tools</legend>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt=""><span>Tuya Schalter</span> <span class="v">1.5.2</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt=""><span>Mailnag</span> <span class="v">GNOME 51</span></label>
+      </fieldset>
+      <p class="hint">Anklicken oder mit den Pfeiltasten blättern.</p>
     </div>
+    <div class="panes">
+      <section class="pane" id="v-led">
+        <h2>LED-Steuerung</h2>
+        <div class="stage"><img class="in-light" src="img/led-steuerung/favoriten-hell.webp" width="620" height="960" loading="lazy" alt="Gruppen und Geräte als leuchtende Kacheln"><img class="in-dark" src="img/led-steuerung/favoriten-dunkel.webp" width="620" height="960" loading="lazy" alt="Gruppen und Geräte als leuchtende Kacheln"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Lampen, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in einer Oberfläche.</p>
+            <p class="actions"><a class="btn" href="apps.html#led">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/tuya-led" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 9.200 Zeilen</dd><dt>Ordner</dt><dd>tuya-led/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-fritzinfo">
+        <h2>FritzInfo</h2>
+        <div class="stage"><img class="in-light" src="img/fritzinfo/docsis-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter DOCSIS mit Pegeldiagrammen"><img class="in-dark" src="img/fritzinfo/docsis-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter DOCSIS mit Pegeldiagrammen"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Verbindung, Geräte, Verbrauch und DOCSIS-Werte der FRITZ!Box.</p>
+            <p class="actions"><a class="btn" href="apps.html#fritzinfo">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/fritzinfo" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 4.700 Zeilen</dd><dt>Ordner</dt><dd>fritzinfo/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-rustyfritz">
+        <h2>RustyFritz</h2>
+        <div class="stage"><img class="in-light" src="img/rustyfritz/tools-hell.webp" width="1060" height="900" loading="lazy" alt="Reiter Tools mit Ping auf die FRITZ!Box"><img class="in-dark" src="img/rustyfritz/tools-dunkel.webp" width="1060" height="900" loading="lazy" alt="Reiter Tools mit Ping auf die FRITZ!Box"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">FritzInfo, neu geschrieben in Rust.</p>
+            <p class="actions"><a class="btn" href="apps.html#rustyfritz">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/rustyfritz" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Rust</dd><dt>Umfang</dt><dd>rund 10.000 Zeilen</dd><dt>Ordner</dt><dd>rustyfritz/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-keep">
+        <h2>Keep-Notizen</h2>
+        <div class="stage"><img class="in-light" src="img/keep-notizen/checkliste-hell.webp" width="1060" height="720" loading="lazy" alt="Notizliste und geöffnete Checkliste"><img class="in-dark" src="img/keep-notizen/checkliste-dunkel.webp" width="1060" height="720" loading="lazy" alt="Notizliste und geöffnete Checkliste"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Notizen und Checklisten aus Google Keep ansehen und bearbeiten.</p>
+            <p class="actions"><a class="btn" href="apps.html#keep">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/keep-notizen" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 2.400 Zeilen</dd><dt>Ordner</dt><dd>keep-notizen/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-konverter">
+        <h2>Konverter</h2>
+        <div class="stage"><img class="in-light" src="img/konverter/dokumente-hell.webp" width="1020" height="640" loading="lazy" alt="Reiter Dokumente mit Texten, PDF, Tabelle und Präsentation"><img class="in-dark" src="img/konverter/dokumente-dunkel.webp" width="1020" height="640" loading="lazy" alt="Reiter Dokumente mit Texten, PDF, Tabelle und Präsentation"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Bilder, Videos, Audio und Office-Dokumente in andere Formate umwandeln.</p>
+            <p class="actions"><a class="btn" href="apps.html#konverter">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/konverter" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 3.200 Zeilen</dd><dt>Ordner</dt><dd>konverter/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-abfahrten">
+        <h2>Abfahrten</h2>
+        <div class="stage"><img class="in-light" src="img/abfahrten/start-hell.webp" width="1060" height="820" loading="lazy" alt="Vier Berliner Haltestellen mit den nächsten Abfahrten"><img class="in-dark" src="img/abfahrten/start-dunkel.webp" width="1060" height="820" loading="lazy" alt="Vier Berliner Haltestellen mit den nächsten Abfahrten"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Nächste Abfahrten an Berliner Haltestellen mit Echtzeitdaten der BVG.</p>
+            <p class="actions"><a class="btn" href="apps.html#abfahrten">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/abfahrten" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 1.600 Zeilen</dd><dt>Ordner</dt><dd>abfahrten/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-wlan">
+        <h2>WLAN-Scanner</h2>
+        <div class="stage"><img class="in-light" src="img/wlan-scanner/kanaele-hell.webp" width="1400" height="860" loading="lazy" alt="Kanalbelegung im 2,4- und 5-GHz-Band mit Kanalempfehlung"><img class="in-dark" src="img/wlan-scanner/kanaele-dunkel.webp" width="1400" height="860" loading="lazy" alt="Kanalbelegung im 2,4- und 5-GHz-Band mit Kanalempfehlung"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Funknetze in Reichweite, ihre Signalstärke und die Kanalbelegung.</p>
+            <p class="actions"><a class="btn" href="apps.html#wlan">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/wlan-scanner" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 2.600 Zeilen</dd><dt>Ordner</dt><dd>wlan-scanner/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-bildwerkstatt">
+        <h2>Bildwerkstatt</h2>
+        <div class="stage"><img class="in-light" src="img/bildwerkstatt/freigestellt-hell.webp" width="1070" height="1040" loading="lazy" alt="Kaffeetasse mit entferntem Hintergrund, daneben die Werkzeuge"><img class="in-dark" src="img/bildwerkstatt/freigestellt-dunkel.webp" width="1070" height="1040" loading="lazy" alt="Kaffeetasse mit entferntem Hintergrund, daneben die Werkzeuge"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern, freistellen und mit KI hochskalieren.</p>
+            <p class="actions"><a class="btn" href="apps.html#bildwerkstatt">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/bildwerkstatt" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 1.000 Zeilen</dd><dt>Ordner</dt><dd>bildwerkstatt/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-opendeck">
+        <h2>Tuya Schalter</h2>
+        <div class="stage"><div class="deck" role="img" aria-label="Darstellung eines Stream Decks mit Tasten im Zustand an und aus"><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Fernsehabend</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>LED-Strip</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Flur</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Kaffee</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Ventilator</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Schlafzimmer</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Schreibtisch</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Küche</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Wohnzimmer</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Alles aus</span></div></div></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Plugin für OpenDeck: Geräte der LED-Steuerung per Taste am Stream Deck schalten.</p>
+            <p class="actions"><a class="btn" href="tools.html#opendeck">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/opendeck-tuya" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 240 Zeilen</dd><dt>Ordner</dt><dd>opendeck-tuya/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
+      <section class="pane" id="v-mailnag">
+        <h2>Mailnag</h2>
+        <div class="stage"><pre class="cmd"><span class="p">$</span> mailnag
+<span class="err">AttributeError: module 'ssl' has no attribute 'PROTOCOL_TLSv1'</span>
+
+<span class="c"># nach dem Patch</span>
+<span class="p">$</span> git apply patches/mailnag-tls-fix.patch
+<span class="p">$</span> sudo python3 setup.py install --prefix=/usr/local
+<span class="p">$</span> mailnag
+<span class="ok">INFO</span>  Mailnag gestartet · IMAP-Verbindung über TLS hergestellt
+<span class="ok">INFO</span>  2 neue Nachrichten</pre></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Mail-Benachrichtigungen, angepasst an aktuelles GNOME und Python.</p>
+            <p class="actions"><a class="btn" href="tools.html#mailnag">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/Mailnag" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python, JavaScript</dd><dt>Umfang</dt><dd>Patches für zwei Projekte</dd><dt>Ordner</dt><dd>Mailnag/</dd><dt>Lizenz</dt><dd>GPL 2+</dd></dl>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="changes">
+    <h2>Zuletzt geändert</h2>
+    <ol>
+      <li><time datetime="2026-12-22">22.12.2026</time><strong>Bildwerkstatt <span class="v">1.2.0</span></strong><span>Vergrößert Bilder mit Real-ESRGAN auf das Zwei- oder Vierfache und schärft sie dabei.</span></li>
+      <li><time datetime="2026-12-21">21.12.2026</time><strong>FritzInfo <span class="v">1.6.0</span></strong><span>Neuer Reiter Tools mit ping, traceroute, dig, nslookup und whois.</span></li>
+      <li><time datetime="2026-12-21">21.12.2026</time><strong>RustyFritz <span class="v">1.1.0</span></strong><span>Dieselben Netzwerk-Tools wie in FritzInfo.</span></li>
+      <li><time datetime="2026-12-17">17.12.2026</time><strong>WLAN-Scanner <span class="v">1.1.0</span></strong><span>Merkt sich Breite und Reihenfolge der Spalten in der Netzliste.</span></li>
+      <li><time datetime="2026-12-16">16.12.2026</time><strong>Abfahrten <span class="v">1.1.0</span></strong><span>Störungen bei den Favoriten stehen gesammelt oben auf der Startseite.</span></li>
+    </ol>
   </section>
 
-  <section class="listing wrap">
-    <div class="intro">
-      <h2>Apps</h2>
-      <p>Eigene Programme mit GTK4 und libadwaita. Jede App gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
-      <a href="apps.html">Alle Apps im Detail</a>
-    </div>
-    <ul class="rows">
-      <li id="led"><a href="apps.html#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt=""><span><strong>LED-Steuerung</strong><small>Version 3.19.2</small></span><span class="what">Lampen, Steckdosen, Ventilatoren und Kameras verschiedener Hersteller in einer Oberfläche</span></a></li>
-      <li id="fritzinfo"><a href="apps.html#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt=""><span><strong>FritzInfo</strong><small>Version 1.6.1</small></span><span class="what">Verbindung, Geräte, Verbrauch und DOCSIS-Werte der FRITZ!Box</span></a></li>
-      <li id="rustyfritz"><a href="apps.html#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt=""><span><strong>RustyFritz</strong><small>Version 1.1.0</small></span><span class="what">FritzInfo, neu geschrieben in Rust</span></a></li>
-      <li id="keep"><a href="apps.html#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt=""><span><strong>Keep-Notizen</strong><small>Version 1.1.3</small></span><span class="what">Notizen und Checklisten aus Google Keep ansehen und bearbeiten</span></a></li>
-      <li id="konverter"><a href="apps.html#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt=""><span><strong>Konverter</strong><small>Version 1.4.1</small></span><span class="what">Bilder, Videos, Audio und Office-Dokumente in andere Formate umwandeln</span></a></li>
-      <li id="abfahrten"><a href="apps.html#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt=""><span><strong>Abfahrten</strong><small>Version 1.1.0</small></span><span class="what">Nächste Abfahrten an Berliner Haltestellen mit Echtzeitdaten der BVG</span></a></li>
-      <li id="wlan"><a href="apps.html#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt=""><span><strong>WLAN-Scanner</strong><small>Version 1.1.0</small></span><span class="what">Funknetze in Reichweite, ihre Signalstärke und die Kanalbelegung</span></a></li>
-      <li id="bildwerkstatt"><a href="apps.html#bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt=""><span><strong>Bildwerkstatt</strong><small>Version 1.2.0</small></span><span class="what">Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern, freistellen und mit KI hochskalieren</span></a></li>
-    </ul>
-  </section>
-
-  <section class="listing wrap">
-    <div class="intro">
-      <h2>Tools</h2>
-      <p>Ein Plugin fürs Stream Deck und ein Mail-Notifier, der wieder läuft.</p>
-      <a href="tools.html">Beide Tools im Detail</a>
-    </div>
-    <ul class="rows">
-      <li id="opendeck"><a href="tools.html#opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt=""><span><strong>Tuya Schalter für OpenDeck</strong><small>Version 1.5.2</small></span><span class="what">Geräte der LED-Steuerung per Taste am Stream Deck schalten</span></a></li>
-      <li id="mailnag"><a href="tools.html#mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt=""><span><strong>Mailnag für GNOME 51</strong><small>GNOME 51 / Python 3.15</small></span><span class="what">Mail-Benachrichtigungen, angepasst an aktuelles GNOME und Python</span></a></li>
-    </ul>
-  </section>
-
-  <section class="about">
-    <div class="wrap">
+  <div class="pair">
+    <section>
+      <h2>Installieren</h2>
+      <p>Jede App bringt ihr eigenes Skript mit. Es holt fehlende Pakete per dnf oder apt nach, hier am Beispiel WLAN-Scanner:</p>
+      <pre class="cmd"><span class="p">$</span> git clone https://github.com/YoMama78/claude.git
+<span class="p">$</span> cd claude/wlan-scanner
+<span class="p">$</span> ./install.sh</pre>
+    </section>
+    <section>
       <h2>Wie die Projekte entstehen</h2>
-      <div>
-        <p>Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic. Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
-        <p>Der Quellcode liegt offen auf <a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">GitHub</a>, dort stehen auch die Installationsanleitungen.</p>
-      </div>
-    </div>
-  </section>
+      <p>Umgesetzt habe ich alle Projekte gemeinsam mit <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">Claude</a>, dem KI-Assistenten von Anthropic. Ich habe die Ideen und Anforderungen eingebracht und alles bei mir getestet, Claude hat beim Programmieren geholfen.</p>
+      <p>Der Quellcode liegt offen auf <a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">GitHub</a>, dort stehen auch die Installationsanleitungen.</p>
+    </section>
+  </div>
 </main>
+
+<div class="up"><a href="#anfang" aria-label="Zum Seitenanfang" title="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></a></div>
 
 <footer class="foot">
   <div class="wrap">

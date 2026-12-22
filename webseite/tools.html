@@ -10,26 +10,29 @@
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
-<header class="top">
+<header class="top" id="anfang">
   <nav class="nav" aria-label="Hauptnavigation">
     <a class="brand" href="index.html">Andys Linux-Projekte</a>
-    <ul><li><a href="index.html">Start</a></li><li><a href="apps.html">Apps</a></li><li><a href="tools.html" aria-current="page">Tools</a></li></ul>
+    <ul><li><a href="index.html">Start</a></li><li><a href="apps.html">Apps</a></li><li><a href="tools.html" aria-current="page">Tools</a></li><li class="extern"><a href="https://github.com/YoMama78/claude" target="_blank" rel="noopener noreferrer">GitHub</a></li></ul>
   </nav>
 </header>
 
-<main id="inhalt">
-  <div class="pagehead"><div class="wrap">
+<main id="inhalt" class="wrap page">
+  <div class="pagehead">
     <h1>Tools</h1>
     <p>Zwei Helfer, die andere Programme ergänzen: ein Plugin für OpenDeck und eine angepasste Fassung von Mailnag.</p>
     <ul class="jump"><li><a href="#opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt="">Tuya Schalter für OpenDeck</a></li><li><a href="#mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt="">Mailnag für GNOME 51</a></li></ul>
-  </div></div>
+  </div>
 
-  <section class="project wrap" id="opendeck">
+  <div class="projects">
+  <section class="project" id="opendeck">
     <div class="head">
       <div>
         <div class="title"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt=""><div><h2>Tuya Schalter für OpenDeck</h2><p>Version 1.5.2</p></div></div>
         <p class="summary">Ein Plugin für OpenDeck, mit dem das Elgato Stream Deck unter Linux Geräte und ganze Gruppen der LED-Steuerung per Tastendruck schaltet.</p>
         <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/opendeck-tuya" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+        <pre class="cmd"><span class="p">$</span> cd claude/opendeck-tuya
+<span class="p">$</span> ./install.sh</pre>
       </div>
       <figure><div class="deck" role="img" aria-label="Darstellung eines Stream Decks mit Tasten im Zustand an und aus"><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Fernsehabend</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>LED-Strip</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Flur</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Kaffee</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Ventilator</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Schlafzimmer</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Schreibtisch</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Küche</span></div><div class="key"></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Alles aus</span></div></div><figcaption>Darstellung mit den Tasten-Icons aus dem Plugin: Grün heißt an, Grau heißt aus.</figcaption></figure>
     </div>
@@ -42,7 +45,7 @@
     </dl>
   </section>
 
-  <section class="project wrap" id="mailnag">
+  <section class="project" id="mailnag">
     <div class="head">
       <div>
         <div class="title"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt=""><div><h2>Mailnag für GNOME 51</h2><p>GNOME 51 / Python 3.15</p></div></div>
@@ -50,7 +53,7 @@
         <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/Mailnag" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a>
         <a class="btn ghost" href="https://github.com/YoMama78/claude/tree/main/Mailnag/patches" target="_blank" rel="noopener noreferrer">Patches</a></p>
       </div>
-      <figure><div class="terminal" role="img" aria-label="Terminal: vorher Fehler PROTOCOL_TLSv1, nachher läuft Mailnag"><pre><span class="p">$</span> mailnag
+      <figure><pre class="cmd"><span class="p">$</span> mailnag
 <span class="err">AttributeError: module 'ssl' has no attribute 'PROTOCOL_TLSv1'</span>
 
 <span class="c"># nach dem Patch</span>
@@ -58,7 +61,7 @@
 <span class="p">$</span> sudo python3 setup.py install --prefix=/usr/local
 <span class="p">$</span> mailnag
 <span class="ok">INFO</span>  Mailnag gestartet · IMAP-Verbindung über TLS hergestellt
-<span class="ok">INFO</span>  2 neue Nachrichten</pre></div><figcaption>Vorher und nachher (Darstellung)</figcaption></figure>
+<span class="ok">INFO</span>  2 neue Nachrichten</pre><figcaption>Vorher und nachher (Darstellung)</figcaption></figure>
     </div>
     <dl class="facts">
       <div><dt>TLS-Fix</dt><dd><code>ssl.SSLContext(PROTOCOL_TLS_CLIENT)</code> statt des entfernten <code>PROTOCOL_TLSv1</code> – Zertifikat und Hostname werden jetzt geprüft</dd></div>
@@ -69,7 +72,10 @@
       <div><dt>Original</dt><dd><a href="https://github.com/pulb/mailnag" target="_blank" rel="noopener noreferrer">pulb/mailnag</a> von Patrick Ulbrich, GPL 2+</dd></div>
     </dl>
   </section>
+  </div>
 </main>
+
+<div class="up"><a href="#anfang" aria-label="Zum Seitenanfang" title="Zum Seitenanfang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg></a></div>
 
 <footer class="foot">
   <div class="wrap">

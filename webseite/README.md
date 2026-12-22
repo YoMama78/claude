@@ -6,7 +6,8 @@ vor: LED-Steuerung, OpenDeck-Plugin „Tuya Schalter“, FritzInfo, Keep-Notizen
 Stand: Bildwerkstatt 1.2.0, RustyFritz 1.1.0, WLAN-Scanner 1.1.0, Abfahrten 1.1.0, Konverter 1.4.1, Keep-Notizen 1.1.3, FritzInfo 1.6.1, LED-Steuerung 3.19.2, Tuya Schalter 1.5.2
 
 - Nur HTML und CSS – kein JavaScript, keine Cookies, keine externen Schriften oder Tracker
-- Schrift IBM Plex Sans liegt lokal in `fonts/` (SIL Open Font License 1.1)
+- Schriften IBM Plex Sans (Text) und Iosevka (Überschriften, Listen, Befehle) liegen lokal in `fonts/` (SIL Open Font License 1.1)
+- Die Projektauswahl der Startseite arbeitet mit Radioknöpfen und `:has()` in `style.css`; Browser ohne `:has()` zeigen alle Vorschauen untereinander
 - Hell und Dunkel schalten automatisch mit dem System um (`prefers-color-scheme`), auch die Screenshots:
   Jedes Bild gibt es als `…-hell.webp` (Design Hell) und `…-dunkel.webp` (Design Gruvbox)
 - Alle Screenshots zeigen Demo- oder Testdaten, keine echten Geräte, Netze oder Konten
@@ -19,11 +20,11 @@ Stand: Bildwerkstatt 1.2.0, RustyFritz 1.1.0, WLAN-Scanner 1.1.0, Abfahrten 1.1.
 
 ```
 webseite/
-├── index.html          Startseite: Einleitung und Verzeichnis aller Projekte
+├── index.html          Startseite: Projektauswahl mit Vorschau, letzte Änderungen, Installation
 ├── apps.html           Alle Apps mit Funktionen und Screenshots
 ├── tools.html          Tuya Schalter für OpenDeck und Mailnag
 ├── style.css           Gestaltung, Hell und Dunkel
-├── fonts/              IBM Plex Sans (lokal) mit Lizenzhinweis
+├── fonts/              IBM Plex Sans und Iosevka (lokal) mit Lizenzhinweis
 └── img/                Screenshots je Projekt (WebP, hell und dunkel), App-Icons in img/icons/
 ```
 

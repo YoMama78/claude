@@ -19,10 +19,12 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 - 22.12.2026: Bildwerkstatt 1.2.0 (Hochskalieren mit KI, Real-ESRGAN über Vulkan, 2- und 4-fach) ist eingecheckt und gepusht, mit Changelog, README, Screenshots und Webseite; Selbsttest läuft, mit und ohne eingerichtetes Real-ESRGAN.
 
+- 22.12.2026: Webseite im neuen Terminal-Look (Gruvbox, Projektauswahl mit Vorschau, Knopf zum Seitenanfang) ist umgesetzt und in Hell, Dunkel und drei Breiten geprüft, eingecheckt und läuft auf Strato (Angabe von Andy).
+
 ## Offen
 
 - 22.12.2026: Nichts.
 
 ## Nächster Schritt
 
-- 22.12.2026: Keiner offen; Webseite mit Bildwerkstatt 1.2.0 ist auf Strato, die App neu installiert, das Hochskalieren mit KI funktioniert (Angabe von Andy).
+- 22.12.2026: Keiner offen.
