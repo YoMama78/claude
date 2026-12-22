@@ -2,6 +2,14 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] – 2026-12-22
+
+### Neu
+- Größe in Prozent ändern: Knöpfe für 25 %, 50 %, 75 %, 150 %, 200 % und 300 % sowie Felder für Breite und Höhe in Prozent. Pixel- und Prozentwerte rechnen sich gegenseitig um, das Seitenverhältnis bleibt erhalten.
+
+### Geändert
+- Breite und Höhe stehen jetzt nebeneinander, eine Zeile für Pixel und eine für Prozent. Das Fenster ist beim Start etwas höher, damit alle Werkzeuge ohne Scrollen sichtbar bleiben.
+
 ## [1.0.1] – 2026-12-21
 
 ### Behoben

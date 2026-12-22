@@ -23,7 +23,7 @@ Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."""
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=940)
+        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=990)
         self.set_size_request(720, 480)
         self.path = None
         self.history = []    # letzter Eintrag = aktuelles Bild
@@ -141,14 +141,28 @@ class MainWindow(Adw.ApplicationWindow):
         group("Hintergrund", "Lässt nur das Motiv stehen", [],
               button("Hintergrund entfernen", "cutout"))
 
-        self.width_row = Adw.SpinRow.new_with_range(1, 1, 1)
-        self.width_row.set_title("Breite")
-        self.height_row = Adw.SpinRow.new_with_range(1, 1, 1)
-        self.height_row.set_title("Höhe")
-        self.width_row.connect("notify::value", self._on_size_row, self.height_row, True)
-        self.height_row.connect("notify::value", self._on_size_row, self.width_row, False)
-        group("Größe", "Pixel, Seitenverhältnis bleibt erhalten", [self.width_row, self.height_row],
-              button("Größe ändern", "resize"))
+        # Pixel und Prozent je als Zeile, Breite und Höhe nebeneinander
+        size = Gtk.Grid(row_spacing=6, column_spacing=8)
+        for col, text in ((1, "Breite"), (2, "Höhe")):
+            size.attach(Gtk.Label(label=text, xalign=0, css_classes=["dim-label"]), col, 0, 1, 1)
+        self.size_spins = {}
+        for row, unit in ((1, "Pixel"), (2, "Prozent")):
+            size.attach(Gtk.Label(label=unit, xalign=0), 0, row, 1, 1)
+            for col, is_width in ((1, True), (2, False)):
+                spin = Gtk.SpinButton.new_with_range(1, 1, 1)
+                spin.set_hexpand(True)
+                spin.update_property([Gtk.AccessibleProperty.LABEL],
+                                     [f"{'Breite' if is_width else 'Höhe'} in {unit}"])
+                spin.connect("value-changed", self._on_size_spin, unit == "Prozent", is_width)
+                size.attach(spin, col, row, 1, 1)
+                self.size_spins[unit, is_width] = spin
+        percents = Gtk.Grid(row_spacing=6, column_spacing=6, column_homogeneous=True, margin_top=6)
+        for i, pct in enumerate((25, 50, 75, 150, 200, 300)):
+            b = Gtk.Button(label=f"{pct} %")
+            b.connect("clicked", lambda _b, p=pct: self._set_size(round(self.current.width * p / 100)))
+            percents.attach(b, i % 3, i // 3, 1, 1)
+        size.attach(percents, 0, 3, 3, 1)
+        group("Größe", "Seitenverhältnis bleibt erhalten", [size], button("Größe ändern", "resize"))
 
         self.sel_rows = [Adw.SpinRow.new_with_range(0, 1, 1) for _ in range(4)]
         for row, title in zip(self.sel_rows, ("Abstand links", "Abstand oben", "Breite", "Höhe")):
@@ -205,13 +219,14 @@ class MainWindow(Adw.ApplicationWindow):
         self.canvas.set_image(im)
         self.lookup_action("format").set_state(GLib.Variant("s", "quer" if im.width >= im.height else "hoch"))
         self._set_ratio("Frei")
-        self._syncing = True
         top = image.max_width(im)
-        self.width_row.set_range(1, top)
-        self.height_row.set_range(1, max(im.height, round(top * im.height / im.width)))
-        self.width_row.set_value(im.width)
-        self.height_row.set_value(im.height)
+        self._syncing = True
+        self.size_spins["Pixel", True].set_range(1, top)
+        self.size_spins["Pixel", False].set_range(1, max(im.height, round(top * im.height / im.width)))
+        for is_width in (True, False):
+            self.size_spins["Prozent", is_width].set_range(1, max(100, top * 100 // im.width))
         self._syncing = False
+        self._set_size(im.width)
         self._update()
 
     def _push(self, im):
@@ -289,18 +304,27 @@ class MainWindow(Adw.ApplicationWindow):
         self.canvas.set_selection((x, y, min(w, width - x), min(h, height - y)))
         self._sync_selection()   # begrenzte Werte auch dann zeigen, wenn der Rahmen gleich bleibt
 
-    def _on_size_row(self, row, _pspec, other, is_width):
+    def _on_size_spin(self, spin, percent, is_width):
         if self._syncing or self.current is None:
             return
         im = self.current
-        ratio = im.height / im.width if is_width else im.width / im.height
+        value = spin.get_value() * (im.width if is_width else im.height) / 100 if percent else spin.get_value()
+        self._set_size(round(value if is_width else value * im.width / im.height))
+
+    def _set_size(self, width):
+        """Alle vier Größenfelder auf eine Zielbreite setzen, die Höhe folgt dem Seitenverhältnis."""
+        im = self.current
+        width = max(1, min(width, int(self.size_spins["Pixel", True].get_adjustment().get_upper())))
+        height = max(1, round(width * im.height / im.width))
         self._syncing = True
-        other.set_value(max(1, round(row.get_value() * ratio)))
+        for (unit, is_width), spin in self.size_spins.items():
+            px, full = (width, im.width) if is_width else (height, im.height)
+            spin.set_value(px if unit == "Pixel" else round(px * 100 / full))
         self._syncing = False
         self._sync_crop_actions()
 
     def _target_size(self):
-        return int(self.width_row.get_value()), int(self.height_row.get_value())
+        return int(self.size_spins["Pixel", True].get_value()), int(self.size_spins["Pixel", False].get_value())
 
     def _on_key(self, _ctrl, key, _code, _state):
         if key == Gdk.KEY_Escape and self.canvas.selection:

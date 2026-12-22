@@ -9,13 +9,14 @@ GTK4/libadwaita-App für GNOME, mit der du Bilder **vergrößerst, verkleinerst,
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.0.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
+Stand: Version 1.1.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 
 ## Funktionen
 
 - **Zuschneiden:** Rahmen im Bild aufziehen, an Griffen und Kanten anpassen, verschieben oder pixelgenau eingeben;
   Esc entfernt den Rahmen. Feste Seitenverhältnisse: Original, Quadrat, 5:4, 4:3, 3:2 und 16:9, im Quer- oder Hochformat.
-- **Größe ändern:** Breite oder Höhe eingeben, das Seitenverhältnis bleibt erhalten (bis 100 Megapixel). Beim
+- **Größe ändern:** Breite oder Höhe in Pixeln oder Prozent eingeben oder einen der Knöpfe 25 %, 50 %, 75 %, 150 %,
+  200 % und 300 % drücken; das Seitenverhältnis bleibt erhalten (bis 100 Megapixel). Beim
   Vergrößern kommen keine neuen Details dazu, das Bild wird weicher.
 - **Drehen:** in Schritten von 90° nach links oder rechts. Handyfotos liegen beim Öffnen gleich richtig.
 - **Spiegeln:** waagerecht oder senkrecht.
