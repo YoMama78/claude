@@ -4,7 +4,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Fertig
 
-- 21.12.2026: Apps: LED-Steuerung 3.19.2, FritzInfo 1.6.1, RustyFritz 1.1.0, Keep-Notizen 1.1.3, Konverter 1.4.1, Abfahrten 1.1.0, WLAN-Scanner 1.1.0, Bildwerkstatt 1.0.1.
+- 21.12.2026: Apps: LED-Steuerung 3.19.2, FritzInfo 1.6.1, RustyFritz 1.1.0, Keep-Notizen 1.1.3, Konverter 1.4.1, Abfahrten 1.1.0, WLAN-Scanner 1.1.0, Bildwerkstatt 1.1.0.
 - 21.12.2026: Weitere Projekte: Tuya Schalter 1.5.2, Adwaita Accent 1.1.1, Gruvbox Green 1.0, Mailnag für GNOME 51 (ohne eigenen Changelog).
 - 21.12.2026: Die Webseite im Repository nennt für alle Apps und Tuya Schalter die aktuellen Versionen.
 - 21.12.2026: Selbsttests von Abfahrten und WLAN-Scanner laufen ohne Fehler; die übrigen Tests liefen beim Einrichten nicht.
@@ -18,8 +18,9 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Offen
 
+
 - 21.12.2026: Mit dem neuen Skript ist die Reiterzeile von RustyFritz etwa 10 Pixel höher als in den vorhandenen Bildern (Ursache unbekannt); beim nächsten Mal alle Bilder zusammen neu aufnehmen.
 
 ## Nächster Schritt
 
-- 21.12.2026: Andy probiert die Bildwerkstatt mit eigenen Fotos aus.
+- 22.12.2026: Bildwerkstatt 1.1.0 (Größe in Prozent) ist gepusht; Andy lädt das ZIP der Webseite auf Strato hoch und installiert die App neu.
