@@ -24,8 +24,8 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 
 ## Offen
 
-- 23.12.2026: Webseite mit Bildwerkstatt 1.3.0 nach `projekte/` auf Strato hochladen und die App mit `./install.sh` neu installieren.
+- 23.12.2026: Bildwerkstatt mit `./install.sh` neu installieren (Webseite mit 1.3.0 ist per SFTP auf Strato hochgeladen).
 
 ## Nächster Schritt
 
-- 23.12.2026: Andy meldet, ob Upload und Installation geklappt haben.
+- 23.12.2026: Andy meldet, ob die Installation geklappt hat.
