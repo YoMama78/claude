@@ -80,6 +80,20 @@ half.paste(255, (0, 0, 20, 20))
 cut = image.apply_mask(im, half)
 assert cut.getpixel((10, 5))[3] == 255 and cut.getpixel((10, 35))[3] == 0
 assert image.apply_mask(cut, Image.new("L", im.size, 255)).getpixel((10, 35))[3] == 0
+# Unschärfe: Motiv bleibt Pixel für Pixel, Hintergrund wird glatt, ohne Schein vom Motiv
+stripes = Image.new("RGB", (80, 60), "white")
+for x in range(0, 80, 2):
+    stripes.paste("black", (x, 0, x + 1, 60))
+stripes.paste("red", (30, 20, 50, 40))
+inner = Image.new("L", stripes.size, 0)
+inner.paste(255, (30, 20, 50, 40))
+soft = image.blur_background(stripes, inner, 5)
+assert soft.size == stripes.size and soft.mode == "RGB"
+assert soft.getpixel((40, 30)) == (255, 0, 0)
+assert all(90 < v < 165 for v in soft.getpixel((10, 10))), soft.getpixel((10, 10))
+r, g, b = soft.getpixel((28, 30))   # direkt neben dem roten Motiv: grau, nicht rötlich
+assert abs(r - g) < 25 and abs(g - b) < 10, (r, g, b)
+assert image.blur_background(cut, half, 3).getpixel((10, 35))[3] == 0, "Durchsicht bleibt"
 image.save(cut, d / "frei.jpg")
 assert min(Image.open(d / "frei.jpg").getpixel((10, 38))) > 240
 
@@ -137,6 +151,8 @@ if image.can_remove_background():
     cut = image.remove_background(im)
     assert cut.size == im.size and cut.mode == "RGBA"
     assert cut.getpixel((200, 150))[3] > 200 and cut.getpixel((10, 10))[3] < 50
+    soft = image.blur_background(im, image.foreground_mask(im), 5)
+    assert soft.mode == "RGB" and soft.getpixel((200, 150)) == (255, 0, 0)
 else:
     skipped.append("Freistellen (Modell nicht eingerichtet, siehe install.sh)")
 print("Alles in Ordnung." + "".join(f" ÜBERSPRUNGEN: {s}." for s in skipped))

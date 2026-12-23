@@ -1,11 +1,11 @@
-"""Bildfunktionen ohne Oberfläche: laden, zuschneiden, Größe ändern, drehen, freistellen, hochskalieren, speichern."""
+"""Bildfunktionen ohne Oberfläche: laden, zuschneiden, Größe ändern, drehen, freistellen, weichzeichnen, hochskalieren, speichern."""
 
 import io
 import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageOps, features
+from PIL import Image, ImageChops, ImageFilter, ImageMath, ImageOps, features
 
 from .config import DATA_DIR
 
@@ -144,7 +144,29 @@ def apply_mask(im, mask):
     return out
 
 
+def blur_background(im, mask, strength):
+    """Zeichnet alles außer dem Motiv weich; Stärke 1 bis 10, der Radius wächst mit der Bildgröße."""
+    radius = max(im.size) * strength / 400
+    rgb = im.convert("RGB")
+    bg = ImageOps.invert(mask)
+    blur = ImageFilter.GaussianBlur(radius)
+    # Nur Hintergrundpixel verwischen und durch ihren Anteil teilen, sonst färbt das Motiv als Schein ab
+    weight = bg.filter(blur)
+    spread = ImageChops.multiply(rgb, Image.merge("RGB", [bg] * 3)).filter(blur)
+    soft = Image.merge("RGB", [ImageMath.lambda_eval(lambda a: a["c"] * 255 / (a["w"] + (a["w"] == 0)),
+                                                     c=c, w=weight).convert("L") for c in spread.split()])
+    out = Image.composite(rgb, soft, mask)
+    if im.mode == "RGBA":
+        out.putalpha(im.getchannel("A"))
+    out.info = im.info
+    return out
+
+
 def remove_background(im):
+    return apply_mask(im, foreground_mask(im))
+
+
+def foreground_mask(im):
     """Lässt das KI-Modell in seiner eigenen Python-Umgebung laufen, weil onnxruntime neuem Python hinterherhinkt."""
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = Path(tmp) / "bild.png", Path(tmp) / "maske.png"
@@ -156,7 +178,7 @@ def remove_background(im):
             print(run.stderr)
             raise ImageError("Freistellen fehlgeschlagen, Einzelheiten stehen im Terminal")
         with Image.open(dst) as mask:
-            return apply_mask(im, mask.resize(im.size, Image.Resampling.LANCZOS))
+            return mask.convert("L").resize(im.size, Image.Resampling.LANCZOS)
 
 
 def can_upscale():

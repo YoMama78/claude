@@ -2,6 +2,12 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-23 (Bildwerkstatt 1.3.0)
+
+### Geändert
+- **Apps:** Bildwerkstatt auf 1.3.0, neuer Punkt „Hintergrund unscharf“ in der Funktionsliste, neues Bildpaar „Hintergrund unscharf“; alle Bilder der Bildwerkstatt neu aufgenommen (1070 × 1100).
+- **Startseite:** Version 1.3.0 in der Projektauswahl, neuer Eintrag unter „Zuletzt geändert“.
+
 ## 2026-12-22 (Neues Design im Terminal-Look)
 
 ### Neu

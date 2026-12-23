@@ -13,7 +13,7 @@ REPO_URL = "https://github.com/YoMama78/claude/tree/main/bildwerkstatt"
 # Seitenverhältnisse zum Zuschneiden: lange durch kurze Seite, None = frei oder vom Bild abhängig
 RATIOS = {"Frei": None, "Original": None, "Quadrat": 1, "5:4": 5 / 4, "4:3": 4 / 3, "3:2": 3 / 2, "16:9": 16 / 9}
 UNDO_STEPS = 10   # shortcut: jeder Schritt hält das ganze Bild im Speicher, bei Bedarf auf Dateien auslagern
-ABOUT_DETAILS = """Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern, vom Hintergrund befreien und mit KI hochskalieren.
+ABOUT_DETAILS = """Bilder zuschneiden, drehen, spiegeln, vergrößern, verkleinern, vom Hintergrund befreien, den Hintergrund unscharf stellen und mit KI hochskalieren.
 
 Alles läuft auf deinem Rechner, auch das Freistellen mit dem KI-Modell IS-Net und das Hochskalieren mit \
 Real-ESRGAN auf der Grafikkarte: Kein Bild wird hochgeladen. \
@@ -24,13 +24,14 @@ Realisiert von Andreas Rohr mit Claude AI, dem KI-Assistenten von Anthropic."""
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=1040)
+        super().__init__(application=app, title=APP_NAME, default_width=1070, default_height=1100)
         self.set_size_request(720, 480)
         self.path = None
         self.history = []    # letzter Eintrag = aktuelles Bild
         self.saved = None    # zuletzt geöffnetes oder gespeichertes Bild
         self.busy = False
         self._syncing = False
+        self._mask = (None, None)   # (Bild, Maske), damit das Modell beim Ausprobieren nicht neu rechnet
         self._build()
         self._update()
         self.connect("close-request", self._on_close)
@@ -45,7 +46,7 @@ class MainWindow(Adw.ApplicationWindow):
             ("mirror-horizontal", lambda: self._mirror(True), None),
             ("mirror-vertical", lambda: self._mirror(False), None),
             ("crop", self._crop, "<Control>Return"), ("resize", self._resize, None),
-            ("cutout", self._cutout, None), ("upscale-2", lambda: self._upscale(2), None),
+            ("cutout", self._cutout, None), ("blur", self._blur, None), ("upscale-2", lambda: self._upscale(2), None),
             ("upscale-4", lambda: self._upscale(4), None), ("about", self._show_about, None),
         ):
             action = Gio.SimpleAction.new(name, None)
@@ -140,8 +141,20 @@ class MainWindow(Adw.ApplicationWindow):
               icon_button("object-flip-horizontal-symbolic", "Waagerecht spiegeln", "mirror-horizontal"),
               icon_button("object-flip-vertical-symbolic", "Senkrecht spiegeln", "mirror-vertical"))
 
-        group("Hintergrund", "Lässt nur das Motiv stehen", [],
-              button("Hintergrund entfernen", "cutout"))
+        blur = Gtk.Box(spacing=8)
+        blur.append(Gtk.Label(label="Unschärfe"))
+        self.blur_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 10, 1)
+        self.blur_scale.set_value(5)
+        self.blur_scale.set_digits(0)
+        self.blur_scale.set_draw_value(True)
+        self.blur_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        self.blur_scale.set_hexpand(True)
+        self.blur_scale.update_property([Gtk.AccessibleProperty.LABEL], ["Stärke der Unschärfe"])
+        blur.append(self.blur_scale)
+        remove, unsharp = button("Entfernen", "cutout"), button("Unscharf stellen", "blur")
+        remove.set_tooltip_text("Alles außer dem Motiv wird durchsichtig")
+        unsharp.set_tooltip_text("Alles außer dem Motiv wird weichgezeichnet, Stärke mit dem Regler")
+        group("Hintergrund", "Erkennt das Motiv mit KI", [blur], remove, unsharp)
 
         # Pixel und Prozent je als Zeile, Breite und Höhe nebeneinander
         size = Gtk.Grid(row_spacing=6, column_spacing=8)
@@ -202,7 +215,7 @@ class MainWindow(Adw.ApplicationWindow):
         """Titel, Knöpfe und Felder an das aktuelle Bild anpassen."""
         im, ready = self.current, not self.busy
         for name in ("save", "rotate-left", "rotate-right", "mirror-horizontal", "mirror-vertical", "cutout",
-                     "upscale-2", "upscale-4"):
+                     "blur", "upscale-2", "upscale-4"):
             self.lookup_action(name).set_enabled(ready and im is not None)
         self.lookup_action("open").set_enabled(ready)
         self.lookup_action("undo").set_enabled(ready and len(self.history) > 1)
@@ -359,16 +372,28 @@ class MainWindow(Adw.ApplicationWindow):
         im, size = self.current, self._target_size()
         self._run(lambda: image.resize(im, *size), self._push)
 
-    def _cutout(self):
+    def _mask_for(self, im):
+        """Maske aus dem Zwischenspeicher oder neu vom Modell (läuft im Hintergrund-Thread)."""
+        if self._mask[0] is not im:
+            self._mask = (im, image.foreground_mask(im))
+        return self._mask[1]
+
+    def _cutout(self, blur=False):
         if not image.can_remove_background():
-            dlg = Adw.AlertDialog(heading="Freistellen ist nicht eingerichtet",
+            dlg = Adw.AlertDialog(heading="Motiverkennung ist nicht eingerichtet",
                                   body="Es fehlen das KI-Modell oder seine Python-Umgebung. "
                                        "Starte dafür install.sh aus dem Ordner der Bildwerkstatt.")
             dlg.add_response("ok", "Schließen")
             dlg.present(self)
             return
-        im = self.current
-        self._run(lambda: image.remove_background(im), self._push)
+        im, strength = self.current, self.blur_scale.get_value()
+        if blur:
+            self._run(lambda: image.blur_background(im, self._mask_for(im), strength), self._push)
+        else:
+            self._run(lambda: image.apply_mask(im, self._mask_for(im)), self._push)
+
+    def _blur(self):
+        self._cutout(blur=True)
 
     def _upscale(self, factor):
         if not image.can_upscale():

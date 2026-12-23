@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Screenshots mit dem Beispielfoto (tools/beispiel.png, CC0, Rachel Michetti, aus scikit-image).
 
-Aufruf mit eigenem HOME; für „freigestellt“ muss dort install.sh gelaufen sein:
+Aufruf mit eigenem HOME; für „freigestellt“ und „unscharf“ muss dort install.sh gelaufen sein:
   env -u WAYLAND_DISPLAY HOME=/tmp/demo-home GDK_BACKEND=x11 GTK_A11Y=none GSETTINGS_BACKEND=memory \
     GSK_RENDERER=cairo xvfb-run -a -s "-screen 0 1920x1200x24" \
-    python3 tools/screenshot.py <ausgabeordner> [design] [zuschneiden|freigestellt|leer|ueber] [andy-css]
+    python3 tools/screenshot.py <ausgabeordner> [design] [zuschneiden|freigestellt|unscharf|leer|ueber] [andy-css]
 """
 
 import shutil
@@ -52,6 +52,9 @@ def edit():
         win.canvas.set_selection((110, 20, 440, 330))
     elif scene == "freigestellt":
         win.activate_action("win.cutout", None)
+    elif scene == "unscharf":
+        win.blur_scale.set_value(6)
+        win.activate_action("win.blur", None)
     elif scene == "ueber":
         win.activate_action("win.about", None)
     when_idle(lambda: GLib.timeout_add(900, shot))

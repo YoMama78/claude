@@ -1,15 +1,17 @@
 # Bildwerkstatt
 
 GTK4/libadwaita-App für GNOME, mit der du Bilder **vergrößerst, verkleinerst, zuschneidest, drehst und spiegelst** und ihren
-**Hintergrund entfernst**. Alles läuft auf deinem Rechner, kein Bild wird hochgeladen.
+**Hintergrund entfernst oder unscharf stellst**. Alles läuft auf deinem Rechner, kein Bild wird hochgeladen.
 
 ![Zuschneiden im Design Gruvbox](screenshots/zuschneiden.png)
 
 ![Hintergrund entfernt](screenshots/freigestellt.png)
 
+![Hintergrund unscharf gestellt](screenshots/unscharf.png)
+
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.2.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
+Stand: Version 1.3.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 
 ## Funktionen
 
@@ -25,6 +27,8 @@ Stand: Version 1.2.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 - **Spiegeln:** waagerecht oder senkrecht.
 - **Hintergrund entfernen:** Das KI-Modell IS-Net erkennt das Motiv, alles andere wird transparent. Am besten klappt
   das bei einem klaren Motiv; feine Haare und Glas gelingen nicht immer.
+- **Hintergrund unscharf stellen:** Dasselbe Modell erkennt das Motiv, der Rest wird weichgezeichnet wie bei einem
+  Porträtfoto. Der Regler „Unschärfe“ (1 bis 10) legt die Stärke fest; das Motiv bleibt Pixel für Pixel unverändert.
 - **Rückgängig** für die letzten 10 Schritte und eine Warnung, bevor ungespeicherte Änderungen verloren gehen.
 - **Lesen:** PNG, JPG, WebP, TIFF, GIF, BMP und weitere (bei Animationen das erste Bild). **Schreiben:** PNG, JPG,
   WebP, TIFF. AVIF geht, wenn das installierte Pillow es kann. HEIC und Kamera-RAW wandelt der
