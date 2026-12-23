@@ -21,3 +21,4 @@ Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefg
 - 22.12.2026: `realesrgan-ncnn-vulkan` erkennt die Modelle am Pfad: Der Modellordner muss „models“ heißen, sonst bricht es mit „unknown model dir type“ ab.
 - 22.12.2026: Chrome headless (`--headless=new`) ignoriert `--force-prefers-color-scheme`; das Design Dunkel geht mit `--blink-settings=preferredColorScheme=0` (1 = Hell).
 - 23.12.2026: Upload auf Strato per `sftp -b` mit Schlüssel und `put -r` je Ordner aus dem entpackten ZIP: überschreibt nur, löscht nichts, Impressum und Datenschutz auf dem Server bleiben stehen.
+- 23.12.2026: Die Handyansicht der Webseite geht ohne Playwright mit Chromium headless über eine Hilfsseite mit 390 px breitem iframe (`--allow-file-access-from-files`).
