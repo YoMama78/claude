@@ -12,8 +12,9 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
-- 23.12.2026: Nichts.
+- 23.12.2026: `claude-limits/` 1.0.0 (GNOME-Shell-Erweiterung für das Claude-Restkontingent) liegt nur lokal, nicht eingecheckt; in unsichtbarer Shell mit Testserver geprüft, noch nicht mit dem echten Konto.
+- 23.12.2026: Für `claude-limits/` fehlen Webseite, Screenshots und Eintrag in `README.md` und `CLAUDE.md`.
 
 ## Nächster Schritt
 
-- 23.12.2026: Keiner offen.
+- 23.12.2026: Andy installiert mit `claude-limits/install.sh` und testet; danach einchecken.
