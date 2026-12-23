@@ -13,8 +13,8 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
-- 23.12.2026: Nichts Offenes.
+- 23.12.2026: Claude-Limits 1.1.0 (Claude-Symbol und Ring statt Text in der oberen Leiste) ist lokal gebaut und installiert, aber noch nicht eingecheckt und nicht auf Strato.
 
 ## Nächster Schritt
 
-- 23.12.2026: Auf neue Aufgaben warten.
+- 23.12.2026: Andy meldet sich ab und wieder an, prüft die Leiste und sagt, ob eingecheckt, gepusht und hochgeladen werden soll.
