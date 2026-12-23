@@ -25,11 +25,19 @@ export default class ClaudeLimitsExtension extends Extension {
         this._cancellable = new Gio.Cancellable();
         this._session = new Soup.Session({timeout: 15});
         this._data = null;
+        this._left = null;
         this._lastTry = 0;
 
         this._button = new PanelMenu.Button(0.5, 'Claude-Limits');
-        this._label = new St.Label({text: 'Claude …', y_align: Clutter.ActorAlign.CENTER});
-        this._button.add_child(this._label);
+        const panel = new St.BoxLayout({style_class: 'cl-panel'});
+        panel.add_child(new St.Icon({
+            gicon: Gio.FileIcon.new(this.dir.get_child('icons').get_child('claude-symbolic.svg')),
+            style_class: 'system-status-icon cl-icon',
+        }));
+        this._ring = new St.DrawingArea({style_class: 'cl-ring', y_align: Clutter.ActorAlign.CENTER});
+        this._ring.connect('repaint', area => this._drawRing(area));
+        panel.add_child(this._ring);
+        this._button.add_child(panel);
 
         this._rows = WINDOWS.map(([key, title]) => this._addRow(key, title));
         this._button.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -56,7 +64,33 @@ export default class ClaudeLimitsExtension extends Extension {
         this._session.abort();
         this._button.destroy();
         this._cancellable = this._session = this._button = this._data = null;
-        this._label = this._rows = this._status = this._timer = null;
+        this._ring = this._left = this._rows = this._status = this._timer = null;
+    }
+
+    /** Restkontingent als Tortenring in der Textfarbe der Leiste; ohne Wert ein Strich. */
+    _drawRing(area) {
+        const cr = area.get_context();
+        const [w, h] = area.get_surface_size();
+        const line = w / 6;
+        const r = (Math.min(w, h) - line) / 2;
+        const color = area.get_theme_node().get_foreground_color();
+        cr.translate(w / 2, h / 2);
+        cr.setLineWidth(line);
+        cr.setSourceColor(color);
+        cr.pushGroup();
+        cr.arc(0, 0, r, 0, 2 * Math.PI);
+        cr.stroke();
+        cr.popGroupToSource();
+        cr.paintWithAlpha(0.3);
+        cr.setSourceColor(color);
+        if (this._left === null) {
+            cr.moveTo(-r / 2, 0);
+            cr.lineTo(r / 2, 0);
+        } else if (this._left > 0) {
+            cr.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * this._left / 100);
+        }
+        cr.stroke();
+        cr.$dispose();
     }
 
     _addRow(key, title) {
@@ -140,7 +174,10 @@ export default class ClaudeLimitsExtension extends Extension {
         }
         const five = remaining(this._data?.five_hour);
         // Bei einem Fehler keine alten Zahlen in der Leiste als aktuell ausgeben.
-        this._label.text = this._error || five === null ? 'Claude –' : `Claude ${five} %`;
+        this._left = this._error ? null : five;
+        this._ring.queue_repaint();
+        // Der Ring allein sagt einem Bildschirmleser nichts.
+        this._button.accessible_name = this._left === null ? 'Claude-Limits: unbekannt' : `Claude-Limits: ${this._left} % frei`;
         this._status.label.text = this._error ?? `Stand: ${this._stamp} Uhr`;
     }
 }

@@ -1,10 +1,10 @@
 # Claude-Limits
 
-GNOME-Shell-Erweiterung (GNOME 51), die das Restkontingent deines Claude-Abos anzeigt: in der oberen Leiste das 5-Stunden-Limit, im Popup zusätzlich das 7-Tage-Limit.
+GNOME-Shell-Erweiterung (GNOME 51), die das Restkontingent deines Claude-Abos anzeigt: in der oberen Leiste das 5-Stunden-Limit als Ring, im Popup zusätzlich das 7-Tage-Limit.
 
 ![Menü in Hell und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.0.0 (Aufnahme mit erfundenen Werten)
+Stand: Version 1.1.0 (Aufnahme mit erfundenen Werten)
 
 ## Installation
 

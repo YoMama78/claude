@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.1.0] - 2026-12-23
+
+### Geändert
+
+- Obere Leiste: Claude-Symbol statt des Wortes „Claude“ und ein Ring in der Textfarbe statt der Prozentzahl (die genaue Zahl steht weiter im Menü).
+
 ## [1.0.0] - 2026-12-23
 
 ### Neu

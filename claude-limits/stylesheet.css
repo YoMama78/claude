@@ -1,3 +1,5 @@
+.cl-panel { spacing: 2px; }
+.cl-ring { width: 14px; height: 14px; }
 .cl-row { spacing: 6px; }
 .cl-value { font-weight: bold; }
 .cl-track { height: 8px; border-radius: 4px; background-color: rgba(128, 128, 128, 0.35); }

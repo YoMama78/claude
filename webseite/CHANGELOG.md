@@ -2,6 +2,12 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-23 (Claude-Limits 1.1.0)
+
+### Geändert
+- **Tools:** Claude-Limits 1.1.0 (Symbol und Ring in der oberen Leiste), neues Bildpaar.
+- **Startseite:** Version und „Zuletzt geändert“.
+
 ## 2026-12-23 (Claude-Limits 1.0.0)
 
 ### Neu
