@@ -1,0 +1,8 @@
+{
+  "uuid": "claude-limits@yomama78.github.io",
+  "name": "Claude-Limits",
+  "description": "Zeigt das Restkontingent des 5-Stunden- und 7-Tage-Limits von Claude.",
+  "shell-version": ["51"],
+  "version-name": "1.0.0",
+  "url": "https://github.com/YoMama78/claude/tree/main/claude-limits"
+}

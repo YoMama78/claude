@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Andys Linux-Projekte</title>
-<meta name="description" content="Apps und Tools für den Linux-Desktop von Andy: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, Bildwerkstatt, OpenDeck-Plugin und Mailnag.">
+<meta name="description" content="Apps und Tools für den Linux-Desktop von Andy: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, Bildwerkstatt, OpenDeck-Plugin, Claude-Limits und Mailnag.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -39,6 +39,7 @@
       <fieldset>
         <legend>Tools</legend>
         <label><input type="radio" name="projekt" autocomplete="off" id="p-opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt=""><span>Tuya Schalter</span> <span class="v">1.5.2</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-claude"><img class="icon" src="img/icons/claude-limits.svg" width="64" height="64" alt=""><span>Claude-Limits</span> <span class="v">1.0.0</span></label>
         <label><input type="radio" name="projekt" autocomplete="off" id="p-mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt=""><span>Mailnag</span> <span class="v">GNOME 51</span></label>
       </fieldset>
       <p class="hint">Anklicken oder mit den Pfeiltasten blättern.</p>
@@ -143,6 +144,17 @@
           <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 240 Zeilen</dd><dt>Ordner</dt><dd>opendeck-tuya/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
         </div>
       </section>
+      <section class="pane" id="v-claude">
+        <h2>Claude-Limits</h2>
+        <div class="stage"><img class="in-light" src="img/claude-limits/menue-hell.webp" width="480" height="420" loading="lazy" alt="Menü in der oberen Leiste mit 5-Stunden- und 7-Tage-Limit als Balken"><img class="in-dark" src="img/claude-limits/menue-dunkel.webp" width="480" height="420" loading="lazy" alt="Menü in der oberen Leiste mit 5-Stunden- und 7-Tage-Limit als Balken"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">GNOME-Erweiterung mit dem Restkontingent deines Claude-Abos in der oberen Leiste.</p>
+            <p class="actions"><a class="btn" href="tools.html#claude-limits">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/claude-limits" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>JavaScript</dd><dt>Umfang</dt><dd>rund 170 Zeilen</dd><dt>Ordner</dt><dd>claude-limits/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
       <section class="pane" id="v-mailnag">
         <h2>Mailnag</h2>
         <div class="stage"><pre class="cmd"><span class="p">$</span> mailnag
@@ -168,11 +180,11 @@
   <section class="changes">
     <h2>Zuletzt geändert</h2>
     <ol>
+      <li><time datetime="2026-12-23">23.12.2026</time><strong>Claude-Limits <span class="v">1.0.0</span></strong><span>Neu: zeigt das Restkontingent des Claude-Abos in der oberen Leiste.</span></li>
       <li><time datetime="2026-12-23">23.12.2026</time><strong>Bildwerkstatt <span class="v">1.3.0</span></strong><span>Stellt den Hintergrund unscharf und lässt das Motiv scharf, Stärke per Regler.</span></li>
       <li><time datetime="2026-12-22">22.12.2026</time><strong>Bildwerkstatt <span class="v">1.2.0</span></strong><span>Vergrößert Bilder mit Real-ESRGAN auf das Zwei- oder Vierfache und schärft sie dabei.</span></li>
       <li><time datetime="2026-12-21">21.12.2026</time><strong>FritzInfo <span class="v">1.6.0</span></strong><span>Neuer Reiter Tools mit ping, traceroute, dig, nslookup und whois.</span></li>
       <li><time datetime="2026-12-21">21.12.2026</time><strong>RustyFritz <span class="v">1.1.0</span></strong><span>Dieselben Netzwerk-Tools wie in FritzInfo.</span></li>
-      <li><time datetime="2026-12-17">17.12.2026</time><strong>WLAN-Scanner <span class="v">1.1.0</span></strong><span>Merkt sich Breite und Reihenfolge der Spalten in der Netzliste.</span></li>
     </ol>
   </section>
 

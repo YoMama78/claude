@@ -11,6 +11,7 @@
 | [`abfahrten/`](abfahrten/) | **Abfahrten**: GTK4/libadwaita-App für Linux mit den nächsten Abfahrten an Berliner Haltestellen (S-Bahn, U-Bahn, Tram, Bus, Fähre, Regionalverkehr) in Echtzeit – Haltestellensuche, Favoriten mit den nächsten fünf Abfahrten auf der Startseite, Filter nach Verkehrsmitteln. Daten von v6.bvg.transport.rest. |
 | [`wlan-scanner/`](wlan-scanner/) | **WLAN-Scanner**: GTK4/libadwaita-App für Linux nach dem Vorbild von Sparrow-wifi – alle Funknetze in Reichweite mit Signal in dBm, Kanal, Kanalbreite, Verschlüsselung, WLAN-Standard und Hersteller, Kanalbelegung für 2,4/5/6 GHz mit Kanalempfehlung, Signalverlauf, „Verfolgen“ einzelner Netze und Export als CSV/JSON. Scannt ohne Root über NetworkManager und iw. |
 | [`bildwerkstatt/`](bildwerkstatt/) | **Bildwerkstatt**: GTK4/libadwaita-App für Linux zum Zuschneiden, Drehen, Spiegeln, Vergrößern und Verkleinern von Bildern und zum Entfernen des Hintergrunds – mit lokalem KI-Modell, ohne Upload. |
+| [`claude-limits/`](claude-limits/) | **Claude-Limits**: GNOME-Shell-Erweiterung (GNOME 51), die das Restkontingent des 5-Stunden- und 7-Tage-Limits von Claude in der oberen Leiste anzeigt. |
 | [`webseite/`](webseite/) | **Andys Linux-Projekte**: statische Projektseite (nur HTML und CSS) für den Strato-Webspace mit allen Projekten, Impressum und Datenschutz – wird bei jeder Projektänderung mitgepflegt. |
 | [`Mailnag/`](Mailnag/) | **Mailnag für GNOME 51**: Mail-Benachrichtigungs-Daemon und GNOME-Shell-Erweiterung, angepasst für aktuelles Python und GNOME 51 (gepatchte Quellen, Patches, Installationsanleitung). |
 | [`gruvbox-themes/`](gruvbox-themes/) | **Gruvbox Green**: dunkle Themes in der Gruvbox-Palette mit grünem Akzent für Thunderbird (Theme und `userChrome.css`) und Chrome. |
@@ -30,6 +31,10 @@ claude/
 │   ├── install.sh, requirements.txt, diagnose.py
 │   ├── screenshots/, data/   Bilder für die README, Eintrag im Anwendungsmenü
 │   └── tuya_led/        Programm: Oberfläche, Unterbau, ein Modul je Hersteller
+│
+├── claude-limits/       GNOME-Erweiterung für das Claude-Restkontingent
+│   ├── README.md, CHANGELOG.md, LICENSE, install.sh, test.js
+│   └── extension.js, limits.js, stylesheet.css, screenshots/
 │
 ├── opendeck-tuya/       Stream-Deck-Plugin „Tuya Schalter“
 │   ├── README.md, CHANGELOG.md, LICENSE, install.sh

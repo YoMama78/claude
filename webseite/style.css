@@ -133,6 +133,7 @@ code { font: 1em var(--mono); overflow-wrap: anywhere; }
   .picker:has(#p-wlan:checked) #v-wlan,
   .picker:has(#p-bildwerkstatt:checked) #v-bildwerkstatt,
   .picker:has(#p-opendeck:checked) #v-opendeck,
+  .picker:has(#p-claude:checked) #v-claude,
   .picker:has(#p-mailnag:checked) #v-mailnag { display: flex; }
 }
 

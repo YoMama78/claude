@@ -1,0 +1,7 @@
+.cl-row { spacing: 6px; }
+.cl-value { font-weight: bold; }
+.cl-track { height: 8px; border-radius: 4px; background-color: rgba(128, 128, 128, 0.35); }
+.cl-fill { height: 8px; border-radius: 4px; background-color: #b8bb26; }
+.cl-fill.cl-warn { background-color: #fe8019; }
+.cl-fill.cl-low { background-color: #fb4934; }
+.cl-caption { font-size: 0.85em; }

@@ -2,6 +2,12 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-23 (Claude-Limits 1.0.0)
+
+### Neu
+- **Tools:** neuer Abschnitt „Claude-Limits“ (GNOME-Shell-Erweiterung) mit Funktionsliste und Bildpaar.
+- **Startseite:** Claude-Limits in der Projektauswahl und unter „Zuletzt geändert“.
+
 ## 2026-12-23 (Bildwerkstatt 1.3.0)
 
 ### Geändert

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Tools – Andys Linux-Projekte</title>
-<meta name="description" content="Tuya Schalter für OpenDeck und Mailnag für GNOME 51.">
+<meta name="description" content="Tuya Schalter für OpenDeck, Claude-Limits für die GNOME Shell und Mailnag für GNOME 51.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,8 +20,8 @@
 <main id="inhalt" class="wrap page">
   <div class="pagehead">
     <h1>Tools</h1>
-    <p>Zwei Helfer, die andere Programme ergänzen: ein Plugin für OpenDeck und eine angepasste Fassung von Mailnag.</p>
-    <ul class="jump"><li><a href="#opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt="">Tuya Schalter für OpenDeck</a></li><li><a href="#mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt="">Mailnag für GNOME 51</a></li></ul>
+    <p>Drei Helfer, die andere Programme ergänzen: ein Plugin für OpenDeck, eine Erweiterung für die GNOME Shell und eine angepasste Fassung von Mailnag.</p>
+    <ul class="jump"><li><a href="#opendeck"><img class="icon" src="img/icons/opendeck.png" width="64" height="64" alt="">Tuya Schalter für OpenDeck</a></li><li><a href="#claude-limits"><img class="icon" src="img/icons/claude-limits.svg" width="64" height="64" alt="">Claude-Limits</a></li><li><a href="#mailnag"><img class="icon" src="img/icons/mailnag.svg" width="64" height="64" alt="">Mailnag für GNOME 51</a></li></ul>
   </div>
 
   <div class="projects">
@@ -42,6 +42,30 @@
       <div><dt>Aktionen</dt><dd>Umschalten, nur ein oder nur aus, zum Beispiel für Multi-Actions wie „Feierabend: alles aus“</dd></div>
       <div><dt>Steckdosenleisten</dt><dd>Alle Kanäle oder eine einzelne Dose pro Taste</dd></div>
       <div><dt>Läuft auf</dt><dd>Fedora sowie Ubuntu/Debian, OpenDeck nativ (RPM oder AppImage)</dd></div>
+    </dl>
+  </section>
+
+  <section class="project" id="claude-limits">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/claude-limits.svg" width="64" height="64" alt=""><div><h2>Claude-Limits</h2><p>Version 1.0.0</p></div></div>
+        <p class="summary">Eine Erweiterung für die GNOME Shell, die zeigt, wie viel vom Kontingent deines Claude-Abos noch frei ist.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/claude-limits" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+        <pre class="cmd"><span class="p">$</span> cd claude/claude-limits
+<span class="p">$</span> ./install.sh
+<span class="c"># ab- und wieder anmelden</span>
+<span class="p">$</span> gnome-extensions enable \
+    claude-limits@yomama78.github.io</pre>
+      </div>
+      <figure class="narrow"><img class="in-light" src="img/claude-limits/menue-hell.webp" width="480" height="420" loading="lazy" alt="Menü in der oberen Leiste mit 5-Stunden- und 7-Tage-Limit als Balken"><img class="in-dark" src="img/claude-limits/menue-dunkel.webp" width="480" height="420" loading="lazy" alt="Menü in der oberen Leiste mit 5-Stunden- und 7-Tage-Limit als Balken"><figcaption>Aufnahme mit erfundenen Werten</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Obere Leiste</dt><dd>Zeigt, wie viel Prozent des 5-Stunden-Limits noch frei sind</dd></div>
+      <div><dt>Menü</dt><dd>5-Stunden- und 7-Tage-Limit als Balken, mit der Zeit bis zum Zurücksetzen</dd></div>
+      <div><dt>Warnfarben</dt><dd>Orange ab 25 % Rest, Rot ab 10 %</dd></div>
+      <div><dt>Anmeldung</dt><dd>Liest den Token von Claude Code (nur lesend) und schickt ihn nur an <code>api.anthropic.com</code></dd></div>
+      <div><dt>Voraussetzungen</dt><dd>GNOME 51 und ein angemeldetes Claude Code</dd></div>
+      <div><dt>Gut zu wissen</dt><dd>Die abgefragte Schnittstelle ist nicht offiziell dokumentiert und kann sich ändern</dd></div>
     </dl>
   </section>
 
