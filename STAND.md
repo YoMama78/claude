@@ -12,9 +12,9 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
-- 23.12.2026: `claude-limits/` 1.0.0 (GNOME-Shell-Erweiterung für das Claude-Restkontingent) liegt nur lokal, nicht eingecheckt; läuft bei Andy. Lesbarkeit und Akzentfarbe nachgebessert und installiert, Kontrolle durch Andy nach Neuanmeldung steht aus.
+- 23.12.2026: `claude-limits/` 1.0.0 (GNOME-Shell-Erweiterung für das Claude-Restkontingent) liegt nur lokal, nicht eingecheckt; Balken in Gruvbox-Farben, von Andy abgenommen.
 - 23.12.2026: Für `claude-limits/` fehlen Webseite, Screenshots und Eintrag in `README.md` und `CLAUDE.md`.
 
 ## Nächster Schritt
 
-- 23.12.2026: Andy meldet sich neu an und prüft Schrift und Balken; danach `claude-limits/` einchecken.
+- 23.12.2026: `claude-limits/` einchecken, wenn Andy es möchte.
