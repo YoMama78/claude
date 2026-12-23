@@ -8,7 +8,7 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 
 - **Start-Routine:** Lies vor der Arbeit an einem Projekt `STAND.md` und `WAS-FUNKTIONIERT.md` und sag Andy in zwei Sätzen, wo wir stehen. Bei reinen Fragen ist das nicht nötig.
 - **Ende-Regel:** Hat eine Aufgabe den Stand verändert, aktualisiere am Ende einmal `STAND.md`. `WAS-FUNKTIONIERT.md` ergänzt du nur, wenn es eine neue Lehre gibt.
-- `STAND.md` enthält nur die Gegenwart („Fertig“, „Offen“, „Nächster Schritt“): jedes Mal überschreiben, jede Zeile beginnt mit dem Datum (TT.MM.JJJJ), höchstens etwa 40 Zeilen.
+- `STAND.md` enthält nur die Gegenwart („Fertig“, „Offen“, „Nächster Schritt“): jedes Mal überschreiben, jede Zeile beginnt mit dem Datum (TT.MM.JJJJ), höchstens etwa 40 Zeilen. Erledigte Aufgaben unter „Fertig“ am nächsten Tag löschen (Wunsch von Andy); stehen bleiben nur die Versionsübersicht und Hinweise, die noch gelten, jeweils mit neuem Datum.
 - `WAS-FUNKTIONIERT.md` enthält bleibende Lehren, je eine Zeile mit Datum, was und warum: nur anhängen, nie löschen. Gibt es nichts Neues zu lernen, nichts erfinden.
 - Beide Dateien liegen in einem öffentlichen Repository: keine persönlichen Daten, echten Adressen oder Zugangsdaten hineinschreiben.
 
