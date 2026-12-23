@@ -17,14 +17,15 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie.
 - 21.12.2026: RustyFritz: `tools/screenshots.sh` startet `xvfb-run` selbst, mit X11 und Adwaita Sans; „Unveröffentlicht“ im Changelog geht in die nächste Version über.
 - 21.12.2026: Bildwerkstatt 1.0.0 (neue App: zuschneiden mit Seitenverhältnis, Größe, drehen, spiegeln, Hintergrund entfernen) ist veröffentlicht, samt README, Changelog und Webseite im Repository.
 
-- 22.12.2026: Bildwerkstatt 1.2.0 (Hochskalieren mit KI, Real-ESRGAN über Vulkan, 2- und 4-fach) ist eingecheckt und gepusht, mit Changelog, README, Screenshots und Webseite; Selbsttest läuft, mit und ohne eingerichtetes Real-ESRGAN.
+- 22.12.2026: Bildwerkstatt 1.2.0 (Hochskalieren mit KI) ist eingecheckt, gepusht, hochgeladen und installiert.
+- 23.12.2026: Bildwerkstatt 1.3.0 (Hintergrund unscharf stellen, Regler 1–10) ist umgesetzt, mit Changelog, README, Screenshots und Webseite; Selbsttest läuft. Noch nicht eingecheckt.
 
 - 22.12.2026: Webseite im neuen Terminal-Look (Gruvbox, Projektauswahl mit Vorschau, Knopf zum Seitenanfang) ist umgesetzt und in Hell, Dunkel und drei Breiten geprüft, eingecheckt und läuft auf Strato (Angabe von Andy).
 
 ## Offen
 
-- 22.12.2026: Nichts.
+- 23.12.2026: Andy testet Bildwerkstatt 1.3.0 aus dem Repository; danach Commit, Push, ZIP und Upload nach Strato.
 
 ## Nächster Schritt
 
-- 22.12.2026: Keiner offen.
+- 23.12.2026: Nach Andys Test: Bildwerkstatt 1.3.0 committen und pushen (nur mit seinem Ja).
