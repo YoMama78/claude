@@ -24,7 +24,7 @@ Welche Dateien und Tests zu welchem Projekt gehören, steht in `CLAUDE.md` unter
 7. **README nachziehen:** Funktionen und „Stand: Version x.y.z“; bei der LED-Steuerung auch `MARKEN.md`.
 8. **Webseite nachziehen:** Version in `index.html` und in `apps.html` bzw. `tools.html`, Funktionsliste, Zeile „Stand“ in `webseite/README.md`, `webseite/CHANGELOG.md`. Haben sich Aufbau, Texte oder Bilder geändert, die betroffenen Seiten vor dem Commit einmal hell, dunkel und in Handybreite (390 px) ansehen; bei einer reinen Versionsnummer nicht nötig.
 9. **Abschließen:** `STAND.md` überschreiben, bei einer neuen Lehre `WAS-FUNKTIONIERT.md` ergänzen, `__pycache__` entfernen und Andy den Diff zusammenfassen. Commit (deutsch, „<App> x.y.z: <was ist neu>“) und Push erst nach seinem Ja.
-10. **ZIP der Webseite** nach den Regeln in `CLAUDE.md` erstellen und an den Upload auf Strato erinnern.
+10. **ZIP der Webseite** nach den Regeln in `CLAUDE.md` erstellen und nach Andys Ja per SFTP auf Strato hochladen.
 
 ## Fertig, wenn
 
