@@ -8,6 +8,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 - 23.12.2026: „Unveröffentlicht“ bei Keep-Notizen, Konverter und LED-Steuerung bleibt absichtlich stehen (nur neue Bilder) und geht in die jeweils nächste Version über; bei RustyFritz ebenso.
 - 23.12.2026: Bildwerkstatt 1.3.0 (Hintergrund unscharf stellen, Regler 1–10) ist eingecheckt und gepusht, mit Changelog, README, Screenshots und Webseite; Selbsttest läuft. Webseite per SFTP auf Strato, App installiert und von Andy getestet.
 - 23.12.2026: Upload auf Strato läuft nach Andys Ja selbst per SFTP mit Schlüssel; Regel in `CLAUDE.md` und Anleitung `app-version-herausbringen` angepasst.
+- 23.12.2026: Alle Tests laufen ohne Fehler: Selbsttests von Abfahrten, Bildwerkstatt, Konverter (100 Prüfungen, mit LibreOffice, Pandoc, ImageMagick, ffmpeg, ocrmypdf) und WLAN-Scanner, `cargo test` von RustyFritz (18). FritzInfo, Keep-Notizen, LED-Steuerung und Tuya Schalter haben keine Tests.
 
 ## Offen
 
