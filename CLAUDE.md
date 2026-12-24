@@ -24,11 +24,11 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 
 Nie ohne Andys ausdrückliches Ja:
 
-- **Veröffentlichen:** `git push`, Pull Requests, Releases, Upload auf Strato. Ein Ja gilt nur für die gerade besprochene Änderung.
+- **Veröffentlichen:** `git push`, Pull Requests, Releases, Upload der Webseite. Ein Ja gilt nur für die gerade besprochene Änderung.
   - **Ausnahme (dauerhaft erlaubt):** Änderungen an `STAND.md` und `WAS-FUNKTIONIERT.md` ohne Rückfrage committen und nach `main` pushen, in einem eigenen Commit nur mit diesen beiden Dateien. Vorher auf private Daten prüfen; liegen andere, noch nicht gepushte Commits vor, erst fragen.
 - **Git-Historie:** kein Force-Push, kein Umschreiben veröffentlichter Commits.
 - **Zugangsdaten:** `.env`, `.htpasswd`, Token, Local Keys, Schlüsselbund, `account.json`, `devices.json`, `config.json` und `state.json` mit echten Daten.
-- **Private Ordner und Dateien:** `speeddial/`, `webseite/speeddial_v2/`, `webseite/impressum.html`, `webseite/datenschutz.html`. Sie gehören nie in dieses Repository.
+- **Private Ordner und Dateien:** `webseite/impressum.html`, `webseite/datenschutz.html` und die in `CLAUDE.local.md` genannten. Sie gehören nie in dieses Repository.
 - **Andys eigene Einstellungen und Geräte:** `~/.config` (auch `gtk.css`), echte Lampen, Steckdosen, FRITZ!Box und Google-Notizen. Zum Testen Demo-Modus und eigenes `HOME` nutzen.
 
 ## Skills
@@ -70,9 +70,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 - Neues Projekt: Abschnitt in `apps.html` oder `tools.html` im gleichen Aufbau, Eintrag in der Sprungliste (`<ul class="jump">`), auf der Startseite ein Radioknopf (`id="p-…"`) und eine Vorschau (`<section class="pane" id="v-…">`) samt Zeile im `:has()`-Block von `style.css`, Icon nach `webseite/img/icons/`, Anzahl in den Einleitungen („Acht Programme …“, „Drei Helfer …“) und die `meta`-Beschreibungen anpassen
 - `webseite/CHANGELOG.md` mit Datum ergänzen; haben sich Aufbau, Texte oder Bilder geändert, die betroffenen Seiten vor dem Commit einmal hell, dunkel und in Handybreite (390 px) ansehen (Playwright oder Chrome headless, `prefers-color-scheme`); bei einer reinen Versionsnummer nicht nötig
 - Danach ein frisches ZIP bauen (nur eingecheckte Dateien aus `webseite/`, ohne `README.md`, `CHANGELOG.md`, `.htaccess` und `speeddial_v2/`). Impressum und Datenschutz gehören nur hinein, wenn sie sich geändert haben (siehe unten); ein ZIP mit ihnen darf nicht ins Repository
-- Upload auf Strato: nach Andys Ja selbst per SFTP mit dem SSH-Schlüssel (ohne Passwort) den Inhalt des ZIPs in den Webseiten-Ordner hochladen. Nur hochladen und überschreiben, auf dem Server nichts löschen. Server, Benutzer, Ordner und Schlüsselpfad stehen nur im lokalen Gedächtnis, nie in diesem Repository. Danach die Dateigrößen auf dem Server mit dem ZIP vergleichen
+- Upload der Webseite: nur nach Andys Ja, Ablauf in `CLAUDE.local.md`; fehlt die Datei, Andy darauf hinweisen
 
-Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Beide Dateien nur holen und ins ZIP legen, wenn sie sich ändern (z. B. neue Navigation oder Andys Wunsch), nicht bei jedem Update der Webseite; sie liegen ohnehin auf Strato. Dann von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, Andy darauf hinweisen. Kopf- und Fußzeile sind dort dieselben wie in `apps.html`; ändert sich die Navigation, beide Dateien mit anpassen (Text unverändert lassen). Dort nur auf seinen Wunsch etwas ändern.
+Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Beide Dateien nur holen und ins ZIP legen, wenn sie sich ändern (z. B. neue Navigation oder Andys Wunsch), nicht bei jedem Update der Webseite; sie liegen ohnehin auf dem Server. Dann von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, Andy darauf hinweisen. Kopf- und Fußzeile sind dort dieselben wie in `apps.html`; ändert sich die Navigation, beide Dateien mit anpassen (Text unverändert lassen). Dort nur auf seinen Wunsch etwas ändern.
 
 ## Markenliste aktuell halten (Wunsch von Andy)
 
@@ -87,7 +87,7 @@ Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/d
 Jede neue GTK4/libadwaita-App bekommt:
 
 - **Design-Auswahl Hell, Dunkel und Gruvbox** – Gruvbox als Standard, Untermenü „Design“ im Hauptmenü (zustandsbehaftete Aktion `app.theme`), Auswahl in der Konfiguration gespeichert. Paletten und CSS aus `fritzinfo/fritzinfo/theme.py` übernehmen (gleiche Farben wie LED-Steuerung und Keep-Notizen); passend `Adw.ColorScheme.FORCE_DARK` bzw. `FORCE_LIGHT` setzen.
-- **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit Andys echtem Theme testen: `tests/andy-gtk.css` (Kopie seines `~/.config/gtk-4.0/gtk.css`, ein komplettes Gruvbox-GTK4-Theme) per `Gtk.CssProvider.load_from_path` mit `Gtk.STYLE_PROVIDER_PRIORITY_USER` laden und alle drei Designs prüfen – inklusive Popover, Checkboxen (sein Theme zeichnet sie als blasse runde Punkte) und farbiger Hintergründe.
+- **Robustes CSS** – alle App-Stile mit `Gtk.STYLE_PROVIDER_PRIORITY_USER + 1` (oder höher) laden, damit Andys eigenes `~/.config/gtk-4.0/gtk.css` nichts überdeckt. Eigene Farben mit spezifischen Selektoren setzen (z. B. `button.swatch.keep-red`) und `background-color` plus `background-image: none` angeben. Vor dem Ausliefern mit Andys echtem Theme testen: die in `CLAUDE.local.md` genannte Testdatei (Kopie seines `~/.config/gtk-4.0/gtk.css`, ein komplettes Gruvbox-GTK4-Theme) per `Gtk.CssProvider.load_from_path` mit `Gtk.STYLE_PROVIDER_PRIORITY_USER` laden und alle drei Designs prüfen – inklusive Popover, Checkboxen (sein Theme zeichnet sie als blasse runde Punkte) und farbiger Hintergründe.
 
 ## Über-Dialog in allen Apps (Wunsch von Andy)
 

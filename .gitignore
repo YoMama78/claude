@@ -18,3 +18,6 @@ webseite/speeddial_v2/
 
 # Favoriten-Verwaltung: liegt im privaten Repository webseite-privat (enthält Passwort-Hashes)
 /speeddial/
+
+# Lokale Hinweise für Claude
+CLAUDE.local.md
