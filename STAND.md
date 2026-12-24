@@ -10,7 +10,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
-- 24.12.2026: Webseite (Bildwerkstatt 1.3.1) auf Strato hochladen.
+- 24.12.2026: Webseite (Bildwerkstatt 1.3.1, Favicons) auf Strato hochladen; Impressum und Datenschutz (privates Repo) haben noch keine Favicon-Zeilen.
 
 ## Nächster Schritt
 
