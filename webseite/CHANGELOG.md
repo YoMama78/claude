@@ -2,6 +2,11 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-24 (Favicons)
+
+### Neu
+- **Favicon:** Die Seite hat ein eigenes Symbol im Browser-Tab, in Lesezeichen und auf dem Home-Bildschirm (Terminalfenster im Gruvbox-Look).
+
 ## 2026-12-23 (Claude-Limits 1.1.0)
 
 ### Geändert

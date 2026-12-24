@@ -23,6 +23,7 @@ webseite/
 ├── index.html          Startseite: Projektauswahl mit Vorschau, letzte Änderungen, Installation
 ├── apps.html           Alle Apps mit Funktionen und Screenshots
 ├── tools.html          Tuya Schalter, Claude-Limits und Mailnag
+├── favicon.ico, favicon.svg, apple-touch-icon.png   Seitensymbole
 ├── style.css           Gestaltung, Hell und Dunkel
 ├── fonts/              IBM Plex Sans und Iosevka (lokal) mit Lizenzhinweis
 └── img/                Screenshots je Projekt (WebP, hell und dunkel), App-Icons in img/icons/
