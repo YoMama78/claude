@@ -15,4 +15,4 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 24.12.2026: Andy installiert Bildwerkstatt 1.3.1.
+- 24.12.2026: Nichts geplant (Bildwerkstatt 1.3.1 ist installiert).
