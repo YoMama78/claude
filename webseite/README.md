@@ -3,7 +3,7 @@
 Statische Projektseite für den Strato-Webspace. Sie stellt alle Projekte aus diesem Repository
 vor: LED-Steuerung, OpenDeck-Plugin „Tuya Schalter“, FritzInfo, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, RustyFritz, Bildwerkstatt, Claude-Limits und Mailnag.
 
-Stand: Bildwerkstatt 1.3.0, RustyFritz 1.1.0, WLAN-Scanner 1.1.0, Abfahrten 1.1.0, Konverter 1.4.1, Keep-Notizen 1.1.3, FritzInfo 1.6.1, LED-Steuerung 3.19.2, Tuya Schalter 1.5.2, Claude-Limits 1.1.0
+Stand: Bildwerkstatt 1.3.1, RustyFritz 1.1.0, WLAN-Scanner 1.1.0, Abfahrten 1.1.0, Konverter 1.4.1, Keep-Notizen 1.1.3, FritzInfo 1.6.1, LED-Steuerung 3.19.2, Tuya Schalter 1.5.2, Claude-Limits 1.1.0
 
 - Nur HTML und CSS – kein JavaScript, keine Cookies, keine externen Schriften oder Tracker
 - Schriften IBM Plex Sans (Text) und Iosevka (Überschriften, Listen, Befehle) liegen lokal in `fonts/` (SIL Open Font License 1.1)

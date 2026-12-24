@@ -11,7 +11,7 @@ GTK4/libadwaita-App für GNOME, mit der du Bilder **vergrößerst, verkleinerst,
 
 ![Designs Hell, Dunkel und Gruvbox](screenshots/designs.png)
 
-Stand: Version 1.3.0 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
+Stand: Version 1.3.1 (Beispielfoto: Rachel Michetti, CC0, aus scikit-image)
 
 ## Funktionen
 

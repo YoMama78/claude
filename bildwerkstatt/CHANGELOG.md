@@ -2,6 +2,11 @@
 
 Alle Änderungen an der App. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.3.1] – 2026-12-24
+
+### Geändert
+- Neues App-Icon: Das Foto sitzt jetzt zwischen Zuschneidemarken, dazu ein orangefarbener Funke für das Hochskalieren mit KI.
+
 ## [1.3.0] – 2026-12-23
 
 ### Neu

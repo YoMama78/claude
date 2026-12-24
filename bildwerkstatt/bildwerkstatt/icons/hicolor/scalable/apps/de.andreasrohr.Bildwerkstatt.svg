@@ -1,10 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect x="8" y="8" width="112" height="112" rx="26" fill="#282828"/>
-  <rect x="8" y="8" width="112" height="112" rx="26" fill="none" stroke="#3c3836" stroke-width="2"/>
+  <!-- Kachel -->
+  <rect x="7" y="7" width="114" height="114" rx="27" fill="#282828" stroke="#665c54" stroke-width="4"/>
+  <!-- Zuschneidemarken -->
+  <g fill="none" stroke="#98971a" stroke-width="4" stroke-linecap="round">
+    <path d="M27 36h16M36 27v16"/>
+    <path d="M27 92h16M36 101v-16"/>
+    <path d="M101 92H85M92 101v-16"/>
+  </g>
   <!-- Bild -->
-  <rect x="38" y="38" width="52" height="52" fill="#458588"/>
-  <circle cx="54" cy="53" r="7" fill="#fabd2f"/>
-  <path d="M38 90V80l16-15 11 11 9-8 16 14v8z" fill="#ebdbb2"/>
-  <!-- Zuschneiderahmen -->
-  <path d="M38 22v68h68M22 38h68v68" fill="none" stroke="#b8bb26" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="35" y="35" width="58" height="58" rx="7" fill="#689d9a"/>
+  <circle cx="75" cy="52" r="8.5" fill="#fabd2f"/>
+  <g fill="#ebdbb2" stroke="#282828" stroke-width="3" stroke-linejoin="round">
+    <path d="M35 80l17-18q3-3 6 0l22 26q2 3 1 5H42q-7 0-7-7z"/>
+    <path d="M58 93l18-19q3-3 6 0l11 10v2q0 7-7 7z"/>
+  </g>
+  <!-- KI-Funke -->
+  <path d="M95 15Q98 31 114 34Q98 37 95 53Q92 37 76 34Q92 31 95 15Z" fill="#282828" stroke="#fe8019" stroke-width="4" stroke-linejoin="round"/>
 </svg>
