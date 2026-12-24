@@ -7,6 +7,11 @@ Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://kee
 ### Neu
 - **Favicon:** Die Seite hat ein eigenes Symbol im Browser-Tab, in Lesezeichen und auf dem Home-Bildschirm (Terminalfenster im Gruvbox-Look).
 
+## 2026-12-24 (Bildwerkstatt 1.3.1)
+
+- **Icon:** neues Icon der Bildwerkstatt auf der Startseite und unter „Apps“.
+- **Version:** 1.3.1.
+
 ## 2026-12-23 (Claude-Limits 1.1.0)
 
 ### Geändert
@@ -18,11 +23,6 @@ Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://kee
 ### Neu
 - **Tools:** neuer Abschnitt „Claude-Limits“ (GNOME-Shell-Erweiterung) mit Funktionsliste und Bildpaar.
 - **Startseite:** Claude-Limits in der Projektauswahl und unter „Zuletzt geändert“.
-
-## 2026-12-24 (Bildwerkstatt 1.3.1)
-
-- **Icon:** neues Icon der Bildwerkstatt auf der Startseite und unter „Apps“.
-- **Version:** 1.3.1.
 
 ## 2026-12-23 (Bildwerkstatt 1.3.0)
 

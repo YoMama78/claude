@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Adwaita Accent",
   "description": "Klassisches Theme im Stil von libadwaita mit automatischem Hell- und Dunkelmodus. Die GNOME-Akzentfarbe übernimmt die zugehörige userChrome.css.",
-  "version": "1.0",
+  "version": "1.1.1",
   "author": "Andy",
   "browser_specific_settings": {
     "gecko": {

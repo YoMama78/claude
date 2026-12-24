@@ -155,6 +155,7 @@ rustyfritz/
 ├── tools/screenshots.sh     Screenshots erzeugen
 └── src/
     ├── main.rs, app.rs      Start, Kommandozeile, Designs, Über-Dialog
+    ├── backend.rs           gemeinsame Schnittstelle für echte Box und Demo-Modus
     ├── fritzbox.rs, http.rs TR-064- und Weboberflächen-Client (Digest, PBKDF2-Login)
     ├── parse.rs, model.rs   tolerante Parser, Datenmodell
     ├── demo.rs              Beispieldaten für --demo

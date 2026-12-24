@@ -5,6 +5,7 @@ Alle Änderungen an RustyFritz. Format: [Keep a Changelog](https://keepachangelo
 ## [Unveröffentlicht]
 
 ### Geändert
+- Projektstruktur in der README um `src/backend.rs` ergänzt.
 - `tools/screenshots.sh` nimmt die Bilder jetzt von selbst unsichtbar und mit der Schrift Adwaita Sans auf (braucht `xvfb-run`). Bisher öffnete GTK die Fenster trotz `xvfb-run` in der laufenden Wayland-Sitzung. An der App selbst ändert sich nichts.
 - Alle Screenshots in der README mit diesem Skript neu aufgenommen, damit sie zueinander passen (die Reiterzeile ist darin etwas höher als in den bisherigen Bildern).
 

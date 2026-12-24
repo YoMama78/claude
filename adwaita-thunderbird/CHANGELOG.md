@@ -6,6 +6,7 @@ Alle wichtigen Änderungen am Theme „Adwaita Accent“ stehen hier. Format nac
 
 ### Geändert
 - Die `userContent.css` ist keine Option mehr, sondern für das Adressbuch nötig: Die Adressbuch-Seite behandelt Thunderbird wie Webinhalt, die `userChrome.css` erreicht sie nicht. Nur die Beschreibung in der README ist angepasst, die Dateien selbst sind unverändert.
+- Die Versionsnummer in `manifest.json` und `.xpi` stand noch auf 1.0 und ist auf 1.1.1 angeglichen (nachgetragen am 2026-12-24).
 
 ## [1.1] – 2026-12-13
 

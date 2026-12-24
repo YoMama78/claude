@@ -23,6 +23,10 @@
 claude/
 ├── README.md            diese Übersicht
 ├── CLAUDE.md            Arbeitsregeln für Claude (Changelogs, Webseite, Markenliste, Designs, Über-Dialog, keine Zugangsdaten)
+├── STAND.md             aktueller Stand: fertig, offen, nächster Schritt
+├── WAS-FUNKTIONIERT.md  bleibende Lehren aus der Arbeit
+├── skills/              Anleitungen für wiederkehrende Aufgaben (Links nach .claude/skills/)
+├── .claude/skills/      Originale der Anleitungen
 ├── tests/andy-gtk.css   Andys GTK4-Theme zum Testen der Apps
 ├── .gitignore           hält Zugangsdaten, Logs und __pycache__ aus dem Repository
 │
@@ -34,7 +38,7 @@ claude/
 │
 ├── claude-limits/       GNOME-Erweiterung für das Claude-Restkontingent
 │   ├── README.md, CHANGELOG.md, LICENSE, install.sh, test.js
-│   └── extension.js, limits.js, stylesheet.css, screenshots/
+│   └── extension.js, limits.js, stylesheet.css, metadata.json, icons/, screenshots/
 │
 ├── opendeck-tuya/       Stream-Deck-Plugin „Tuya Schalter“
 │   ├── README.md, CHANGELOG.md, LICENSE, install.sh
@@ -76,8 +80,11 @@ claude/
 │   └── bildwerkstatt/   Programm: Fenster, Bildfläche, Bildfunktionen
 │
 ├── webseite/            Projektseite „Andys Linux-Projekte“
-│   ├── README.md, CHANGELOG.md, index.html, style.css
-│   └── img/             Screenshots je Projekt
+│   ├── README.md, CHANGELOG.md, style.css
+│   ├── index.html, apps.html, tools.html
+│   ├── favicon.ico, favicon.svg, apple-touch-icon.png
+│   ├── fonts/           lokale Schriften
+│   └── img/             Screenshots je Projekt, App-Icons
 │                        (Impressum und Datenschutz liegen nur im privaten Repo webseite-privat)
 │
 ├── Mailnag/             Mailnag für GNOME 51
@@ -111,6 +118,7 @@ Installation und Bedienung stehen jeweils in der README des Ordners, alle Änder
 | Abfahrten | [Für Entwickler](abfahrten/README.md#für-entwickler) | [CHANGELOG](abfahrten/CHANGELOG.md) |
 | WLAN-Scanner | [Für Entwickler](wlan-scanner/README.md#für-entwickler) | [CHANGELOG](wlan-scanner/CHANGELOG.md) |
 | Bildwerkstatt | [Für Entwickler](bildwerkstatt/README.md#für-entwickler) | [CHANGELOG](bildwerkstatt/CHANGELOG.md) |
+| Claude-Limits | [README](claude-limits/README.md) | [CHANGELOG](claude-limits/CHANGELOG.md) |
 | Andys Linux-Projekte (Webseite) | [Dateien](webseite/README.md#dateien) | [CHANGELOG](webseite/CHANGELOG.md) |
 | Mailnag für GNOME 51 | [Was geändert wurde](Mailnag/README.md#was-geändert-wurde), [Installation](Mailnag/INSTALLATION.md) | – (Stand in der README) |
 | Gruvbox Green | [Projektstruktur](gruvbox-themes/README.md#projektstruktur) | [CHANGELOG](gruvbox-themes/CHANGELOG.md) |
