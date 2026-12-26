@@ -22,3 +22,4 @@ Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefg
 - 22.12.2026: Chrome headless (`--headless=new`) ignoriert `--force-prefers-color-scheme`; das Design Dunkel geht mit `--blink-settings=preferredColorScheme=0` (1 = Hell).
 - 23.12.2026: Upload auf Strato per `sftp -b` mit Schlüssel und `put -r` je Ordner aus dem entpackten ZIP: überschreibt nur, löscht nichts, Impressum und Datenschutz auf dem Server bleiben stehen.
 - 23.12.2026: Die Handyansicht der Webseite geht ohne Playwright mit Chromium headless über eine Hilfsseite mit 390 px breitem iframe (`--allow-file-access-from-files`).
+- 26.12.2026: Der DWD-Kartenserver antwortet oft erst nach vielen Sekunden oder bricht ab; große Kartenbilder als JPEG holen (Satellitenbild 62 statt 794 kB) und Fehlschläge einmal wiederholen.
