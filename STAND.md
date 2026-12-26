@@ -14,4 +14,4 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 26.12.2026: Wetter-Seite 1.1.0 (schnelles Radar über Bright Sky) liegt lokal; Upload und Push nach `webseite-privat` warten auf Andys Ja.
+- 26.12.2026: Wetter-Seite 1.1.0 (schnelles Radar, Aussehen nach Mockup) liegt lokal; Upload und Push nach `webseite-privat` warten auf Andys Ja.
