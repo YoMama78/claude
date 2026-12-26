@@ -14,4 +14,4 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 26.12.2026: Impressum und Datenschutz der Wetter-Seite sind fertig; Upload auf Strato und Push nach `webseite-privat` warten auf Andys Ja.
+- 26.12.2026: Impressum und Datenschutz der Wetter-Seite sind online (Strato `wetter`) und in `webseite-privat` gepusht.
