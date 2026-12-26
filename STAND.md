@@ -10,8 +10,8 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
-- 26.12.2026: Wetter-Seite hat noch kein Impressum und keinen Datenschutzhinweis; der lokale Ordner `wetter/` darf nicht versehentlich ins öffentliche Repository.
+- 26.12.2026: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
 
 ## Nächster Schritt
 
-- 26.12.2026: Andy prüft die Seite online und entscheidet über Impressum und Datenschutz.
+- 26.12.2026: Impressum und Datenschutz der Wetter-Seite sind fertig; Upload auf Strato und Push nach `webseite-privat` warten auf Andys Ja.
