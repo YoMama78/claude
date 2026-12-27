@@ -74,6 +74,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, ne
 
 Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/datenschutz.html` enthalten Andys Anschrift und Telefonnummer und liegen deshalb **nur** im privaten Repository `YoMama78/webseite-privat` (in `.gitignore` eingetragen, niemals hier einchecken). Beide Dateien nur holen und ins ZIP legen, wenn sie sich ändern (z. B. neue Navigation oder Andys Wunsch), nicht bei jedem Update der Webseite; sie liegen ohnehin auf dem Server. Dann von dort holen (`add_repo` YoMama78/webseite-privat, dann klonen) und neben den Inhalt von `webseite/` legen; ist es nicht erreichbar, Andy darauf hinweisen. Kopf- und Fußzeile sind dort dieselben wie in `apps.html`; ändert sich die Navigation, beide Dateien mit anpassen (Text unverändert lassen). Dort nur auf seinen Wunsch etwas ändern.
 
+## Favicon für Webseiten (Wunsch von Andy)
+
+Jede Webseite bekommt immer ein passendes Favicon (Motiv und Farben zur Seite, bevorzugt als SVG, auch in 16 px erkennbar) und bindet es per `<link rel="icon">` ein. Hat die Seite ein Web-Manifest, verweist es auf dasselbe Icon.
+
 ## Markenliste aktuell halten (Wunsch von Andy)
 
 `tuya-led/MARKEN.md` listet alle unterstützten Marken und Plattformen. Bei **jeder** Änderung, die neue Hersteller, Marken, Gerätetypen oder Einschränkungen betrifft, die Liste im selben Commit anpassen und die Zeile „Stand: LED-Steuerung **x.y.z**“ auf die neue Version setzen. Marken nur aufnehmen, wenn belegt ist, dass sie auf einer unterstützten Plattform laufen (Quelle prüfen, nicht raten).
