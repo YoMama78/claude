@@ -2,6 +2,12 @@
 
 Alle Änderungen an der Projektseite. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## 2026-12-27 (Claude-Limits 1.2.0)
+
+### Geändert
+- **Tools:** Claude-Limits 1.2.0 (Klick aufs Symbol öffnet Claude Desktop).
+- **Startseite:** Version, Umfang und „Zuletzt geändert“.
+
 ## 2026-12-24 (Favicons)
 
 ### Neu

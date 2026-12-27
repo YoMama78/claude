@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import Soup from 'gi://Soup?version=3.0';
 import St from 'gi://St';
 
@@ -16,6 +17,7 @@ const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 const INTERVAL_S = 300;
 const MIN_GAP_MS = 60_000;
 const BAR_WIDTH = 260;
+const DESKTOP_APP = 'com.anthropic.Claude.desktop';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
@@ -30,10 +32,17 @@ export default class ClaudeLimitsExtension extends Extension {
 
         this._button = new PanelMenu.Button(0.5, 'Claude-Limits');
         const panel = new St.BoxLayout({style_class: 'cl-panel'});
-        panel.add_child(new St.Icon({
+        const icon = new St.Icon({
             gicon: Gio.FileIcon.new(this.dir.get_child('icons').get_child('claude-symbolic.svg')),
             style_class: 'system-status-icon cl-icon',
-        }));
+            reactive: true,
+        });
+        // Eigene Geste: Sie kommt der des Knopfs zuvor, damit beim Klick aufs Symbol kein Menü aufgeht.
+        const click = new Clutter.ClickGesture();
+        click.set_recognize_on_press(true);
+        click.connect('recognize', () => this._openApp());
+        icon.add_action(click);
+        panel.add_child(icon);
         this._ring = new St.DrawingArea({style_class: 'cl-ring', y_align: Clutter.ActorAlign.CENTER});
         this._ring.connect('repaint', area => this._drawRing(area));
         panel.add_child(this._ring);
@@ -65,6 +74,14 @@ export default class ClaudeLimitsExtension extends Extension {
         this._button.destroy();
         this._cancellable = this._session = this._button = this._data = null;
         this._ring = this._left = this._rows = this._status = this._timer = null;
+    }
+
+    _openApp() {
+        const app = Shell.AppSystem.get_default().lookup_app(DESKTOP_APP);
+        if (app)
+            app.activate();
+        else
+            Main.notify('Claude-Limits', 'Claude Desktop ist nicht installiert.');
     }
 
     /** Restkontingent als Tortenring in der Textfarbe der Leiste; ohne Wert ein Strich. */

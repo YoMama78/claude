@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
+## [1.2.0] - 2026-12-27
+
+### Neu
+
+- Ein Klick auf das Claude-Symbol in der oberen Leiste öffnet Claude Desktop bzw. holt das Fenster nach vorn. Das Menü mit den Limits öffnet weiter der Ring daneben.
+
 ## [1.1.0] - 2026-12-23
 
 ### Geändert
