@@ -84,6 +84,8 @@ Dieses Repository ist **öffentlich**. `webseite/impressum.html` und `webseite/d
 
 ## Designs und CSS für neue Apps (Wunsch von Andy)
 
+Eine manuelle Design-Auswahl gibt es nur in Apps. Webseiten haben keinen Umschalter und orientieren sich immer am System (`prefers-color-scheme`).
+
 Jede neue GTK4/libadwaita-App bekommt:
 
 - **Design-Auswahl Hell, Dunkel und Gruvbox** – Gruvbox als Standard, Untermenü „Design“ im Hauptmenü (zustandsbehaftete Aktion `app.theme`), Auswahl in der Konfiguration gespeichert. Paletten und CSS aus `fritzinfo/fritzinfo/theme.py` übernehmen (gleiche Farben wie LED-Steuerung und Keep-Notizen); passend `Adw.ColorScheme.FORCE_DARK` bzw. `FORCE_LIGHT` setzen.
