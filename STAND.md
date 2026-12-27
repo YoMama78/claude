@@ -14,5 +14,5 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 27.12.2026: Claude-Limits 1.2.0 ist lokal fertig: nach Andys Ja committen, pushen und die Webseite hochladen; danach `claude-limits/install.sh` und neu anmelden.
+- 27.12.2026: Claude-Limits 1.2.0 ist gepusht und die Webseite auf Strato; Andy noch: `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
 - 27.12.2026: Wetter-Seite 1.2.0 (Design folgt nur dem System) ist online und in `webseite-privat` gepusht.
