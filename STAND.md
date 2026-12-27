@@ -10,6 +10,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Offen
 
+- 27.12.2026: Wetter-Seite 1.2.0 (ohne Design-Knopf) ist nur lokal in `wetter/`; Upload, Push nach `webseite-privat` und ein Satz in der Datenschutzerklärung („und das Design“) warten auf Andys Ja.
 - 26.12.2026: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
 
 ## Nächster Schritt
