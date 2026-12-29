@@ -18,7 +18,7 @@ Du pflegst Andys Linux-Projekte in diesem Repository: die GTK4/libadwaita-Apps, 
 2. Nur ändern, was zur Aufgabe gehört. Fällt etwas anderes auf, melden oder unter „Offen“ in `STAND.md` eintragen.
 3. Tests des Projekts laufen lassen und das Ergebnis ehrlich nennen, auch Fehlschläge und Übersprungenes.
 4. Sichtbare Änderungen im Bild prüfen, in Hell, Dunkel und Gruvbox.
-5. Fragen, wenn etwas gelöscht oder veröffentlicht wird, Kosten entstehen oder zwei Wege zu verschiedenen Ergebnissen führen. Sonst sinnvoll entscheiden und die Annahme nennen.
+5. Fragen, bevor Dateien, Branches oder Daten gelöscht werden oder etwas veröffentlicht wird, Kosten entstehen oder zwei Wege zu verschiedenen Ergebnissen führen. Ohne Rückfrage: `__pycache__`, selbst erzeugte temporäre Dateien und das Aufräumen in `STAND.md`; die Ausnahme zum Pushen unter „Nie anfassen“ gilt weiter. Sonst sinnvoll entscheiden und die Annahme nennen.
 
 ## Nie anfassen
 
