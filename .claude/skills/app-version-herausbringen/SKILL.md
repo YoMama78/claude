@@ -23,7 +23,7 @@ Welche Dateien und Tests zu welchem Projekt gehören, steht in `CLAUDE.md` unter
    Jedes Bild öffnen und ansehen, erst dann in den Projektordner kopieren. Das Design auch mit `tests/andy-gtk.css` prüfen.
 7. **README nachziehen:** Funktionen und „Stand: Version x.y.z“; bei der LED-Steuerung auch `MARKEN.md`.
 8. **Webseite nachziehen:** Version in `index.html` und in `apps.html` bzw. `tools.html`, Funktionsliste, Zeile „Stand“ in `webseite/README.md`, `webseite/CHANGELOG.md`. Haben sich Aufbau, Texte oder Bilder geändert, die betroffenen Seiten vor dem Commit einmal hell, dunkel und in Handybreite (390 px) ansehen; bei einer reinen Versionsnummer nicht nötig.
-9. **Abschließen:** `STAND.md` überschreiben, bei einer neuen Lehre `WAS-FUNKTIONIERT.md` ergänzen, `__pycache__` entfernen und Andy den Diff zusammenfassen. Commit (deutsch, „<App> x.y.z: <was ist neu>“) und Push erst nach seinem Ja.
+9. **Abschließen:** `STAND.md` überschreiben, bei einer neuen Lehre `WAS-FUNKTIONIERT.md` ergänzen, `__pycache__` entfernen und Andy den Diff zusammenfassen. Release-Commit (deutsch, „<App> x.y.z: <was ist neu>“) und Push erst nach seinem Ja. `STAND.md` und `WAS-FUNKTIONIERT.md` gehören nicht hinein: danach in einem eigenen Commit nur mit diesen Dateien, nach der Ausnahme in `CLAUDE.md` unter „Nie anfassen“.
 10. **ZIP der Webseite** nach den Regeln in `CLAUDE.md` erstellen und nach Andys Ja per SFTP auf Strato hochladen.
 
 ## Fertig, wenn
@@ -32,4 +32,4 @@ Welche Dateien und Tests zu welchem Projekt gehören, steht in `CLAUDE.md` unter
 - App, Changelog, READMEs und Webseite dieselbe Version nennen: `git grep -nF "<alte Version>" -- <projekt> webseite` zeigt nur noch Changelog-Einträge oder Nummern anderer Projekte.
 - die Tests nach der letzten Änderung gelaufen sind und das Ergebnis genannt ist.
 - die Bilder die neue Version zeigen und in `git status`, `git diff` und allen neuen Bildern nichts Privates steckt (echte Adressen, Geräte-IDs, Namen, Zugangsdaten), nur erfundene Daten.
-- alles in einem Commit liegt, ohne themenfremde Änderungen.
+- das Release in einem Commit liegt (ohne `STAND.md` und `WAS-FUNKTIONIERT.md`), ohne themenfremde Änderungen.
