@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=SlopCheck
+GenericName=Herkunft von Bildern prüfen
+Comment=Bilder auf Content Credentials (C2PA) und Spuren von KI-Generatoren prüfen
+Exec=@BIN@/slopcheck %f
+Icon=de.andreasrohr.SlopCheck
+Terminal=false
+Categories=GNOME;GTK;Graphics;
+Keywords=Bild;Foto;KI;AI;echt;Fälschung;C2PA;Metadaten;Herkunft;
+MimeType=image/png;image/jpeg;image/webp;image/avif;image/tiff;image/gif;image/heic;
+StartupNotify=true
+StartupWMClass=de.andreasrohr.SlopCheck

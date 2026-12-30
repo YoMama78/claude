@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Apps – Andys Linux-Projekte</title>
-<meta name="description" content="Acht GTK4-Apps für GNOME: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner und Bildwerkstatt.">
+<meta name="description" content="Neun GTK4-Apps für GNOME: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, SlopCheck und Bildwerkstatt.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -23,8 +23,8 @@
 <main id="inhalt" class="wrap page">
   <div class="pagehead">
     <h1>Apps</h1>
-    <p>Acht Programme für den GNOME-Desktop, gebaut mit GTK4 und libadwaita. Alle gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
-    <ul class="jump"><li><a href="#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt="">LED-Steuerung</a></li><li><a href="#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt="">FritzInfo</a></li><li><a href="#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt="">RustyFritz</a></li><li><a href="#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt="">Keep-Notizen</a></li><li><a href="#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt="">Konverter</a></li><li><a href="#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt="">Abfahrten</a></li><li><a href="#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt="">WLAN-Scanner</a></li><li><a href="#bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt="">Bildwerkstatt</a></li></ul>
+    <p>Neun Programme für den GNOME-Desktop, gebaut mit GTK4 und libadwaita. Alle gibt es in den Designs Hell, Dunkel und Gruvbox.</p>
+    <ul class="jump"><li><a href="#led"><img class="icon" src="img/icons/led.svg" width="64" height="64" alt="">LED-Steuerung</a></li><li><a href="#fritzinfo"><img class="icon" src="img/icons/fritzinfo.svg" width="64" height="64" alt="">FritzInfo</a></li><li><a href="#rustyfritz"><img class="icon" src="img/icons/rustyfritz.svg" width="64" height="64" alt="">RustyFritz</a></li><li><a href="#keep"><img class="icon" src="img/icons/keep.svg" width="64" height="64" alt="">Keep-Notizen</a></li><li><a href="#konverter"><img class="icon" src="img/icons/konverter.svg" width="64" height="64" alt="">Konverter</a></li><li><a href="#abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt="">Abfahrten</a></li><li><a href="#wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt="">WLAN-Scanner</a></li><li><a href="#slopcheck"><img class="icon" src="img/icons/slopcheck.svg" width="64" height="64" alt="">SlopCheck</a></li><li><a href="#bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt="">Bildwerkstatt</a></li></ul>
   </div>
 
   <div class="projects">
@@ -219,6 +219,30 @@
     <p class="note">Screenshots mit erfundenen Netzen.</p>
   </section>
 
+  <section class="project" id="slopcheck">
+    <div class="head">
+      <div>
+        <div class="title"><img class="icon" src="img/icons/slopcheck.svg" width="64" height="64" alt=""><div><h2>SlopCheck</h2><p>Version 1.0.0</p></div></div>
+        <p class="summary">Sucht in einem Bild nach Hinweisen auf KI oder auf eine belegte Kameraaufnahme. Liest Herkunftsangaben, lässt zwei Modelle das Bild schätzen und erklärt kein Bild für echt.</p>
+        <p class="actions"><a class="btn" href="https://github.com/YoMama78/claude/tree/main/slopcheck" target="_blank" rel="noopener noreferrer">Auf GitHub ansehen</a></p>
+        <pre class="cmd"><span class="p">$</span> cd claude/slopcheck
+<span class="p">$</span> ./install.sh</pre>
+      </div>
+      <figure class="shot"><a class="in-light" href="img/slopcheck/ergebnis-hell.webp"><img src="img/slopcheck/ergebnis-hell.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Hinweise auf KI“ mit den gefundenen Generator-Einstellungen"></a><a class="in-dark" href="img/slopcheck/ergebnis-dunkel.webp"><img src="img/slopcheck/ergebnis-dunkel.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Hinweise auf KI“ mit den gefundenen Generator-Einstellungen"></a><figcaption>Hinweise auf KI</figcaption></figure>
+    </div>
+    <dl class="facts">
+      <div><dt>Content Credentials</dt><dd>Prüft C2PA-Signaturen und zeigt Aussteller, Programm und Angaben zur KI-Nutzung</dd></div>
+      <div><dt>Metadaten</dt><dd>Findet Einstellungen von Bildgeneratoren, die KI-Kennzeichnung nach IPTC und Generatornamen</dd></div>
+      <div><dt>Schätzung</dt><dd>Sind zwei Erkennungsmodelle beide sehr sicher, erscheint „Modell schätzt: eher KI“; viele KI-Bilder erkennen sie nicht, und sie können auch echte Fotos treffen</dd></div>
+      <div><dt>Ergebnis</dt><dd>„Hinweise auf KI“, „Herkunft belegt“ oder „Nicht feststellbar“, jeweils mit den Fundstellen</dd></div>
+      <div><dt>Grenzen</dt><dd>Entfernte oder gefälschte Angaben führen in die Irre; unsichtbare Wasserzeichen werden nicht geprüft</dd></div>
+      <div><dt>Lokal</dt><dd>Kein Bild wird hochgeladen</dd></div>
+    </dl>
+    <div class="more" style="--n:2">
+      <figure class="shot"><a class="in-light" href="img/slopcheck/unklar-hell.webp"><img src="img/slopcheck/unklar-hell.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Nicht feststellbar“ bei einem Bild ohne Angaben"></a><a class="in-dark" href="img/slopcheck/unklar-dunkel.webp"><img src="img/slopcheck/unklar-dunkel.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Nicht feststellbar“ bei einem Bild ohne Angaben"></a><figcaption>Nicht feststellbar</figcaption></figure>
+    </div>
+    <p class="note">Screenshots mit erfundenen Testbildern.</p>
+  </section>
   <section class="project" id="bildwerkstatt">
     <div class="head">
       <div>

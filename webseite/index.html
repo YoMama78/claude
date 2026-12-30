@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Andys Linux-Projekte</title>
-<meta name="description" content="Apps und Tools für den Linux-Desktop von Andy: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, Bildwerkstatt, OpenDeck-Plugin, Claude-Limits und Mailnag.">
+<meta name="description" content="Apps und Tools für den Linux-Desktop von Andy: LED-Steuerung, FritzInfo, RustyFritz, Keep-Notizen, Konverter, Abfahrten, WLAN-Scanner, Bildwerkstatt, SlopCheck, OpenDeck-Plugin, Claude-Limits und Mailnag.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -38,6 +38,7 @@
         <label><input type="radio" name="projekt" autocomplete="off" id="p-abfahrten"><img class="icon" src="img/icons/abfahrten.svg" width="64" height="64" alt=""><span>Abfahrten</span> <span class="v">1.1.0</span></label>
         <label><input type="radio" name="projekt" autocomplete="off" id="p-wlan"><img class="icon" src="img/icons/wlan.svg" width="64" height="64" alt=""><span>WLAN-Scanner</span> <span class="v">1.1.0</span></label>
         <label><input type="radio" name="projekt" autocomplete="off" id="p-bildwerkstatt"><img class="icon" src="img/icons/bildwerkstatt.svg" width="64" height="64" alt=""><span>Bildwerkstatt</span> <span class="v">1.3.1</span></label>
+        <label><input type="radio" name="projekt" autocomplete="off" id="p-slopcheck"><img class="icon" src="img/icons/slopcheck.svg" width="64" height="64" alt=""><span>SlopCheck</span> <span class="v">1.0.0</span></label>
       </fieldset>
       <fieldset>
         <legend>Tools</legend>
@@ -136,6 +137,17 @@
           <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 1.000 Zeilen</dd><dt>Ordner</dt><dd>bildwerkstatt/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
         </div>
       </section>
+      <section class="pane" id="v-slopcheck">
+        <h2>SlopCheck</h2>
+        <div class="stage"><img class="in-light" src="img/slopcheck/ergebnis-hell.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Hinweise auf KI“ mit den gefundenen Generator-Einstellungen"><img class="in-dark" src="img/slopcheck/ergebnis-dunkel.webp" width="640" height="820" loading="lazy" alt="Ergebnis „Hinweise auf KI“ mit den gefundenen Generator-Einstellungen"></div>
+        <div class="about-pane">
+          <div>
+            <p class="what">Bilder auf Content Credentials und Spuren von KI-Generatoren prüfen.</p>
+            <p class="actions"><a class="btn" href="apps.html#slopcheck">Details ansehen</a><a href="https://github.com/YoMama78/claude/tree/main/slopcheck" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a></p>
+          </div>
+          <dl><dt>Sprache</dt><dd>Python</dd><dt>Umfang</dt><dd>rund 560 Zeilen</dd><dt>Ordner</dt><dd>slopcheck/</dd><dt>Lizenz</dt><dd>GPL 3.0</dd></dl>
+        </div>
+      </section>
       <section class="pane" id="v-opendeck">
         <h2>Tuya Schalter</h2>
         <div class="stage"><div class="deck" role="img" aria-label="Darstellung eines Stream Decks mit Tasten im Zustand an und aus"><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Fernsehabend</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>LED-Strip</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Flur</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Kaffee</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Ventilator</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Schlafzimmer</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Schreibtisch</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Küche</span></div><div class="key"><img src="img/opendeck/on.png" width="144" height="144" alt=""><span>Wohnzimmer</span></div><div class="key"><img src="img/opendeck/off.png" width="144" height="144" alt=""><span>Alles aus</span></div></div></div>
@@ -183,11 +195,11 @@
   <section class="changes">
     <h2>Zuletzt geändert</h2>
     <ol>
+      <li><time datetime="2026-12-30">30.12.2026</time><strong>SlopCheck <span class="v">1.0.0</span></strong><span>Neu: prüft Bilder auf Herkunftsangaben und Spuren von KI, mit Schätzung durch zwei Modelle.</span></li>
       <li><time datetime="2026-12-27">27.12.2026</time><strong>Claude-Limits <span class="v">1.2.0</span></strong><span>Ein Klick auf das Claude-Symbol öffnet Claude Desktop.</span></li>
       <li><time datetime="2026-12-23">23.12.2026</time><strong>Claude-Limits <span class="v">1.1.0</span></strong><span>Symbol und Ring statt Text in der oberen Leiste.</span></li>
       <li><time datetime="2026-12-23">23.12.2026</time><strong>Claude-Limits <span class="v">1.0.0</span></strong><span>Neu: zeigt das Restkontingent des Claude-Abos in der oberen Leiste.</span></li>
       <li><time datetime="2026-12-23">23.12.2026</time><strong>Bildwerkstatt <span class="v">1.3.0</span></strong><span>Stellt den Hintergrund unscharf und lässt das Motiv scharf, Stärke per Regler.</span></li>
-      <li><time datetime="2026-12-22">22.12.2026</time><strong>Bildwerkstatt <span class="v">1.2.0</span></strong><span>Vergrößert Bilder mit Real-ESRGAN auf das Zwei- oder Vierfache und schärft sie dabei.</span></li>
     </ol>
   </section>
 

@@ -54,6 +54,8 @@ Bei **jeder** Änderung an einem Projekt in diesem Repository den passenden Chan
 
 - `bildwerkstatt/` → `bildwerkstatt/CHANGELOG.md` (Version auch in `bildwerkstatt/bildwerkstatt/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `bildwerkstatt/screenshots/` mit `tools/screenshot.py` neu aufnehmen (Beispielfoto, eigenes `HOME`, Design Gruvbox; `designs.png` = Zuschneiden in Hell, Dunkel, Gruvbox nebeneinander) und „Stand: Version x.y.z“ in `bildwerkstatt/README.md` anpassen
 
+- `slopcheck/` → `slopcheck/CHANGELOG.md` (Version auch in `slopcheck/slopcheck/config.py`, `VERSION = "…"`); vor dem Commit `python3 tools/selbsttest.py` laufen lassen; bei sichtbaren Änderungen die Bilder in `slopcheck/screenshots/` mit `tools/screenshot.py` neu aufnehmen (erfundene Testbilder, eigenes `HOME`, Design Gruvbox, `GTK_THEME` nicht gesetzt; `designs.png` = Ergebnis in Hell, Dunkel, Gruvbox nebeneinander) und „Stand: Version x.y.z“ in `slopcheck/README.md` anpassen
+
 - `claude-limits/` → `claude-limits/CHANGELOG.md` (Version auch in `claude-limits/metadata.json`, `version-name`); vor dem Commit `gjs -m test.js` laufen lassen; bei sichtbaren Änderungen `claude-limits/screenshots/designs.png` in einer unsichtbaren GNOME Shell mit erfundenen Werten neu aufnehmen (nie echte Kontowerte) und „Stand: Version x.y.z“ in `claude-limits/README.md` anpassen
 
 Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) auf Deutsch, neueste Version oben, Abschnitte „Neu“, „Geändert“, „Behoben“, „Sicherheit“, Datum im Format JJJJ-MM-TT. Einträge aus Sicht der Nutzerin bzw. des Nutzers schreiben (was ändert sich in der App?), technische Ursache kurz dazu.
