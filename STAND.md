@@ -15,5 +15,5 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 30.12.2026: Webseite mit SlopCheck auf Strato hochladen (nur nach Andys Ja).
+- 30.12.2026: Webseite mit SlopCheck ist auf Strato hochgeladen.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
