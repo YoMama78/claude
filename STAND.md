@@ -11,11 +11,9 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 ## Offen
 
 - 30.12.2026: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
-- 30.12.2026: Bildprüfer: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto; ein Erkennungsmodell ist noch nicht eingebaut.
+- 30.12.2026: Bildprüfer: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto.
 
 ## Nächster Schritt
 
-- 30.12.2026: Bildprüfer: beide Erkennungsmodelle sind eingebaut; zum Ausprobieren `bildpruefer/install.sh`.
-
-- 30.12.2026: Bildprüfer committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `bildpruefer/install.sh`.
+- 30.12.2026: Bildprüfer (Erkennungsmodelle eingebaut) committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `bildpruefer/install.sh`.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
