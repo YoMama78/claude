@@ -15,7 +15,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 30.12.2026: Bildprüfer: Modelltest mit 63 Bildern gemacht; Andy entscheidet, ob GPTTrace und haywoodsloan als Schätzung eingebaut werden (nur wenn beide mindestens 90 % melden).
+- 30.12.2026: Bildprüfer: beide Erkennungsmodelle sind eingebaut; zum Ausprobieren `bildpruefer/install.sh`.
 
 - 30.12.2026: Bildprüfer committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `bildpruefer/install.sh`.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
