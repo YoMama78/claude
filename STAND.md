@@ -16,5 +16,4 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 ## Nächster Schritt
 
 - 30.12.2026: SlopCheck (Erkennungsmodelle eingebaut) committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `slopcheck/install.sh`.
-- 30.12.2026: Alte Installation unter dem früheren Namen (Bildprüfer) entfernen, dann `slopcheck/install.sh`.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
