@@ -11,11 +11,11 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 ## Offen
 
 - 30.12.2026: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
-- 30.12.2026: Bildprüfer: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto; ein Erkennungsmodell gibt es nicht.
+- 30.12.2026: Bildprüfer: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto; ein Erkennungsmodell ist noch nicht eingebaut.
 
 ## Nächster Schritt
 
-- 30.12.2026: Bildprüfer: drei Erkennungsmodelle liegen zum Test in einem temporären Ordner; Andy legt Testbilder in `~/Bilder/ki-test/echt` und `…/ki`.
+- 30.12.2026: Bildprüfer: Modelltest mit 63 Bildern gemacht; Andy entscheidet, ob GPTTrace und haywoodsloan als Schätzung eingebaut werden (nur wenn beide mindestens 90 % melden).
 
 - 30.12.2026: Bildprüfer committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `bildpruefer/install.sh`.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
