@@ -25,3 +25,4 @@ Lehren, die bleiben. Je Eintrag eine Zeile: Datum, was funktioniert oder schiefg
 - 26.12.2026: Der DWD-Kartenserver antwortet oft erst nach vielen Sekunden oder bricht ab; große Kartenbilder als JPEG holen (Satellitenbild 62 statt 794 kB) und Fehlschläge einmal wiederholen.
 - 26.12.2026: Für das Regenradar im Browser ist Bright Sky `/radar` (0,2 s, alle Zeitschritte in einer Antwort) viel besser als Bilder vom DWD-Kartenserver (oft Zeitüberschreitung); die Seite muss das stereografische Raster dann selbst auf die Karte umrechnen.
 - 30.12.2026: Vor Screenshots `unset GTK_THEME`: Die Sitzung setzt `Adwaita:dark`, damit verlieren libadwaita-Apps ihren Stil und alle Designs sehen grau aus.
+- 30.12.2026: PyTorch für die CPU: `torchvision` aus demselben CPU-Index mitinstallieren, sonst holt `timm` die PyPI-Fassung und bricht mit „torchvision::nms does not exist“ ab.

@@ -15,5 +15,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
+- 30.12.2026: Bildprüfer: drei Erkennungsmodelle liegen zum Test in einem temporären Ordner; Andy legt Testbilder in `~/Bilder/ki-test/echt` und `…/ki`.
+
 - 30.12.2026: Bildprüfer committen, pushen und Webseite hochladen (nur nach Andys Ja); zum Ausprobieren `bildpruefer/install.sh`.
 - 30.12.2026: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
