@@ -11,9 +11,9 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 - 01.01.2027: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
 - 01.01.2027: SlopCheck: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto.
-- 01.01.2027: Router-/WLAN-Projekt: Phase 1 (Bestandsaufnahme) läuft; WLAN ist gemessen, Speedtests und Auslesen mit Login fehlen noch. Regeln stehen lokal in CLAUDE.md, noch nicht eingecheckt.
+- 01.01.2027: Router-/WLAN-Projekt: Phase 1 (Bestandsaufnahme) läuft; WLAN und Speedtests sind gemessen (Download auffällig langsam, Ursache offen), Auslesen mit Login fehlt noch. Regeln stehen lokal in CLAUDE.md, noch nicht eingecheckt.
 
 ## Nächster Schritt
 
-- 01.01.2027: Router-/WLAN-Projekt: Andys Ja zu den offenen Punkten von Phase 1 abwarten.
+- 01.01.2027: Router-/WLAN-Projekt: Ursache für den langsamen Download klären; Andy entscheidet, wann es weitergeht.
 - 01.01.2027: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
