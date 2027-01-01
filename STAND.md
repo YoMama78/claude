@@ -15,5 +15,5 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 ## Nächster Schritt
 
-- 01.01.2027: Router-/WLAN-Projekt: Geräte sind bis auf wenige alte Einträge zugeordnet; über Kabel deutlich schneller als über WLAN; WLAN nach Neustart der Box rund zehnmal schneller; Download auch über Kabel weit unter dem Tarif, Signalwerte unauffällig, Ursache offen. Messung zu anderer Tageszeit steht aus. Sicherung und Ausgangslage liegen lokal vor, die Verbesserungsliste fehlt.
+- 01.01.2027: Router-/WLAN-Projekt: Geräte sind bis auf wenige alte Einträge zugeordnet; über Kabel deutlich schneller als über WLAN; WLAN nach Neustart der Box rund zehnmal schneller; Download auch über Kabel weit unter dem Tarif, Signalwerte unauffällig, Ursache offen. Messung zu anderer Tageszeit steht aus. Sicherung, Ausgangslage und Vorschläge liegen lokal vor. Kabelwerte liefen über eine Funkstrecke, direkte Messung an der Box steht aus.
 - 01.01.2027: Claude-Limits: Andy noch `claude-limits/install.sh`, neu anmelden und den Klick mit Claude Desktop ausprobieren.
