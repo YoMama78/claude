@@ -11,7 +11,7 @@ Nur die Gegenwart. Wird am Ende jeder Aufgabe überschrieben, keine Historie. Er
 
 - 01.01.2027: Wetter-Seite bleibt privat: `wetter/` wird lokal ignoriert (`.git/info/exclude`), die Quelle liegt in `webseite-privat`.
 - 01.01.2027: SlopCheck: „Herkunft belegt“ ist nur mit Testzertifikaten geprüft, noch nicht mit einem echten signierten Kamerafoto.
-- 01.01.2027: Router-/WLAN-Projekt: liegt in `router/` (private Dateien dort ignoriert), Regeln in `router/CLAUDE.md`, noch nicht eingecheckt.
+- 01.01.2027: Router-/WLAN-Projekt: liegt in `router/` und bleibt komplett lokal (in `.gitignore`).
 
 ## Nächster Schritt
 
